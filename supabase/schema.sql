@@ -5025,8 +5025,49 @@ create trigger rutinas_anotar_semana
   after insert or update of dias, activa or delete on public.rutinas
   for each row execute function public.anotar_semana_de_rutina();
 
+-- El año de cada uno para el resumen del año (migración 104): los días que fue, los que le tocaban y a cuántos de esos fue.
+create or replace function public.dias_que_tocaban(p_user uuid, p_desde date, p_hasta date)
+returns setof date language sql stable security definer set search_path = public as $$
+  select g.f::date
+    from generate_series(p_desde, p_hasta, interval '1 day') as g(f)
+   where extract(dow from g.f)::int = any(coalesce(
+           (select s.entrena from rutina_semanas s where s.user_id = p_user and s.desde <= g.f::date order by s.desde desc limit 1),
+           array(select d from generate_series(0, 6) d where d <> all(descansos_vigentes(p_user, g.f::date)))));
+$$;
+revoke execute on function public.dias_que_tocaban(uuid, date, date) from public, anon, authenticated;
+
+-- El primero desde el alta en Ascent (el perfil; la cuenta puede ser de Moss y más vieja), después de Navidad a Navidad.
+create or replace function public.anio_de_amigos(p_anio int)
+returns table (id uuid, dias int, tocaban int, cumplidos int)
+language sql stable security definer set search_path = public as $$
+  with gente as (
+    select auth.uid() as quien
+    union
+    select case when f.solicitante = auth.uid() then f.destinatario else f.solicitante end
+      from friendships f
+     where f.estado = 'aceptada'
+       and (f.solicitante = auth.uid() or f.destinatario = auth.uid())
+  ),
+  periodo as (
+    select g.quien,
+           greatest((p.creado at time zone coalesce(p.zona, 'America/Montevideo'))::date, make_date(p_anio - 1, 12, 25)) as desde,
+           least(make_date(p_anio, 12, 24), hoy_de(g.quien)) as hasta
+      from gente g
+      join profiles p on p.id = g.quien
+     where auth.uid() is not null
+  )
+  select pe.quien,
+         (select count(*)::int from logs l where l.user_id = pe.quien and not l.es_descanso and l.fecha between pe.desde and pe.hasta),
+         (select count(*)::int from dias_que_tocaban(pe.quien, pe.desde, pe.hasta)),
+         (select count(*)::int from dias_que_tocaban(pe.quien, pe.desde, pe.hasta) t(f)
+            join logs l on l.user_id = pe.quien and l.fecha = t.f and not l.es_descanso)
+    from periodo pe;
+$$;
+revoke execute on function public.anio_de_amigos(int) from public, anon;
+grant execute on function public.anio_de_amigos(int) to authenticated;
+
 create or replace function public.version_del_esquema()
-returns int language sql immutable as $$ select 103; $$;
+returns int language sql immutable as $$ select 104; $$;
 
 revoke execute on function public.version_del_esquema() from public;
 grant execute on function public.version_del_esquema() to anon, authenticated;

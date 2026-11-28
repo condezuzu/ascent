@@ -22479,6 +22479,36 @@ console.log('\n349. El resumen del año: cuándo se ve, qué cuenta y con qué s
   chequear('los días que tocaban salen de la misma regla que los faltados', [
     (await import('../nucleo/faltados.ts')).diasQueTocaban([{ desde: '2026-01-01', entrena: [1, 3, 5] }], [], '2026-01-01', '2026-01-15').length,
   ], [6]);
+
+  // La migración 104: el año de cada uno, en la base, con la regla del teléfono. En 2025, para que el «hasta hoy» no
+  // dependa del día en que se corre. Yo arranqué el lunes 3/11 con una rutina de lunes, martes, jueves y viernes, que
+  // el 1/12 dejé sin rutina (manda Ajustes: descanso el fin de semana); el amigo, desde 2024 y sin nada configurado.
+  const { diasQueTocaban } = await import('../nucleo/faltados.ts');
+  const [yo349, amigo349, pendiente349, ajeno349] = [await nuevoUsuario(), await nuevoUsuario(), await nuevoUsuario(), await nuevoUsuario()];
+  await db.query(`update profiles set creado = '2025-11-03 12:00:00+00', zona = 'America/Montevideo' where id = $1`, [yo349]);
+  await db.query(`update profiles set creado = '2024-06-01 12:00:00+00' where id = $1`, [amigo349]);
+  const semanas349 = [{ desde: '2025-11-03', entrena: [1, 2, 4, 5] }, { desde: '2025-12-01', entrena: null }];
+  const descansos349 = [{ desde: '2025-01-01', dias: [0, 6] }];
+  for (const s of semanas349) await db.query('insert into rutina_semanas (user_id, desde, entrena) values ($1, $2, $3)', [yo349, s.desde, s.entrena]);
+  for (const d of descansos349) await db.query('insert into descansos (user_id, desde, dias) values ($1, $2, $3)', [yo349, d.desde, d.dias]);
+  const mios349 = ['2025-11-03', '2025-11-04', '2025-11-06', '2025-11-07', '2025-11-08', '2025-11-10', '2025-11-11', '2025-12-01', '2025-12-02', '2025-12-03'];
+  for (const f of [...mios349, '2025-12-26']) await db.query('insert into logs (user_id, fecha) values ($1, $2)', [yo349, f]);
+  await db.query('insert into logs (user_id, fecha, es_descanso) values ($1, $2, true)', [yo349, '2025-11-09']);
+  for (const f of ['2025-01-10', '2025-03-01', '2024-12-20']) await db.query('insert into logs (user_id, fecha) values ($1, $2)', [amigo349, f]);
+  await db.query(`insert into friendships (solicitante, destinatario, estado) values ($1, $2, 'aceptada'), ($3, $1, 'pendiente')`, [yo349, amigo349, pendiente349]);
+  await comoUsuario(yo349);
+  await db.exec('set role authenticated');
+  const filas349 = (await db.query('select * from anio_de_amigos(2025)')).rows;
+  const deFuncion = await db.query('select dias_que_tocaban($1, $2, $3)', [yo349, '2025-11-03', '2025-12-24']).then(() => 'se pudo', (e) => (/permission denied/.test(e.message) ? 'no se puede' : e.message));
+  await db.exec('reset role');
+  const tocaban349 = diasQueTocaban(semanas349, descansos349, '2025-11-03', '2025-12-25');
+  const fila = (id) => filas349.find((f) => f.id === id);
+  chequear('el año de cada uno: tú y tus amigos aceptados, nadie más', [filas349.length, !!fila(yo349), !!fila(amigo349), !!fila(pendiente349), !!fila(ajeno349)], [2, true, true, false, false]);
+  chequear('tus números en la base son los del teléfono (días, los que tocaban con la rutina y sin ella, a cuántos fuiste)', fila(yo349), {
+    id: yo349, dias: mios349.length, tocaban: tocaban349.length, cumplidos: tocaban349.filter((f) => mios349.includes(f)).length,
+  });
+  chequear('el amigo, de Navidad a Navidad y sin nada configurado: todos los días tocaban', fila(amigo349), { id: amigo349, dias: 2, tocaban: 365, cumplidos: 2 });
+  chequear('la regla suelta no se puede llamar: solo el año entero', deFuncion, 'no se puede');
 }
 console.log(`\n${ok} pasaron, ${fallos.length} fallaron`);
 if (rojos.length) console.log(`${rojos.length} rojos conocidos, esperando su arreglo: ${rojos.join(' | ')}`);

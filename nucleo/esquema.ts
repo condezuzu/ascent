@@ -92,6 +92,8 @@ export const REQUIERE = {
   rirPorSerie: 102,
   /** «Registrar el día» guarda lo del último entrenamiento de esa rutina (`anotar_entrenamiento_copiado`, `copiada`). */
   diaConLoDeLaRutina: 103,
+  /** El resumen del año: los días y la constancia de los amigos (`anio_de_amigos`). */
+  anioDeAmigos: 104,
 } as const;
 
 export type Funcion = keyof typeof REQUIERE;
