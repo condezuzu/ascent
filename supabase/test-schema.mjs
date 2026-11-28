@@ -22369,6 +22369,117 @@ console.log('\n345. La subida de rango que nadie vio: el día entró con la app 
   ], [true, true, true, true]);
   chequear('y está en test:real', /probar-subida-sin-ver\.mjs/.test(deBug('supabase', 'pruebas-reales.mjs')), true);
 }
+console.log('\n349. El resumen del año: cuándo se ve, qué cuenta y con qué se compara (28/11, galería 28)');
+{
+  const A = await import('../nucleo/resumenDelAnio.ts');
+  const { restarDias } = await import('../nucleo/fechas.ts');
+  chequear('se ve del 25/12 a las 00:00 hasta 15 días después, con el año de la fecha', [
+    A.anioALaVista('2026-12-24'), A.anioALaVista('2026-12-25'), A.anioALaVista('2026-12-31'), A.anioALaVista('2027-01-08'), A.anioALaVista('2027-01-09'), A.anioALaVista('2027-06-01'), A.anioALaVista('2027-12-25'),
+  ], [null, 2026, 2026, 2026, null, null, 2027]);
+  chequear('el primero cuenta desde el alta; los siguientes, de Navidad a Navidad; antes de tiempo, hasta hoy', [
+    A.periodoDelAnio(2026, '2026-03-02'), A.periodoDelAnio(2027, '2026-03-02'), A.periodoDelAnio(2026, '2026-12-26'), A.periodoDelAnio(2026, '2026-03-02', '2026-11-28'),
+  ], [
+    { anio: 2026, desde: '2026-03-02', hasta: '2026-12-24' }, { anio: 2027, desde: '2026-12-25', hasta: '2027-12-24' }, null, { anio: 2026, desde: '2026-03-02', hasta: '2026-11-28' },
+  ]);
+  chequear('el aviso, una vez por día y hasta que se abre «Mi año»', [
+    A.tocaElAviso('2026-12-26', false, null), A.tocaElAviso('2026-12-26', false, '2026-12-25'), A.tocaElAviso('2026-12-26', false, '2026-12-26'), A.tocaElAviso('2026-12-26', true, null),
+  ], [true, true, false, false]);
+  const k = (x) => x && { ...x, veces: Math.round(x.veces * 100) / 100 };
+  chequear('los kilos: un 747, un Falcon 9 o una ballena si da parecido; si no, elefantes', [
+    A.comparacionDeKilos(412380), A.comparacionDeKilos(549200), A.comparacionDeKilos(151000), A.comparacionDeKilos(96400), A.comparacionDeKilos(250000), A.comparacionDeKilos(2000),
+  ].map(k), [
+    { cual: 'avion', veces: 1 }, { cual: 'cohete', veces: 1 }, { cual: 'ballena', veces: 1.01 }, { cual: 'elefantes', veces: 16 }, { cual: 'elefantes', veces: 42 }, null,
+  ]);
+  chequear('las horas: el Apolo 11 si da parecido; si no, días sin parar; menos de un día, Harry Potter', [
+    A.comparacionDeHoras(132), A.comparacionDeHoras(195), A.comparacionDeHoras(76), A.comparacionDeHoras(46), A.comparacionDeHoras(20), A.comparacionDeHoras(10),
+  ].map(k), [
+    { cual: 'dias', veces: 5.5 }, { cual: 'apoloIdaYVuelta', veces: 1 }, { cual: 'apoloIda', veces: 1 }, { cual: 'dias', veces: 1.92 }, { cual: 'harryPotter', veces: 1.02 }, null,
+  ]);
+  chequear('los pasos: el Tour o el Sahara si da parecido; si no, Caminos de Santiago, la vuelta al mundo o maratones', [
+    A.comparacionDePasos(2340), A.comparacionDePasos(3400), A.comparacionDePasos(1800), A.comparacionDePasos(980), A.comparacionDePasos(5000), A.comparacionDePasos(600), A.comparacionDePasos(30),
+  ].map(k), [
+    { mapa: 'camino-santiago', veces: 3 }, { mapa: 'tour-francia', veces: 1 }, { mapa: 'sahara', veces: 1 }, { mapa: 'camino-santiago', veces: 1.26 }, { mapa: 'vuelta-mundo', veces: 0.12 }, { mapa: 'maratones', veces: 14 }, null,
+  ]);
+
+  // Cuatro semanas de noviembre de 2026 (el 2 es lunes), contadas a mano. La rutina entrena lunes, martes, jueves y
+  // viernes: 16 días. Faltó el jueves 12 (pierna) y el martes 24; fue de más el sábado 7. El 8 anotó descanso.
+  const catalogo349 = new Map([['press_banca', 'pecho'], ['peso_muerto', 'espalda'], ['sentadilla', 'piernas'], ['curl', 'brazos'], ['plancha', 'core'], ['cinta', 'cardio'], ['remo', 'espalda']].map(([id, grupo]) => [id, { nombre: id, grupo }]));
+  const bloque = (ejercicio, pesos, reps, extra = {}) => ({ ejercicio, series: pesos.length, pesos, reps, ...extra });
+  const DIA = {
+    1: [bloque('press_banca', [60, 60, 60], [8, 8, 8])],
+    2: [bloque('peso_muerto', [100, 100], [5, 5])],
+    4: [bloque('sentadilla', [80, 80, 80], [null, null, null])],
+    5: [bloque('curl', [10, 10], [12, 12], { carga: 'par' }), bloque('plancha', [null, null, null], [null, null, null])],
+    6: [{ ejercicio: 'cinta', series: 1, minutos: 30, pesos: [], reps: [] }],
+  };
+  const fue349 = ['02', '03', '05', '06', '07', '09', '10', '13', '16', '17', '19', '20', '23', '26', '27'].map((d) => `2026-11-${d}`);
+  const racha349 = [30, 31, 32, 33, 34, 35, 36, 27, 28, 29, 30, 31, 32, 33, 34];
+  const sem = (f) => new Date(`${f}T12:00:00Z`).getUTCDay();
+  const datos349 = {
+    periodo: { anio: 2026, desde: '2026-11-02', hasta: '2026-11-29' },
+    logs: [...fue349.map((fecha, i) => ({ fecha, es_descanso: false, racha_del_dia: racha349[i] })), { fecha: '2026-11-08', es_descanso: true, racha_del_dia: null }, { fecha: '2026-10-30', es_descanso: false, racha_del_dia: 50 }],
+    sesiones: fue349.map((fecha) => ({
+      fecha,
+      bloques: DIA[sem(fecha)],
+      // El 27 quedó corriendo; el sábado, media hora de cinta.
+      segundos: fecha === '2026-11-27' ? null : sem(fecha) === 6 ? 1800 : 3600,
+      minutoDelDia: [4, 6].includes(sem(fecha)) ? 440 : 1150,
+    })),
+    marcas: [{ ejercicio: 'press_banca', peso: 80, reps: 1, fecha: '2026-11-09' }, { ejercicio: 'peso_muerto', peso: 140, reps: 3, fecha: '2026-11-17' }, { ejercicio: 'sentadilla', peso: 100, reps: 2, fecha: '2026-10-15' }],
+    semanas: [{ desde: '2026-01-01', entrena: [1, 2, 4, 5] }],
+    descansos: [],
+    rutina: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ descanso: !DIA[d] || d === 6, ejercicios: (DIA[d] ?? []).map((b) => ({ ejercicio: b.ejercicio, series: b.series })) })),
+    catalogo: catalogo349,
+    pasos: [{ fecha: '2026-11-02', valor: 12000 }, { fecha: '2026-11-03', valor: 8000 }, { fecha: '2026-11-04', valor: 10000 }, { fecha: '2026-10-30', valor: 50000 }],
+    metaDePasos: 10000,
+  };
+  const r349 = A.resumenDelAnio(datos349);
+  chequear('los días: 15 entrenados (el descanso no), 14 de los 16 que tocaban, 88 %; el mapa tiene lo que tocaba y lo que fue', [
+    r349.dias.fue, r349.dias.tocaban, r349.dias.cumplidos, r349.dias.porciento, r349.dias.porMes[10], r349.dias.mejorMes,
+    Object.keys(r349.dias.estado).length, r349.dias.estado['2026-11-12'], r349.dias.estado['2026-11-24'], r349.dias.estado['2026-11-07'], r349.dias.estado['2026-11-08'],
+  ], [15, 16, 14, 88, 15, 10, 17, 'falto', 'falto', 'fue', undefined]);
+  chequear('los kilos (la mancuerna cuenta los dos lados) y las series (el cardio no)', r349.kilos, { total: 2200, series: 47, comparacion: null });
+  chequear('las horas, de las que terminaron; la hora de siempre, de a media hora', r349.horas, { total: 14, comparacion: null, horaDeSiempre: 1140 });
+  chequear('los pasos del período, en km a 75 cm, y las veces que llegó a la meta', r349.pasos, { total: 30000, km: 23, comparacion: null, vecesMeta: 2 });
+  chequear('las marcas del período, y lo más pesado entre marcas y series', r349.marcas, { cuantas: 2, mayor: { ejercicio: 'peso_muerto', kilos: 140, reps: 3 }, porMes: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0], mejorMes: 10 });
+  chequear('pierna: los jueves que tocaban, y el que faltó', [r349.pierna.tocaban, r349.pierna.faltadas, r349.pierna.dias.filter((x) => !x.fue).map((x) => x.fecha)], [4, 1, ['2026-11-12']]);
+  chequear('el favorito: series por grupo de fuerza (sin core ni cardio), que suman 100', r349.favorito, [
+    { grupo: 'pecho', porciento: 34 }, { grupo: 'piernas', porciento: 26 }, { grupo: 'brazos', porciento: 23 }, { grupo: 'espalda', porciento: 17 },
+  ]);
+  chequear('la racha: la más alta del período, y una vez que bajó de rango (36 → 27)', r349.racha, { mejor: 36, perdidas: 1, sigue: true });
+  chequear('cuatro semanas no alcanzan para el progreso', r349.progreso, null);
+  chequear('con 9 días entrenados no hay resumen', A.resumenDelAnio({ ...datos349, logs: datos349.logs.slice(0, 9) }), null);
+  chequear('sin rutina con pierna, no hay lámina de pierna; sin Salud, no hay pasos', [
+    A.resumenDelAnio({ ...datos349, rutina: null }).pierna, A.resumenDelAnio({ ...datos349, pasos: null }).pasos,
+  ], [null, null]);
+
+  // El progreso: 18 lunes desde el 2/3. La banca sube un kilo por semana con 5 repeticiones (1RM estimado); la
+  // sentadilla sube con repeticiones solo al final (se compara la serie más pesada); el remo baja; la copiada no cuenta.
+  const lunes = Array.from({ length: 18 }, (_, i) => restarDias('2026-03-02', -7 * i));
+  const datosP = {
+    ...datos349,
+    periodo: { anio: 2026, desde: '2026-03-02', hasta: '2026-12-24' },
+    logs: lunes.map((fecha) => ({ fecha, es_descanso: false, racha_del_dia: null })),
+    sesiones: [
+      ...lunes.map((fecha, i) => ({
+        fecha,
+        bloques: [bloque('press_banca', [60 + i], [5]), bloque('sentadilla', [100 + Math.floor(i / 2)], [i >= 10 ? 5 : null]), bloque('remo', [50 - i], [8])],
+        segundos: 3600,
+        minutoDelDia: 600,
+      })),
+      { fecha: '2026-06-30', bloques: [bloque('press_banca', [200], [5])], copiada: true, segundos: null, minutoDelDia: null },
+    ],
+  };
+  const pP = A.resumenDelAnio(datosP).progreso;
+  const sinPuntos = ({ puntos, ...a }) => ({ ...a, puntos: puntos.length });
+  chequear('el progreso: lo mejor del primer mes contra lo mejor del último; el que baja no está', [sinPuntos(pP.mayor), pP.otros.map(sinPuntos)], [
+    { ejercicio: 'press_banca', desde: { fecha: '2026-03-30', kilos: 75 }, hasta: { fecha: '2026-06-29', kilos: 90 }, porciento: 20, estimado: true, puntos: 18 },
+    [{ ejercicio: 'sentadilla', desde: { fecha: '2026-03-30', kilos: 102 }, hasta: { fecha: '2026-06-22', kilos: 108 }, porciento: 6, estimado: false, puntos: 18 }],
+  ]);
+  chequear('los días que tocaban salen de la misma regla que los faltados', [
+    (await import('../nucleo/faltados.ts')).diasQueTocaban([{ desde: '2026-01-01', entrena: [1, 3, 5] }], [], '2026-01-01', '2026-01-15').length,
+  ], [6]);
+}
 console.log(`\n${ok} pasaron, ${fallos.length} fallaron`);
 if (rojos.length) console.log(`${rojos.length} rojos conocidos, esperando su arreglo: ${rojos.join(' | ')}`);
 if (fallos.length) {

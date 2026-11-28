@@ -18,17 +18,24 @@ export function diasFaltados(
   desde: string,
   hoy: string,
 ): number {
+  return diasQueTocaban(semanas, descansos, desde, hoy).filter((f) => !registrados.has(f)).length;
+}
+
+/** Los días de `desde` a `hasta` (sin incluirlo) en que tocaba entrenar, con la misma regla que `diasFaltados`. */
+export function diasQueTocaban(semanas: SemanaDeRutina[], descansos: ConfigDescanso[], desde: string, hasta: string): string[] {
   const orden = [...semanas].sort((a, b) => (a.desde < b.desde ? -1 : a.desde > b.desde ? 1 : 0));
-  let n = 0;
+  const salida: string[] = [];
   let i = -1;
-  for (let f = desde; f < hoy; f = restarDias(f, -1)) {
+  for (let f = desde; f < hasta; f = restarDias(f, -1)) {
     while (i + 1 < orden.length && orden[i + 1].desde <= f) i++;
-    if (registrados.has(f)) continue;
-    // El día de la semana de la fecha, sin pasar por el huso del teléfono.
-    const [y, m, d] = f.split('-').map(Number);
-    const dia = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
     const entrena = i >= 0 ? orden[i].entrena : null;
-    if (entrena ? entrena.includes(dia) : !descansosVigentes(descansos, f).includes(dia)) n++;
+    if (entrena ? entrena.includes(diaDeLaSemana(f)) : !descansosVigentes(descansos, f).includes(diaDeLaSemana(f))) salida.push(f);
   }
-  return n;
+  return salida;
+}
+
+/** El día de la semana de una fecha (0 = domingo), sin pasar por el huso del teléfono. */
+export function diaDeLaSemana(f: string): number {
+  const [y, m, d] = f.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
