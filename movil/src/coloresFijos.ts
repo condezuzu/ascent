@@ -16,3 +16,19 @@ export const FIJO = {
   // Un botón que no se puede tocar. Más bajo y su texto pierde el piso de 4,5:1.
   deshabilitado: 0.85,
 } as const;
+
+/**
+ * EL RESUMEN DEL AÑO (galería 28): un cielo negro fijo, y cada lámina toma el color de su rango (`paletaDe`). Los
+ * metales del podio del favorito, los de la maqueta.
+ */
+export const DEL_ANIO = {
+  cielo: '#03040a',
+  tinta: '#eef1f8',
+  sub: '#b3bacb',
+  tenue: '#8a93a8',
+  blanco: '#ffffff',
+  negro: '#000000',
+  oro: '#F2C230',
+  plata: '#C9CED8',
+  bronce: '#E08A3C',
+} as const;

@@ -188,6 +188,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'registrar el día con lo de la rutina', archivo: 'probar-dia-con-rutina.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'la lista de hoy, al día y donde estás', archivo: 'probar-lista-de-hoy.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'la entrada: el cuerpo aterriza en su lugar de Inicio', archivo: 'probar-entrada-d.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: '«Mi año»: el resumen del año, lámina por lámina', archivo: 'probar-mi-anio.mjs', args: [], navegador: true }]),
 ];
 
 if (!soloApi) {

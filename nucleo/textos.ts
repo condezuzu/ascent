@@ -2040,6 +2040,156 @@ const ES = {
   },
 
   // ---------------------------------------------------------------
+  // EL RESUMEN DEL AÑO (galería 28, 27/11). Las frases con una parte resaltada son listas: las posiciones impares
+  // van resaltadas (`Resaltado`). El año nunca se escribe acá: llega de la fecha.
+  anio: {
+    tuAnioEnAscent: 'Tu año en Ascent',
+    marca: 'Ascent',
+    lema: 'Todo lo que hiciste este año.',
+    desdeElAlta: (fecha: string) => ['', `Desde el ${fecha}`, ', cuando descargaste Ascent: todo se cuenta desde ese día.'],
+    desdeNavidad: () => ['', 'Desde el 25 de diciembre', ': un año entero, de Navidad a Navidad.'],
+    tocaParaEmpezar: 'Toca para empezar',
+    fuiste: 'Fuiste',
+    deLosQueTocaban: (n: number) => `de los ${n} días que te tocaban`,
+    empezaste: (fecha: string) => `Empezaste el ${fecha}`,
+    leyendaFue: 'Fuiste',
+    leyendaTocaba: 'Te tocaba',
+    // Con un año largo se mide contra el año; con uno corto, contra lo que tocaba.
+    frase: (parteDelAnio: number, porciento: number) =>
+      parteDelAnio >= 0.9 ? 'Casi todo el año.'
+      : parteDelAnio >= 0.75 ? 'Tres cuartos del año.'
+      : parteDelAnio >= 0.5 ? 'Más de la mitad del año.'
+      : parteDelAnio >= 0.25 ? 'Un cuarto del año.'
+      : porciento >= 85 ? 'Casi todos los días que te tocaban.'
+      : porciento >= 50 ? 'Más de la mitad de los días que te tocaban.'
+      : 'Y cada uno contó.',
+    tuMejorMes: 'Tu mejor mes',
+    mesYCuantos: (mes: string, n: number) => `${mes} · ${n}`,
+    moviste: 'Moviste',
+    kilos: 'kilos',
+    series: 'Series',
+    igualKilos: (c: { cual: string; veces: number }) =>
+      c.cual === 'cohete' ? ['Lo que pesa un ', 'cohete Falcon 9', ' al despegar.']
+      : c.cual === 'avion' ? [c.veces < 0.97 ? 'Casi lo que pesa un ' : 'Lo que pesa un ', 'avión 747', ' al despegar.']
+      : c.cual === 'ballena' ? [c.veces < 0.97 ? 'Casi lo que pesa una ' : 'Lo que pesa una ', 'ballena azul', '.']
+      : c.veces === 1 ? ['Lo que pesa un ', 'elefante africano', '.']
+      : ['', `${c.veces} elefantes`, ', uno arriba del otro.'],
+    estuvisteEntrenando: 'Estuviste entrenando',
+    horas: 'horas',
+    // 5,5 → «5 días y medio»; 1,9 → «casi 2 días».
+    enDias: (v: number) => {
+      const n = Math.floor(v);
+      const r = v - n;
+      const dias = (k: number) => (k === 1 ? 'un día' : `${k} días`);
+      return r >= 0.7 ? `casi ${dias(n + 1)}` : r >= 0.4 ? `${dias(n)} y medio` : r >= 0.2 ? `más de ${dias(n)}` : dias(n);
+    },
+    igualHoras: (c: { cual: string; veces: number }, enDias: string) =>
+      c.cual === 'apoloIdaYVuelta' ? ['Lo que duró el viaje del ', 'Apolo 11', ' a la Luna, ida y vuelta.']
+      : c.cual === 'apoloIda' ? ['Lo que tardó el ', 'Apolo 11', ' en llegar a la Luna.']
+      : c.cual === 'harryPotter' ? ['Todas las películas de ', 'Harry Potter', ', una atrás de la otra.']
+      : ['', enDias.charAt(0).toUpperCase() + enDias.slice(1), ' sin parar.'],
+    dia1: 'día 1',
+    tuHoraDeSiempre: 'Tu hora de siempre',
+    aLas: (minutos: number) => {
+      const h = Math.floor(minutos / 60);
+      return `${h === 1 ? 'la' : 'las'} ${h}:${String(minutos % 60).padStart(2, '0')}`;
+    },
+    caminaste: 'Caminaste',
+    pasos: 'pasos',
+    // 3 → «Tres veces»; 2,9 → «Casi tres veces»; 2,4 → «Más de dos veces».
+    veces: (v: number) => {
+      const palabra = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis'];
+      const n = Math.floor(v);
+      const r = v - n;
+      const texto = r > 0.75 ? `casi ${palabra[n + 1]} veces` : r < 0.15 ? `${palabra[n]} veces` : `más de ${palabra[n]} veces`;
+      return texto.charAt(0).toUpperCase() + texto.slice(1);
+    },
+    igualPasos: (c: { mapa: string; veces: number }, veces: string) =>
+      c.mapa === 'tour-francia' ? ['Un ', 'Tour de Francia', ' entero, a pie.']
+      : c.mapa === 'sahara' ? ['Cruzar el ', 'desierto del Sahara', ' de norte a sur.']
+      : c.mapa === 'maratones' ? (c.veces === 1 ? ['', 'Una maratón', ' entera.'] : ['', `${c.veces} maratones`, ', una atrás de la otra.'])
+      : c.mapa === 'vuelta-mundo' ? (c.veces < 1 ? ['El ', `${Math.max(1, Math.round(c.veces * 100))} %`, ' de una vuelta al mundo.'] : ['', veces, ' la vuelta al mundo.'])
+      : c.veces < 1.15 ? ['El ', 'Camino de Santiago', ' entero.']
+      : c.veces < 2 ? ['Más que el ', 'Camino de Santiago', ' entero.']
+      : ['', veces, ' el Camino de Santiago.'],
+    // De dónde a dónde va cada mapa.
+    lugares: {
+      'camino-santiago': ['Roncesvalles', 'Santiago'],
+      'tour-francia': ['Brest', 'París'],
+      sahara: ['Argel', 'Agadez'],
+      maratones: ['Salida', 'Meta'],
+      'vuelta-mundo': ['Salida', 'Llegada'],
+    } as Record<string, [string, string]>,
+    tramo: (desde: string, hasta: string) => `${desde} → ${hasta}`,
+    km: (n: number) => `${n} km`,
+    llegasteATuMeta: 'Llegaste a tu meta de pasos',
+    cuantasVeces: (n: number) => (n === 1 ? '1 vez' : `${n} veces`),
+    tuMayorProgreso: 'Tu mayor progreso fue en',
+    subisteUn: 'Subiste un',
+    pildora: (cuando: string, kg: number) => `${cuando} · ${kg} kg`,
+    hoy: 'hoy',
+    tambien: (nombre: string) => `También, ${minuscula(nombre)}`,
+    yTambien: (nombre: string) => `Y ${minuscula(nombre)}`,
+    masPorciento: (n: number) => `+${n} %`,
+    pieProgreso: (estimado: boolean, mes: string) => (estimado ? `Tu fuerza estimada, de ${mes} a hoy` : `Tu serie más pesada, de ${mes} a hoy`),
+    tuviste: 'Tuviste',
+    marcasNuevas: (n: number) => (n === 1 ? 'marca nueva' : 'marcas nuevas'),
+    elMayorPeso: 'El mayor peso que moviste de una',
+    porReps: (n: number) => `× ${n}`,
+    tuMesDeMasMarcas: 'Tu mes de más marcas',
+    esquivaste: 'El grupo que más esquivaste fue',
+    nuncaEsquivaste: 'El grupo que nunca esquivaste fue',
+    pierna: 'Pierna',
+    faltaste: (f: number, n: number) => ['Faltaste ', `${f} de las ${n} veces`, ' que te tocaba.'],
+    fuisteTodas: (n: number) => ['Fuiste ', n === 1 ? 'la única vez' : `las ${n} veces`, ' que te tocaba.'],
+    datoDePierna: ['Para el ', '52 %', ' de la gente que entrena, pierna es el día que menos le gusta.'],
+    remateFalto: 'Y eres parte de eso.',
+    remateCumplio: 'A ti no te frenó: no faltaste ni una vez.',
+    fuenteDePierna: 'Encuesta de Tonal a sus usuarios, 2023.',
+    tuFavorito: 'Está claro: tu favorito es',
+    porcientoDelAnio: (pct: number, grupo: string) => ['El ', `${pct} %`, ` de este año estuviste haciendo ${minuscula(grupo)}.`],
+    // «Y última, pierna» no sirve para hombros ni brazos.
+    alFinal: (grupo: string) => `Y en último lugar, ${minuscula(grupo)}`,
+    entreTuYTusAmigos: 'Entre tú y tus amigos',
+    puesto: (n: number) => (n === 1 ? 'El más fuerte eres tú.' : n <= 3 ? `Eres el ${n}.º más fuerte.` : `Quedaste ${n}.º en fuerza.`),
+    levantamientos: { press_banca: 'Banca', peso_muerto: 'Peso muerto', sentadilla: 'Sentadilla' } as Record<string, string>,
+    puntos: 'puntos',
+    fuenteDeFuerza: 'Puntos de fuerza (DOTS) de cada ejercicio. Abajo, los días que fue y su constancia.',
+    tu: 'Tú',
+    enPuesto: (n: number) => `${n}.º`,
+    dias: 'días',
+    tuLinea: (n: number) => `Tú, ${n}.º`,
+    tusNumeros: (puntos: number, dias: number, pct: number) => `${puntos} puntos · ${dias} días · ${pct} %`,
+    tuRachaMasLarga: 'Tu racha más larga fue de',
+    diasSeguidos: 'días seguidos',
+    sigues: 'Y hoy sigues yendo.',
+    perdiste: (n: number) => (n === 0 ? ['', 'Nunca', ' perdiste el rango.'] : ['Perdiste el rango ', n === 1 ? 'una vez' : `${n} veces`, n >= 5 ? '.' : ',']),
+    remateDeRacha: (n: number) => (n === 0 ? 'Ni una vez en todo el año.' : n >= 5 ? 'Y sigues demostrando que te levantas para ser mejor cada día.' : 'pero te volviste a levantar.'),
+    tuAnio: (anio: number) => `Tu ${anio}`,
+    porciento: (n: number) => `${n} %`,
+    diasDeLosQueTocaban: (n: number) => `días, de los ${n} que te tocaban`,
+    mejorRacha: 'Mejor racha',
+    kilosMovidos: 'Kilos movidos',
+    toneladas: 'toneladas',
+    horasCelda: 'Horas',
+    entrenando: 'entrenando',
+    marcasCelda: 'Marcas nuevas',
+    enElAnio: 'en el año',
+    favorito: 'Favorito',
+    delAnio: (pct: number) => `${pct} % del año`,
+    mayorProgreso: 'Mayor progreso',
+    compartir: 'Compartir',
+    verDeNuevo: 'Ver de nuevo',
+    // Lo que se comparte, en texto: la lámina como imagen pide una versión nueva de la app.
+    mensaje: (anio: number, dias: number, toneladas: number | null, horas: number | null) =>
+      [`Mi ${anio} en Ascent: ${dias} días entrenando`, toneladas ? `${toneladas} toneladas movidas` : '', horas ? `${horas} horas` : ''].filter(Boolean).join(', ') + '.',
+    cerrar: 'Cerrar',
+    verAntes: 'Ver mi año (con lo de hoy)',
+    sinResumen: 'Todavía no hay resumen: hacen falta 10 días entrenados.',
+    noCargo: 'No se pudo traer tu año. Prueba de nuevo.',
+  },
+
+  // ---------------------------------------------------------------
   // LA CAJA NEGRA de la app nativa (`movil/src/cajaNegra.ts`): lo que se ve
   // cuando algo falla al arrancar, en vez de una pantalla negra.
   diagnostico: {

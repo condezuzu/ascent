@@ -21343,7 +21343,8 @@ console.log('\n324. Las letras de la nativa: Inter, Outfit solo para la racha, G
   const conRacha = fuentes324.filter((r) => /L\.racha/.test(leer324(r, 'utf8')) && !/[\\/]Texto\.tsx$/.test(r)).map((r) => r.split(/[\\/]/).pop()).sort();
   // Desde el 2/11 («Cifras») es el número grande de cada pantalla: la racha y los días del año. La serie lo
   // dejó el 5/11, cuando volvieron los puntitos.
-  chequear('Outfit es solo el número grande', conRacha, ['CifrasDelAno.tsx', 'Inicio.tsx', 'RachaConRotulo.tsx']);
+  // Y el resumen del año (galería 28, aprobado el 27/11): sus números y frases grandes son Outfit, como en la maqueta.
+  chequear('Outfit es solo el número grande', conRacha, ['CifrasDelAno.tsx', 'Inicio.tsx', 'LaminasDelAnio.tsx', 'RachaConRotulo.tsx']);
 
   const fu324 = leer324(join(raiz324, 'movil', 'src', 'fuentes.ts'), 'utf8');
   const archivos324 = [...fu324.matchAll(/require\('\.\.\/assets\/fuentes\/([A-Za-z0-9_]+)\.ttf'\)/g)].map((m) => m[1]);
@@ -21436,7 +21437,7 @@ console.log('\n327. El movimiento de la nativa: llega con una curva, se va más 
   const hoja327 = leer327(join(raiz327, 'movil', 'src', 'Hoja.tsx'), 'utf8');
   chequear('la hoja sube sola y el velo no sube con ella', [/animationType="none"/.test(hoja327), /useQueSube\(visible\)/.test(hoja327), /estilos\.fondo, \{ opacity: avance/.test(hoja327)], [true, true, true]);
   // Lo tocable se hunde. Lo que queda afuera tapa una pantalla entera, o usa `pressed` para otra cosa.
-  const SIN_HUNDIR327 = new Set(['CampoTexto.tsx', 'AnotarPeso.tsx', 'ReglaConBotones.tsx', 'BurbujasDelGrupo.tsx', 'CalendarioDias.tsx', 'DiaListo.tsx', 'FilaRutina.tsx', 'FilasArrastrables.tsx', 'FotoGrande.tsx', 'Globito.tsx', 'Hoja.tsx', 'ListaDePesos.tsx', 'RachaSalvada.tsx', 'Ranking.tsx', 'RutinaDe.tsx', 'RutinaPlegada.tsx', 'SubidaRango.tsx', 'VentanaRutina.tsx', 'Bloque.tsx']);
+  const SIN_HUNDIR327 = new Set(['MiAnio.tsx', 'CampoTexto.tsx', 'AnotarPeso.tsx', 'ReglaConBotones.tsx', 'BurbujasDelGrupo.tsx', 'CalendarioDias.tsx', 'DiaListo.tsx', 'FilaRutina.tsx', 'FilasArrastrables.tsx', 'FotoGrande.tsx', 'Globito.tsx', 'Hoja.tsx', 'ListaDePesos.tsx', 'RachaSalvada.tsx', 'Ranking.tsx', 'RutinaDe.tsx', 'RutinaPlegada.tsx', 'SubidaRango.tsx', 'VentanaRutina.tsx', 'Bloque.tsx']);
   chequear('todo lo tocable se hunde', fuentes327.filter((r) => !FUERA327.test(r) && /<Pressable(?![A-Za-z])/.test(sinComentarios(leer327(r, 'utf8'))) && !SIN_HUNDIR327.has(r.split(/[\\/]/).pop())).map((r) => r.split(/[\\/]/).pop()), []);
   const paq327 = JSON.parse(leer327(join(raiz327, 'movil', 'package.json'), 'utf8'));
   chequear('sin Reanimated: lo que lo necesita queda para la 1.2.0, y esto sale por OTA', 'react-native-reanimated' in paq327.dependencies, false);
@@ -22476,6 +22477,16 @@ console.log('\n349. El resumen del año: cuándo se ve, qué cuenta y con qué s
     { ejercicio: 'press_banca', desde: { fecha: '2026-03-30', kilos: 75 }, hasta: { fecha: '2026-06-29', kilos: 90 }, porciento: 20, estimado: true, puntos: 18 },
     [{ ejercicio: 'sentadilla', desde: { fecha: '2026-03-30', kilos: 102 }, hasta: { fecha: '2026-06-22', kilos: 108 }, porciento: 6, estimado: false, puntos: 18 }],
   ]);
+  // El podio de fuerza: los DOTS del total repartidos por el peso de cada levantamiento; el que no tiene DOTS no está.
+  const filaF = (id, total, dots, [b, m, s]) => ({ id, username: id, total, dots, marcas: [{ ejercicio: 'press_banca', kg: b }, { ejercicio: 'peso_muerto', kg: m }, { ejercicio: 'sentadilla', kg: s }] });
+  const filasF = [filaF('yo', 300, 200, [100, 120, 80]), filaF('ana', 400, 250, [120, 160, 120]), filaF('beto', 200, 150, [60, 80, 60]), filaF('ceci', 250, 0, [80, 100, 70])];
+  const aniosF = [{ id: 'yo', dias: 100, tocaban: 120, cumplidos: 90 }, { id: 'ana', dias: 50, tocaban: 0, cumplidos: 0 }];
+  const podio = A.podioDeAmigos(filasF, aniosF, 'yo', 4);
+  chequear('el podio: de más a menos fuerte, con los puntos de cada levantamiento que suman el total, y tus días y constancia', [
+    podio.puesto, podio.gente.map((g) => [g.id, g.puntos, g.partes.map((p) => p.puntos).join('+'), g.dias, g.constancia]),
+  ], [2, [['ana', 250, '75+100+75', 50, null], ['yo', 200, '67+80+53', 100, 75], ['beto', 150, '45+60+45', null, null]]]);
+  chequear('sin más de tres amigos, o sin tres con DOTS, no hay podio', [A.podioDeAmigos(filasF, aniosF, 'yo', 3), A.podioDeAmigos(filasF.slice(0, 2), aniosF, 'yo', 4)], [null, null]);
+
   chequear('los días que tocaban salen de la misma regla que los faltados', [
     (await import('../nucleo/faltados.ts')).diasQueTocaban([{ desde: '2026-01-01', entrena: [1, 3, 5] }], [], '2026-01-01', '2026-01-15').length,
   ], [6]);
@@ -22509,6 +22520,7 @@ console.log('\n349. El resumen del año: cuándo se ve, qué cuenta y con qué s
   });
   chequear('el amigo, de Navidad a Navidad y sin nada configurado: todos los días tocaban', fila(amigo349), { id: amigo349, dias: 2, tocaban: 365, cumplidos: 2 });
   chequear('la regla suelta no se puede llamar: solo el año entero', deFuncion, 'no se puede');
+  chequear('«Mi año» está en test:real', /probar-mi-anio\.mjs/.test(deBug('supabase', 'pruebas-reales.mjs')), true);
 }
 console.log(`\n${ok} pasaron, ${fallos.length} fallaron`);
 if (rojos.length) console.log(`${rojos.length} rojos conocidos, esperando su arreglo: ${rojos.join(' | ')}`);

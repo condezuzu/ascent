@@ -89,6 +89,50 @@ export function comparacionDePasos(km: number): ComparacionDePasos | null {
   return maratones >= 1 ? { mapa: 'maratones', veces: maratones } : null;
 }
 
+// ------------------------------------------------------------ los amigos
+
+/** La lámina de amigos sale con más de tres. */
+export const AMIGOS_PARA_EL_PODIO = 3;
+/** Los levantamientos que suman los DOTS, en el orden de la leyenda. */
+export const LEVANTAMIENTOS = ['press_banca', 'peso_muerto', 'sentadilla'] as const;
+
+/** Una fila de `ranking_fuerza`: el 1RM de cada levantamiento (`kg`) y los DOTS del total. */
+export type FilaDeFuerza = { id: string; username: string; total: number; dots: number; marcas: { ejercicio: string; kg: number }[] };
+/** Una fila de `anio_de_amigos` (migración 104). */
+export type AnioDeAlguien = { id: string; dias: number; tocaban: number; cumplidos: number };
+export type EnElPodio = {
+  id: string;
+  username: string;
+  puntos: number;
+  /** Los DOTS de cada levantamiento: el total de DOTS repartido según el peso de cada uno. */
+  partes: { ejercicio: string; puntos: number }[];
+  dias: number | null;
+  constancia: number | null;
+};
+
+/** Todos los que tienen DOTS, de más a menos fuerte, y en qué puesto quedaste; sin podio entero o sin ti, null. */
+export function podioDeAmigos(filas: FilaDeFuerza[], anios: AnioDeAlguien[], yo: string, amigos: number): { gente: EnElPodio[]; puesto: number } | null {
+  if (amigos <= AMIGOS_PARA_EL_PODIO) return null;
+  const gente = filas
+    .filter((f) => f.dots > 0 && f.total > 0)
+    .map((f) => {
+      const partes = LEVANTAMIENTOS.map((ejercicio) => ({ ejercicio, puntos: Math.round(((f.marcas.find((m) => m.ejercicio === ejercicio)?.kg ?? 0) * f.dots) / f.total) }));
+      const a = anios.find((x) => x.id === f.id);
+      return {
+        id: f.id,
+        username: f.username,
+        // La suma de lo que se ve, no los DOTS redondeados aparte: si no, 92 + 124 + 102 diría 317.
+        puntos: partes.reduce((t, p) => t + p.puntos, 0),
+        partes,
+        dias: a ? a.dias : null,
+        constancia: a && a.tocaban > 0 ? Math.round((a.cumplidos / a.tocaban) * 100) : null,
+      };
+    })
+    .sort((a, b) => b.puntos - a.puntos);
+  const puesto = gente.findIndex((g) => g.id === yo) + 1;
+  return puesto > 0 && gente.length >= 3 ? { gente, puesto } : null;
+}
+
 // ------------------------------------------------------------ las cuentas
 
 export type SesionDelAnio = SesionConBloques & {
