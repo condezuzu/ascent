@@ -7,8 +7,11 @@ import { cargaVigente, llevaNumero, type Carga } from '@nucleo/carga';
 import { useEnVuelo } from '@compartido/useEnVuelo';
 import { T } from '@nucleo/textos';
 import { nombreVisible } from '@nucleo/propios';
-import type { EjercicioDelDia } from '@nucleo/rutinas';
+import { ejerciciosDeHoy, type EjercicioDelDia } from '@nucleo/rutinas';
+import { pendientesDeHoy } from '@nucleo/rutina';
+import { hoyISO } from '@nucleo/fechas';
 import { rutinaActivaDelTelefono } from '@compartido/rutinas';
+import { sesionesRutinaRef } from '@compartido/sesionViva';
 import { eventos, RUTINA_CAMBIO } from '@compartido/eventos';
 import Hoja from './Hoja';
 import { nuevaEnCadaApertura } from './hojaNueva';
@@ -104,8 +107,14 @@ function ListaDeBloques({
   // esta sesión. Se relee cuando la rutina cambia: es lo que se acaba de editar acá mismo.
   const [deHoy, setDeHoy] = useState<EjercicioDelDia[]>([]);
   const leerDeHoy = useCallback(async () => {
-    const dia = (await rutinaActivaDelTelefono())?.dias[new Date().getDay()];
-    setDeHoy(dia && !dia.descanso ? dia.ejercicios : []);
+    const rutina = await rutinaActivaDelTelefono();
+    const dia = new Date().getDay();
+    // Lo de las sesiones anteriores de hoy, afuera, con la regla del bloque: en la segunda sesión la lista lo volvía a
+    // poner por hacer y el bloque ya no lo proponía (30/11).
+    const hoy = hoyISO();
+    const antes = sesionesRutinaRef.current.filter((x) => x.fecha === hoy).flatMap((x) => x.ejercicios);
+    const quedan = new Set(pendientesDeHoy(ejerciciosDeHoy(rutina, dia), antes));
+    setDeHoy((rutina?.dias[dia]?.ejercicios ?? []).filter((e) => quedan.has(e.ejercicio)));
   }, []);
   useEffect(() => {
     if (!visible) return;

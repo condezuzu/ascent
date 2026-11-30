@@ -1466,6 +1466,27 @@ mentira que contesta tarde, y `probar-lista-de-hoy`, con `mis_rutinas` a 4 s.
 **Sin tocar:** dos guardados seguidos de la misma rutina viajan a la vez y gana el último
 que llega al servidor, que casi siempre es el último que salió. No se vio fallar.
 
+## «No se pudo leer» no es «no hay ninguna» (lo contó el dueño, 30/11/2026)
+
+«Hoy me apareció una rutina cualquiera que nunca hice y nunca haría.» No se sabe por cuál camino le pasó; buscando,
+aparecieron seis por los que la app muestra una rutina que no toca, y uno por el que repite lo ya hecho:
+
+- **Copiar la de un amigo con la lectura de las tuyas caída** (el que más se parece a lo que contó): `copiarRutina`
+  tomaba el `null` de «no se pudo leer» como «no tienes ninguna activa», y la copia quedaba activa en lugar de la tuya.
+- **Lo pedido por una cuenta, guardado en otra** (dos caminos: la copia del teléfono y lo precargado): la respuesta
+  llegaba después de cambiar de cuenta y quedaba con el dueño nuevo.
+- **Un guardado que salía antes de activar otra** y llegaba después volvía a poner la anterior en el teléfono.
+- **«Editar este día» sin ninguna activa** abría la primera guardada, que podía ser la del amigo.
+- **Inicio miraba la base y la lista la copia del teléfono**: con la activa cambiada en otro aparato decían distinto.
+- **En la segunda sesión del día** la lista volvía a poner lo hecho en la primera (el bloque ya no lo proponía).
+
+**Regla:** un `null` de «no se pudo» corta y lo dice; nunca se toma como «vacío» para decidir. Lo que se escribe en el
+teléfono lleva la cuenta que lo PIDIÓ, no la que está cuando llega. Dos pantallas que muestran lo mismo leen lo mismo
+o la que lee la base actualiza la copia. Sección 350 de `test:db`, `probar-rutina-activa` (copia de verdad, contra la
+base real) y `probar-sesion-siguiente`.
+**Sin tocar:** si un guardado falla, `MiRutina` vuelve a la lista entera de antes; borrar la activa no activa otra (la
+próxima que se cree o se copie queda activa); «Usar esta» no pregunta; y la lista no mira `seVe` como el bloque.
+
 ## Tests / proceso
 
 **La consulta que se le pasa al humano se corre antes de pasarla.** El 7/10 se

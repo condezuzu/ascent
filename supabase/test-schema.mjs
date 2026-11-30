@@ -21966,6 +21966,147 @@ console.log('\n348. La rutina guardada no la pisa una lectura que salió antes, 
   PR348.olvidarRutinaPrecargada();
 }
 
+console.log('\n350. La rutina de otro no pasa a ser la tuya, y la lista dice lo mismo que Inicio (30/11, bug del dueño)');
+{
+  // «Me apareció una rutina cualquiera que nunca hice.» Cada cruce por separado; en la app, `probar-rutina-activa`.
+  const E350 = await import('../compartido/esquema.ts');
+  const RU350 = await import('../compartido/rutinas.ts');
+  const PR350 = await import('../compartido/rutinaPrecargada.ts');
+  const { guardarPerfilCache: perfil350 } = await import('../compartido/cache.ts');
+  const { memoria: mem350 } = await import('./dobles/plataforma.mjs');
+  const semana350 = (id) => Array.from({ length: 7 }, () => ({ descanso: false, ejercicios: [{ ejercicio: id, series: 3 }] }));
+  const lunes350 = (r) => r?.dias?.[1]?.ejercicios?.[0]?.ejercicio ?? null;
+  const puerta350 = () => { let abrir; const espera = new Promise((ok) => (abrir = ok)); return { espera, abrir }; };
+  const pausa350 = () => new Promise((ok) => setTimeout(ok, 15));
+  // Una base de mentira con la regla de la de verdad: la nueva queda activa solo si no hay otra.
+  const base350 = (uid, rutinas) => {
+    const b = {
+      rutinas, puertas: {}, cae: null,
+      auth: { getSession: async () => ({ data: { session: { user: { id: uid } } }, error: null }) },
+      rpc: async (nombre, a = {}) => {
+        if (nombre === 'version_del_esquema') return { data: 104, error: null };
+        if (b.cae === nombre) { b.cae = null; return { data: null, error: { message: 'Network request failed' } }; }
+        const foto = JSON.parse(JSON.stringify(b.rutinas));
+        let data = null;
+        if (nombre === 'mis_rutinas') data = foto;
+        if (nombre === 'rutina_activa_de') data = foto.find((r) => r.activa) ?? null;
+        if (nombre === 'guardar_rutina') {
+          data = a.p_id ?? `n${b.rutinas.length}`;
+          b.rutinas = a.p_id ? b.rutinas.map((r) => (r.id === data ? { ...r, nombre: a.p_nombre, dias: a.p_dias } : r)) : [...b.rutinas, { id: data, nombre: a.p_nombre, activa: !b.rutinas.some((r) => r.activa), dias: a.p_dias }];
+        }
+        if (nombre === 'activar_rutina') b.rutinas = b.rutinas.map((r) => ({ ...r, activa: r.id === a.p_id }));
+        if (nombre === 'borrar_rutina') b.rutinas = b.rutinas.filter((r) => r.id !== a.p_id);
+        await b.puertas[nombre]?.espera;
+        return { data, error: null };
+      },
+      from: () => { const q = { select: () => q, eq: () => q, then: (x, y) => Promise.resolve({ data: [], error: null }).then(x, y) }; return q; },
+    };
+    return b;
+  };
+  const activa350 = (b) => b.rutinas.find((r) => r.activa)?.nombre ?? null;
+  const enElTelefono350 = async () => lunes350(await RU350.rutinaActivaDelTelefono());
+  const empezar350 = async (uid) => { mem350.delete('ascent:rutina-activa'); PR350.olvidarRutinaPrecargada(); await perfil350({ id: uid, username: uid }); };
+  const mia350 = () => [{ id: 'mia', nombre: 'Mía', activa: true, dias: semana350('press_banca') }];
+  const yo350 = base350('yo-350', mia350());
+  await E350.versionDelEsquema(yo350, Date.now() + E350.VIGENCIA_MS * 95000);
+  await pausa350();
+
+  // 1. Copiar la de un amigo con la lectura de las mías caída.
+  await empezar350('yo-350');
+  await RU350.cargarMisRutinas(yo350);
+  yo350.cae = 'mis_rutinas';
+  const sinLeer = await RU350.copiarRutina(yo350, 'Rutina de ana', semana350('hip_thrust'));
+  chequear('sin poder leer las mías, la del amigo no se copia ni queda activa, ni en la base ni en el teléfono', [
+    sinLeer, yo350.rutinas.length, activa350(yo350), await enElTelefono350(),
+  ], [null, 1, 'Mía', 'press_banca']);
+
+  // 2. Lo que pidió una cuenta y llega con otra ya puesta en el teléfono, que ya tenía la suya.
+  const conOtra = async (nombre, hacer) => {
+    const a = base350('cuenta-a', [{ id: 'a1', nombre: 'De A', activa: true, dias: semana350('hip_thrust') }]);
+    await empezar350('cuenta-a');
+    a.puertas[nombre] = puerta350();
+    const enViaje = hacer(a);
+    await pausa350();
+    await empezar350('yo-350');
+    yo350.rutinas = mia350();
+    await RU350.cargarRutinaParaVer(yo350, 'yo-350', true);
+    a.puertas[nombre].abrir();
+    await enViaje;
+    return enElTelefono350();
+  };
+  chequear('lo que pidió una cuenta no pisa la rutina de la que entró después: mirar, guardar y activar', [
+    await conOtra('rutina_activa_de', (a) => RU350.cargarRutinaParaVer(a, 'cuenta-a', true)),
+    await conOtra('guardar_rutina', (a) => RU350.guardarRutina(a, { id: 'a1', nombre: 'De A', dias: semana350('hip_thrust'), activa: true })),
+    await conOtra('activar_rutina', (a) => RU350.activarRutina(a, 'a1', semana350('hip_thrust'))),
+  ], ['press_banca', 'press_banca', 'press_banca']);
+  chequear('ni leyendo mis rutinas', await conOtra('mis_rutinas', (a) => RU350.cargarMisRutinas(a)), 'press_banca');
+
+  // 3. Lo precargado que estaba en viaje al salir: ni queda, ni se le da a la que entra.
+  const a350 = base350('cuenta-a', [{ id: 'a1', nombre: 'De A', activa: true, dias: semana350('hip_thrust') }]);
+  await empezar350('cuenta-a');
+  a350.puertas.rutina_activa_de = puerta350();
+  const deA = PR350.precargarRutina(a350);
+  await pausa350();
+  await empezar350('yo-350');
+  const deLaQueEntra = PR350.precargarRutina(yo350);
+  await pausa350();
+  a350.puertas.rutina_activa_de.abrir();
+  const [loDeA, loMio] = [await deA, await deLaQueEntra];
+  chequear('la precarga de la cuenta que salió no le llega a la que entra, ni la pisa cuando termina', [
+    loDeA, lunes350(loMio?.mias?.[0]), PR350.rutinaPrecargada()?.de,
+  ], [null, 'press_banca', 'yo-350']);
+
+  // 4. Un cambio de la activa que tarda, y mientras tanto se activa otra.
+  const dos350 = base350('yo-350', [...mia350(), { id: 'otra', nombre: 'Otra', activa: false, dias: semana350('sentadilla') }]);
+  await empezar350('yo-350');
+  await RU350.cargarMisRutinas(dos350);
+  dos350.puertas.guardar_rutina = puerta350();
+  const lento = RU350.guardarRutina(dos350, { id: 'mia', nombre: 'Mía', dias: semana350('press_banca'), activa: true });
+  await pausa350();
+  await RU350.activarRutina(dos350, 'otra', semana350('sentadilla'));
+  dos350.puertas.guardar_rutina.abrir();
+  await lento;
+  dos350.puertas = {};
+  const trasElLento = [activa350(dos350), await enElTelefono350()];
+  await RU350.guardarRutina(dos350, { id: 'otra', nombre: 'Otra', dias: semana350('prensa'), activa: true });
+  chequear('un guardado que llega después de activar otra no vuelve a poner la suya; el siguiente cambio de la activa sí queda', [
+    trasElLento, await enElTelefono350(),
+  ], [['Otra', 'sentadilla'], 'prensa']);
+
+  // Borrar otra no toca la copia; borrar la activa la vacía: la lista ya no la puede mostrar.
+  const tres350 = base350('yo-350', [...mia350(), { id: 'otra', nombre: 'Otra', activa: false, dias: semana350('sentadilla') }]);
+  await empezar350('yo-350');
+  await RU350.cargarMisRutinas(tres350);
+  await RU350.borrarRutina(tres350, 'otra');
+  const trasBorrarOtra = await enElTelefono350();
+  await RU350.borrarRutina(tres350, 'mia');
+  chequear('borrar otra rutina no toca la del teléfono; borrar la activa la vacía', [trasBorrarOtra, await enElTelefono350()], ['press_banca', null]);
+
+  // 5. La activa cambió en otro aparato: lo que muestra Inicio es lo que lee la lista.
+  dos350.rutinas = dos350.rutinas.map((r) => ({ ...r, activa: r.id === 'mia' }));
+  const inicio350 = lunes350((await RU350.cargarRutinaParaVer(dos350, 'yo-350', true)));
+  const trasInicio = await enElTelefono350();
+  // Una que salió antes de un guardado y llega después, no.
+  dos350.puertas.rutina_activa_de = puerta350();
+  const vieja350 = RU350.cargarRutinaParaVer(dos350, 'yo-350', true);
+  await pausa350();
+  await RU350.guardarRutina(dos350, { id: 'mia', nombre: 'Mía', dias: semana350('remo_barra'), activa: true });
+  dos350.puertas.rutina_activa_de.abrir();
+  await vieja350;
+  dos350.puertas = {};
+  const trasLaVieja = await enElTelefono350();
+  dos350.rutinas = [{ id: 'amiga', nombre: 'De otro', activa: true, dias: semana350('hip_thrust') }];
+  await RU350.cargarRutinaParaVer(dos350, 'un-amigo', false);
+  const trasElAmigo = await enElTelefono350();
+  dos350.rutinas = [];
+  await RU350.cargarRutinaParaVer(dos350, 'yo-350', true);
+  chequear('lo que muestra Inicio queda en el teléfono; una lectura vieja y mirar la de un amigo, no; y sin activa, ninguna', [
+    inicio350, trasInicio, trasLaVieja, trasElAmigo, await enElTelefono350(),
+  ], ['press_banca', 'press_banca', 'remo_barra', 'remo_barra', null]);
+  mem350.delete('ascent:rutina-activa');
+  PR350.olvidarRutinaPrecargada();
+}
+
 console.log('\n332. «Crear rutina nueva» guarda el día como se entrenó: orden, series y sin lo que no se hizo (6/11, bug del gimnasio)');
 {
   // Lo que contó el dueño: el viernes era pecho, espalda, hombros y brazos; hizo solo pecho y
