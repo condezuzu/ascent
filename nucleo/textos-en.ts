@@ -1318,6 +1318,143 @@ export const EN: Textos = {
     noSePudoLaFoto: "Couldn't change the profile photo.",
     sumarFotos: 'Add a photo',
   },
+  anio: {
+    tuAnioEnAscent: 'Your year in Ascent',
+    marca: 'Ascent',
+    lema: 'Everything you did this year.',
+    desdeElAlta: (fecha: string) => ['', `Since ${fecha}`, ', when you downloaded Ascent: everything counts from that day.'],
+    desdeNavidad: () => ['', 'Since December 25', ': a whole year, Christmas to Christmas.'],
+    tocaParaEmpezar: 'Tap to start',
+    fuiste: 'You went',
+    deLosQueTocaban: (n: number) => `of the ${n} days you were due`,
+    empezaste: (fecha: string) => `You started on ${fecha}`,
+    leyendaFue: 'You went',
+    leyendaTocaba: 'You were due',
+    frase: (parteDelAnio: number, porciento: number) =>
+      parteDelAnio >= 0.9 ? 'Almost the whole year.'
+      : parteDelAnio >= 0.75 ? 'Three quarters of the year.'
+      : parteDelAnio >= 0.5 ? 'More than half the year.'
+      : parteDelAnio >= 0.25 ? 'A quarter of the year.'
+      : porciento >= 85 ? 'Almost every day you were due.'
+      : porciento >= 50 ? 'More than half the days you were due.'
+      : 'And every one counted.',
+    tuMejorMes: 'Your best month',
+    mesYCuantos: (mes: string, n: number) => `${mes} · ${n}`,
+    moviste: 'You moved',
+    kilos: 'kilos',
+    series: 'Sets',
+    igualKilos: (c: { cual: string; veces: number }) =>
+      c.cual === 'cohete' ? ['What a ', 'Falcon 9 rocket', ' weighs at liftoff.']
+      : c.cual === 'avion' ? [c.veces < 0.97 ? 'Almost what a ' : 'What a ', 'Boeing 747', ' weighs at takeoff.']
+      : c.cual === 'ballena' ? [c.veces < 0.97 ? 'Almost what a ' : 'What a ', 'blue whale', ' weighs.']
+      : c.veces === 1 ? ['What an ', 'African elephant', ' weighs.']
+      : ['', `${c.veces} elephants`, ', stacked on top of each other.'],
+    estuvisteEntrenando: 'You spent training',
+    horas: 'hours',
+    enDias: (v: number) => {
+      const n = Math.floor(v);
+      const r = v - n;
+      const dias = (k: number) => (k === 1 ? 'one day' : `${k} days`);
+      return r >= 0.7 ? `almost ${dias(n + 1)}` : r >= 0.4 ? `${n === 1 ? 'a day' : `${n} days`} and a half` : r >= 0.2 ? `more than ${dias(n)}` : dias(n);
+    },
+    igualHoras: (c: { cual: string; veces: number }, enDias: string) =>
+      c.cual === 'apoloIdaYVuelta' ? ['As long as the ', 'Apollo 11', ' trip to the Moon and back.']
+      : c.cual === 'apoloIda' ? ['As long as ', 'Apollo 11', ' took to reach the Moon.']
+      : c.cual === 'harryPotter' ? ['Every ', 'Harry Potter', ' movie, back to back.']
+      : ['', enDias.charAt(0).toUpperCase() + enDias.slice(1), ' nonstop.'],
+    dia1: 'day 1',
+    tuHoraDeSiempre: 'Your usual time',
+    aLas: (minutos: number) => `${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, '0')}`,
+    caminaste: 'You walked',
+    pasos: 'steps',
+    veces: (v: number) => {
+      const palabra = ['zero', 'once', 'twice', 'three times', 'four times', 'five times', 'six times'];
+      const n = Math.floor(v);
+      const r = v - n;
+      const texto = r > 0.75 ? `almost ${palabra[n + 1]}` : r < 0.15 ? palabra[n] : `more than ${palabra[n]}`;
+      return texto.charAt(0).toUpperCase() + texto.slice(1);
+    },
+    igualPasos: (c: { mapa: string; veces: number }, veces: string) =>
+      c.mapa === 'tour-francia' ? ['A whole ', 'Tour de France', ', on foot.']
+      : c.mapa === 'sahara' ? ['Crossing the ', 'Sahara', ' from north to south.']
+      : c.mapa === 'maratones' ? (c.veces === 1 ? ['', 'A whole marathon', '.'] : ['', `${c.veces} marathons`, ', back to back.'])
+      : c.mapa === 'vuelta-mundo' ? (c.veces < 1 ? ['', `${Math.max(1, Math.round(c.veces * 100))} %`, ' of the way around the world.'] : ['', veces, ' around the world.'])
+      : c.veces < 1.15 ? ['The whole ', 'Camino de Santiago', '.']
+      : c.veces < 2 ? ['More than the whole ', 'Camino de Santiago', '.']
+      : ['', veces, ' the Camino de Santiago.'],
+    lugares: {
+      'camino-santiago': ['Roncesvalles', 'Santiago'],
+      'tour-francia': ['Brest', 'Paris'],
+      sahara: ['Algiers', 'Agadez'],
+      maratones: ['Start', 'Finish'],
+      'vuelta-mundo': ['Start', 'Finish'],
+    } as Record<string, [string, string]>,
+    tramo: (desde: string, hasta: string) => `${desde} → ${hasta}`,
+    km: (n: number) => `${n} km`,
+    llegasteATuMeta: 'You hit your step goal',
+    cuantasVeces: (n: number) => (n === 1 ? 'once' : `${n} times`),
+    tuMayorProgreso: 'Your biggest progress was in',
+    subisteUn: 'You went up',
+    pildora: (cuando: string, kg: number) => `${cuando} · ${kg} kg`,
+    hoy: 'today',
+    tambien: (nombre: string) => `Also, ${minuscula(nombre)}`,
+    yTambien: (nombre: string) => `And ${minuscula(nombre)}`,
+    masPorciento: (n: number) => `+${n} %`,
+    pieProgreso: (estimado: boolean, mes: string) => (estimado ? `Your estimated strength, ${mes} to today` : `Your heaviest set, ${mes} to today`),
+    tuviste: 'You set',
+    marcasNuevas: (n: number) => (n === 1 ? 'new record' : 'new records'),
+    elMayorPeso: 'The heaviest weight you moved at once',
+    porReps: (n: number) => `× ${n}`,
+    tuMesDeMasMarcas: 'Your month with the most records',
+    esquivaste: 'The group you dodged the most was',
+    nuncaEsquivaste: 'The group you never dodged was',
+    pierna: 'Legs',
+    faltaste: (f: number, n: number) => ['You missed ', `${f} of the ${n} times`, ' you were due.'],
+    fuisteTodas: (n: number) => ['You went ', n === 1 ? 'the only time' : `all ${n} times`, ' you were due.'],
+    datoDePierna: ['For ', '52 %', ' of people who train, leg day is their least favorite.'],
+    remateFalto: "And you're one of them.",
+    remateCumplio: "It didn't stop you: you never missed once.",
+    fuenteDePierna: 'Tonal survey of its users, 2023.',
+    tuFavorito: "It's clear: your favorite is",
+    porcientoDelAnio: (pct: number, grupo: string) => ['', `${pct} %`, ` of this year you were training ${minuscula(grupo)}.`],
+    alFinal: (grupo: string) => `And last, ${minuscula(grupo)}`,
+    entreTuYTusAmigos: 'Between you and your friends',
+    puesto: (n: number) => (n === 1 ? "You're the strongest." : n <= 3 ? `You're the ${n === 2 ? '2nd' : '3rd'} strongest.` : `You came ${n}th in strength.`),
+    levantamientos: { press_banca: 'Bench', peso_muerto: 'Deadlift', sentadilla: 'Squat' } as Record<string, string>,
+    puntos: 'points',
+    fuenteDeFuerza: 'Strength points (DOTS) for each lift. Below, the days each went and their consistency.',
+    tu: 'You',
+    enPuesto: (n: number) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`),
+    dias: 'days',
+    tuLinea: (n: number) => `You, ${n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`}`,
+    tusNumeros: (puntos: number, dias: number, pct: number) => `${puntos} points · ${dias} days · ${pct} %`,
+    tuRachaMasLarga: 'Your longest streak was',
+    diasSeguidos: 'days in a row',
+    sigues: "And you're still going.",
+    perdiste: (n: number) => (n === 0 ? ['You ', 'never', ' lost your rank.'] : ['You lost your rank ', n === 1 ? 'once' : `${n} times`, n >= 5 ? '.' : ',']),
+    remateDeRacha: (n: number) => (n === 0 ? 'Not once all year.' : n >= 5 ? 'And you keep proving you get back up to be better every day.' : 'but you got back up.'),
+    tuAnio: (anio: number) => `Your ${anio}`,
+    porciento: (n: number) => `${n} %`,
+    diasDeLosQueTocaban: (n: number) => `days, of the ${n} you were due`,
+    mejorRacha: 'Best streak',
+    kilosMovidos: 'Kilos moved',
+    toneladas: 'tonnes',
+    horasCelda: 'Hours',
+    entrenando: 'training',
+    marcasCelda: 'New records',
+    enElAnio: 'this year',
+    favorito: 'Favorite',
+    delAnio: (pct: number) => `${pct} % of the year`,
+    mayorProgreso: 'Biggest progress',
+    compartir: 'Share',
+    verDeNuevo: 'Watch again',
+    mensaje: (anio: number, dias: number, toneladas: number | null, horas: number | null) =>
+      [`My ${anio} in Ascent: ${dias} days training`, toneladas ? `${toneladas} tonnes moved` : '', horas ? `${horas} hours` : ''].filter(Boolean).join(', ') + '.',
+    cerrar: 'Close',
+    verAntes: 'See my year (with today’s data)',
+    sinResumen: 'No summary yet: it takes 10 trained days.',
+    noCargo: "Couldn't load your year. Try again.",
+  },
   diagnostico: {
     boton: 'Diagnostics',
     fallo: 'Something failed',

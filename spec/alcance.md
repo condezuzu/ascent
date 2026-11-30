@@ -413,6 +413,15 @@ humano.
       constancia de cada uno.
     - Se llega desde la tarjeta de Novedades en Ajustes (galería 30) y desde un aviso arriba de Inicio que se
       despliega 3,5 s (galería 33), una vez por día durante esos 15 días y hasta que se abre «Mi año».
+    - **Plan aprobado el 28/11, solo en la app** (la web no tiene Salud ni las fotos de los cuerpos): las cuentas en
+      `nucleo/resumenDelAnio.ts` (sección 349 de test:db), una migración para los días y la constancia de los
+      amigos, «Mi año», la tarjeta y el aviso, y un botón en Diagnóstico para verlo antes del 25. La lámina de
+      medallas entra cuando estén las medallas.
+    - Cómo se cuenta, decidido al construirlo: «fuiste» son todos los días entrenados y el % es de los que tocaban;
+      pierna se mira con la rutina activa (la base no guarda cómo era antes); el progreso compara lo mejor del
+      primer mes con lo del último (1RM estimado si todas las sesiones tienen repeticiones, si no la serie más
+      pesada); «perdiste el rango» son las veces que bajó el rango entre un día anotado y el siguiente
+      (`logs.racha_del_dia`); la meta de pasos es la de hoy.
   - Medallas (galería 29): arriba fijo el nombre con tres lugares; tocar 1, 2 o 3 pone ahí la elegida (una
     medalla en un solo lugar). Beta tester: cuentas creadas antes del 3/11. Tripulación: las cuentas que pase.
   - La entrada de la app pasa a ser la D de la galería 31 (eclipse con tu cuerpo), decidido el 27/11.
