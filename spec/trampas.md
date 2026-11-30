@@ -1487,6 +1487,17 @@ base real) y `probar-sesion-siguiente`.
 **Sin tocar:** si un guardado falla, `MiRutina` vuelve a la lista entera de antes; borrar la activa no activa otra (la
 próxima que se cree o se copie queda activa); «Usar esta» no pregunta; y la lista no mira `seVe` como el bloque.
 
+## Una prueba que falla a veces puede tener razón (30/11/2026)
+
+La del descanso de una hora corregido a 90 s (sección 237) falló una vez en `test:db`, con la computadora cargada, y
+otra en 30 repeticiones; después, ninguna en 120. Parecía la prueba mirando antes de tiempo. Provocando el cruce se
+vio que no: `marcar` leía la caché, elegía «la más reciente» y recién después la escribía. Si el reloj estaba
+renovando la marca de una hora y en el medio se acortaba el descanso, esa hora volvía a quedar en el teléfono y en la
+base: la sesión dejada sin Terminar se guardaba con hasta una hora de más.
+
+**Regla:** lo que se decide mirando lo guardado se decide EN EL TURNO que lo escribe (`actualizarSesionCache` acepta
+una función). Y una falla que va y viene se provoca a propósito antes de culpar a la carga: `acortarConElReloj`.
+
 ## Tests / proceso
 
 **La consulta que se le pasa al humano se corre antes de pasarla.** El 7/10 se

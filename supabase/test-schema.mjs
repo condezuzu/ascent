@@ -18666,6 +18666,8 @@ console.log('\n237. Cacería del 15/10, vuelta 3: Seguir con la cinta, la semill
   chequear('con señal lenta, la semilla del primer bloque no pisa la cinta que ya se eligió', await v3('semilla'), { ejercicio: 'cinta', cronometro: true });
   chequear('la cinta tocada por error y dejada a los 20 s no anota vuelta ni serie', await v3('porError'), { series: 0, bloques: [] });
   chequear('un descanso de una hora corregido a 90 s baja la marca a su fin', await v3('acortar'), { conHora: 60, corregido: true });
+  // El de arriba fallaba a veces (30/11), seguramente por este cruce: acá se cruzan siempre.
+  chequear('y justo cuando el reloj renueva la de una hora, tampoco vuelve: ni en la base, ni en el teléfono, ni en memoria', await v3('acortarConElReloj'), { conHora: 60, enLaBase: true, enElTelefono: true, enMemoria: true });
   chequear('"Listo" sin señal: la bajada no se pierde en la cola, ni llega estirada a la hora en que volvió la señal', [await v3('pisada'), await v3('tarde')], [{ cercaDeListo: true }, { cercaDeListo: true }]);
   chequear('con la rutina guardada, elegir otro ejercicio de ese día no la abandona: sigue con el de después en la rutina (19/10: ya no vuelve atrás)', await v3('guardada'), { propone: 'aperturas' });
   const B237 = await import('../nucleo/bloques.ts');
