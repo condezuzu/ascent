@@ -22578,6 +22578,17 @@ console.log('\n349. El resumen del año: cuándo se ve, qué cuenta y con qué s
     metaDePasos: 10000,
   };
   const r349 = A.resumenDelAnio(datos349);
+  // SOLO LOS DÍAS, SIN NINGUNA SERIE (1/12): los porcentajes del favorito se cortaban con la lista vacía y «Mi año» decía
+  // que no se pudo traer, a quien registra el día y nada más. Lo demás, sin datos, se saltea.
+  const soloDias349 = () => {
+    try {
+      const r = A.resumenDelAnio({ ...datos349, sesiones: [], marcas: [], semanas: [], rutina: null, pasos: null });
+      return [r.dias.fue, r.racha !== null, r.kilos, r.horas, r.pasos, r.progreso, r.marcas, r.pierna, r.favorito];
+    } catch (e) {
+      return String(e.message);
+    }
+  };
+  chequear('con los días y ninguna serie hay resumen: los días y la racha, y lo demás sin datos', soloDias349(), [15, true, null, null, null, null, null, null, null]);
   chequear('los días: 15 entrenados (el descanso no), 14 de los 16 que tocaban, 88 %; el mapa tiene lo que tocaba y lo que fue', [
     r349.dias.fue, r349.dias.tocaban, r349.dias.cumplidos, r349.dias.porciento, r349.dias.porMes[10], r349.dias.mejorMes,
     Object.keys(r349.dias.estado).length, r349.dias.estado['2026-11-12'], r349.dias.estado['2026-11-24'], r349.dias.estado['2026-11-07'], r349.dias.estado['2026-11-08'],

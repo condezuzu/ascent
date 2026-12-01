@@ -1529,6 +1529,14 @@ pasaron de `apagado` a `sub`. El «—» bajó una vez a 4,4, y ninguno de 40 ci
 **Regla:** lo que se dibuja al azar se prueba con varios casos fijos y con el peor que se conozca (`__cielo`), no con
 el que toque. Y pasar el piso no alcanza para lo visual: se mira la captura.
 
+## Una lámina sin datos se saltea después de calcularla (1/12/2026)
+
+«Mi año» decía «No se pudo traer tu año» a quien registra el día y no anota ninguna serie: `porcientos` repartía el
+100 % entre cero grupos y se cortaba. La lámina del favorito se salteaba bien, pero el cálculo corre antes, para todos.
+Las dos pruebas del resumen usaban cuentas con sesiones. Lo encontró `probar-novedad-anio`, con 12 días y nada más.
+
+**Regla:** lo que se arma con muchos datos opcionales se prueba también con el mínimo que deja entrar. Sección 349.
+
 ## Tests / proceso
 
 **La consulta que se le pasa al humano se corre antes de pasarla.** El 7/10 se
