@@ -117,6 +117,8 @@
 //      las rutinas a 4 s (la red del gimnasio), y al abrirse sola: lo recién hecho en el medio y «Listo» fijo (27/11).
 //  53. probar-rutina-activa — copiar la rutina de un amigo con la lectura de las tuyas caída no la deja activa,
 //      y sin ninguna activa «Editar este día» no abre la del amigo (30/11).
+//  54. probar-novedad-anio — la tarjeta de Novedades y el aviso del resumen, con la fecha del 24/12 al 9/1: cuándo
+//      salen, que llevan a «Mi año», que después no insisten, y que fuera de fecha no se pide nada (30/11).
 //
 // NECESITA LOS DOS DEV SERVERS PRENDIDOS: la web en :3020 y la nativa en
 // :8090. No los levanta: compilar mientras otro dev server corre es justo lo
@@ -192,6 +194,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'la rutina de un amigo no pasa a ser la tuya', archivo: 'probar-rutina-activa.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'la entrada: el cuerpo aterriza en su lugar de Inicio', archivo: 'probar-entrada-d.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: '«Mi año»: el resumen del año, lámina por lámina', archivo: 'probar-mi-anio.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: 'la novedad del resumen del año, del 24/12 al 9/1', archivo: 'probar-novedad-anio.mjs', args: [], navegador: true }]),
 ];
 
 if (!soloApi) {

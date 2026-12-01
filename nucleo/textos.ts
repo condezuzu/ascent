@@ -2044,6 +2044,21 @@ const ES = {
   // van resaltadas (`Resaltado`). El año nunca se escribe acá: llega de la fecha.
   anio: {
     tuAnioEnAscent: 'Tu año en Ascent',
+    // La tarjeta de Novedades y el aviso (galerías 30 y 33).
+    novedad: 'Novedad',
+    novedadFecha: '25·12',
+    novedadDesde: '25 de diciembre',
+    novedadBajada: (anio: number) => `Todo lo que entrenaste en ${anio}, lámina por lámina.`,
+    miAnio: 'Mi año',
+    queEs: 'Qué es',
+    ahoraNo: 'Ahora no',
+    aviso: 'Encuentra tu resumen del año en Ajustes',
+    novedadPasos: (anio: number) => [
+      { que: 'Qué es', texto: `Tu ${anio} en láminas: los días que fuiste, los kilos que moviste, tus marcas y tus rachas.` },
+      { que: 'Dónde está', texto: 'Aquí, en Ajustes, en esta tarjeta. Desde el 25 de diciembre.' },
+      { que: 'Cómo se ve', texto: 'Pasa solo. Toca a la derecha para seguir, a la izquierda para volver; mantén apretado para pausar.' },
+    ],
+    novedadPaginas: ['Días', 'Kilos', 'Horas'],
     marca: 'Ascent',
     lema: 'Todo lo que hiciste este año.',
     desdeElAlta: (fecha: string) => ['', `Desde el ${fecha}`, ', cuando descargaste Ascent: todo se cuenta desde ese día.'],

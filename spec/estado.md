@@ -131,6 +131,13 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   ofrece armarla), «Lo que sigue» no repite lo hecho en otra sesión de hoy (ni esconde lo que no se hizo) y la ✕ ya no
   pierde el toque con la fila que enseña a arrastrar en movimiento (`probar-subir-peso`). Sondas: `probar-rutina-activa` y
   `probar-sesion-siguiente`; `test:db` 350.
+- **La novedad del resumen del año** (galerías 30 y 33, 1/12; **sin publicar**). La tarjeta arriba de Ajustes
+  (`anio/TarjetaDelAnio.tsx`), con «Qué es» en tres pasos y tus días de verdad, y el aviso arriba de Inicio
+  (`anio/AvisoDelAnio.tsx`): una vez por día hasta abrir «Mi año», nunca sobre la entrada, un pedido ni un entrenamiento.
+  Los dos salen los 15 días del resumen y solo con 10 días entrenados; fuera de esa fecha no se pide nada
+  (`novedadDelAnio`). El botón «Mi año» se agranda y su color se apaga en el negro del resumen. **El adelanto**: mantener
+  1,5 s el título de Ajustes; se saca con las notas del dueño. Faltan las medallas. Sonda: `probar-novedad-anio`, con la
+  fecha del 24/12 al 9/1.
 - **El + en un teléfono chico** (23/11, «tocan el + y se les pone para escribir»). En un SE (medido en la vista web) el
   teclado del peso y las repes tapaba el + entero, y la pregunta de la marca subía la pantalla 173 puntos: en el lugar
   del + quedaban sus botones (5 de 6 series sin contar en la sonda). Ahora, con el teclado arriba, el + sube encima y

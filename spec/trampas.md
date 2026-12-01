@@ -1537,6 +1537,14 @@ Las dos pruebas del resumen usaban cuentas con sesiones. Lo encontró `probar-no
 
 **Regla:** lo que se arma con muchos datos opcionales se prueba también con el mínimo que deja entrar. Sección 349.
 
+## Un loop que en la vista web corre una sola vez (1/12/2026)
+
+La luz de la tarjeta parecía clavada en una esquina. En react-native-web, `Animated.loop` de una sola animación con
+`useNativeDriver` cree que la repite el motor nativo (`_startNativeLoop`) y la corre una vez; el final de la luz es donde
+empieza. Con un `Animated.sequence` adentro sí se repite. En el teléfono lo repite el motor nativo: no se cambió la app
+para la vista web. **Regla:** que algo se mueve se mide en la primera vuelta, con posiciones y no con una captura; y que
+se repite es del teléfono y la vista web no lo prueba.
+
 ## Tests / proceso
 
 **La consulta que se le pasa al humano se corre antes de pasarla.** El 7/10 se

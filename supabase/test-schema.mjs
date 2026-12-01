@@ -21345,8 +21345,8 @@ console.log('\n324. Las letras de la nativa: Inter, Outfit solo para la racha, G
   const conRacha = fuentes324.filter((r) => /L\.racha/.test(leer324(r, 'utf8')) && !/[\\/]Texto\.tsx$/.test(r)).map((r) => r.split(/[\\/]/).pop()).sort();
   // Desde el 2/11 («Cifras») es el número grande de cada pantalla: la racha y los días del año. La serie lo
   // dejó el 5/11, cuando volvieron los puntitos.
-  // Y el resumen del año (galería 28, aprobado el 27/11): sus números y frases grandes son Outfit, como en la maqueta.
-  chequear('Outfit es solo el número grande', conRacha, ['CifrasDelAno.tsx', 'Inicio.tsx', 'LaminasDelAnio.tsx', 'RachaConRotulo.tsx']);
+  // Y el resumen del año (galerías 28 y 30, aprobadas): sus números, sus frases grandes y su tarjeta son Outfit, como en la maqueta.
+  chequear('Outfit es solo el número grande', conRacha, ['CifrasDelAno.tsx', 'DibujosDeNovedad.tsx', 'Inicio.tsx', 'LaminasDelAnio.tsx', 'RachaConRotulo.tsx', 'TarjetaDelAnio.tsx']);
 
   const fu324 = leer324(join(raiz324, 'movil', 'src', 'fuentes.ts'), 'utf8');
   const archivos324 = [...fu324.matchAll(/require\('\.\.\/assets\/fuentes\/([A-Za-z0-9_]+)\.ttf'\)/g)].map((m) => m[1]);
