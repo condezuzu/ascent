@@ -8,6 +8,10 @@
 // Álbum y Ajustes, entrenando con una serie hecha («Ver lista» sobre el planeta), el descanso, el
 // resumen al terminar y el día listo.
 //
+// En el rango 1 el polvo se arma al azar en cada arranque: se miden seis cielos, con el azar sembrado (1/12). Con uno
+// solo, la «›» de Inicio pasaba o no según cuál tocaba; el 7 es el peor de los 13 que se miraron. El «—» de las marcas
+// bajó a 4,4 una vez y ninguno de 40 cielos lo repite: ese caso no queda fijo acá.
+//
 // Lo que NO mide: el iPhone. Es la vista web de la nativa; el motor es el mismo, pero el color
 // exacto que da el GL de Windows no es el de la pantalla del teléfono.
 //
@@ -190,6 +194,18 @@ console.log('El piso de 4,5:1 en la pantalla');
 const nav = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--enable-unsafe-swiftshader=false'] });
 try {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-UY', timezoneId: 'America/Montevideo' });
+  // El azar, sembrado con `__cielo`: cada número arma otro cielo.
+  await ctx.addInitScript(() => {
+    let cielo = '1';
+    try { cielo = localStorage.getItem('__cielo') ?? '1'; } catch { /* todavía sin origen */ }
+    let a = Math.imul(Number(cielo), 2654435761) >>> 0;
+    Math.random = () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  });
   const page = await ctx.newPage();
   const texto = (t) => page.getByText(t, { exact: true }).last();
   await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 240000 });
@@ -200,12 +216,35 @@ try {
   await page.getByText(TX.entrar.entrar, { exact: true }).last().click({ timeout: 60000 });
   await page.getByText(TX.inicio.iniciarEntrenamiento, { exact: true }).first().waitFor({ timeout: 120000 });
 
+  // Después de los cielos, una marca en la tarjeta de la derecha, la de atrás más clara: su fecha también se mide.
+  let conMarca = false;
   for (const r of RANGOS) {
     await llevarARango(r);
     await sinCeremoniaDeRango(page, uid);
     await page.reload({ waitUntil: 'domcontentloaded' });
     const iniciar = page.getByText(TX.inicio.iniciarEntrenamiento, { exact: true }).first();
     await iniciar.waitFor({ timeout: 120000 });
+    // Los otros cinco cielos del polvo, donde lo que se lee va directo sobre el fondo. El último vuelve al de siempre.
+    for (const k of r === 1 ? [2, 3, 4, 7, 8, null] : []) {
+      await page.evaluate((x) => (x ? localStorage.setItem('__cielo', x) : localStorage.removeItem('__cielo')), k ? String(k) : '');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await iniciar.waitFor({ timeout: 120000 });
+      if (!k) break;
+      await esperarElMotor(page);
+      await page.waitForTimeout(3500);
+      await medir(page, r, `inicio-cielo-${k}`);
+      await texto(TX.nav.stats).click({ timeout: 30000 });
+      await page.waitForTimeout(2200);
+      await page.mouse.move(195, 500);
+      await page.mouse.wheel(0, 640);
+      await page.waitForTimeout(700);
+      await medir(page, r, `stats-general-2-cielo-${k}`);
+    }
+    if (!conMarca) {
+      conMarca = true;
+      const { error: eMarca } = await s.from('prs').insert({ user_id: uid, ejercicio: 'peso_muerto', peso: 100, reps: 5, es_real: false, fecha: HOY });
+      if (eMarca) throw new Error(`marca: ${eMarca.message}`);
+    }
     await esperarElMotor(page);
     await page.waitForTimeout(3500);
     await medir(page, r, 'inicio');

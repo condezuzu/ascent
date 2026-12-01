@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, memo } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { hayAlgo, tituloDelDia, type DiaDeSemana } from '@nucleo/rutinas';
 import { T } from '@nucleo/textos';
 import { eventos, EJERCICIOS_CAMBIO, RUTINA_CAMBIO } from '@compartido/eventos';
@@ -66,7 +67,22 @@ function FilaRutina() {
       <Text style={estilos.texto} numberOfLines={1}>
         {texto}
       </Text>
-      <Text style={estilos.flecha}>›</Text>
+      {/* LA FLECHA, CON UNA SOMBRA SUAVE ATRÁS (1/12): el polvo del rango 1 se arma al azar en cada arranque y, con su
+          parte clara detrás, llegaba a 2,4:1. El blanco solo, o con la sombra de las letras, tampoco llega a 4,5. */}
+      <View>
+        <Svg width={88} height={88} style={estilos.sombra} pointerEvents="none">
+          <Defs>
+            <RadialGradient id="sombra-flecha" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={C.fondo} stopOpacity={0.3} />
+              <Stop offset="0.35" stopColor={C.fondo} stopOpacity={0.2} />
+              <Stop offset="0.7" stopColor={C.fondo} stopOpacity={0.06} />
+              <Stop offset="1" stopColor={C.fondo} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={44} cy={44} r={44} fill="url(#sombra-flecha)" />
+        </Svg>
+        <Text style={estilos.flecha}>›</Text>
+      </View>
     </Pressable>
     </Aparece>
   );
@@ -76,7 +92,8 @@ const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, marginTop: 6 },
   tocada: { opacity: 0.6 },
   texto: { flex: 1, color: C.tinta, fontSize: 15 },
-  flecha: { color: C.sub, fontSize: 22 },
+  flecha: { color: C.tinta, fontSize: 22 },
+  sombra: { position: 'absolute', left: -40, top: -31 },
 });
 
 // Con los mismos props no se redibuja: el + de la sesión redibuja Inicio y esto no cambió (15/10).

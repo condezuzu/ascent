@@ -1515,6 +1515,20 @@ esperaba que A no estuviera. Lo encontró `probar-subir-peso`, que iba por otra 
 **Regla:** lo que se muestra como pendiente es lo que no se hizo, por su id. Y lo que espera una prueba nueva se deriva
 de lo que hizo la persona en el guion, no de lo que devuelve el código que se acaba de escribir.
 
+## El fondo cambia en cada arranque (1/12/2026)
+
+`probar-contraste` fallaba algunas veces, la primera el 28/11, y parecía la carga de la computadora. No lo era: el
+polvo del rango 1 se arma con `Math.random` en cada arranque (`crearPolvo`), y la prueba medía un solo cielo. Con la
+parte clara detrás, la «›» de Inicio bajaba hasta 2,4:1. No se sabe si la del 28/11 fue esta: no quedaron las fotos.
+
+La flecha lleva el color del texto y una sombra suave atrás: 6,2 en el peor de los 13 cielos mirados, y sin
+cualquiera de las dos cosas la prueba falla. La sombra de las letras (`HALO`) sola no alcanzaba. La primera sombra
+pasaba con 9,3, pero se veía como una mancha: se miró la captura y se suavizó. El «—» y la fecha de las tres marcas
+pasaron de `apagado` a `sub`. El «—» bajó una vez a 4,4, y ninguno de 40 cielos lo repite: eso no lo cuida la prueba.
+
+**Regla:** lo que se dibuja al azar se prueba con varios casos fijos y con el peor que se conozca (`__cielo`), no con
+el que toque. Y pasar el piso no alcanza para lo visual: se mira la captura.
+
 ## Tests / proceso
 
 **La consulta que se le pasa al humano se corre antes de pasarla.** El 7/10 se
