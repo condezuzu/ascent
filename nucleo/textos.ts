@@ -2056,7 +2056,7 @@ const ES = {
     novedadPasos: (anio: number) => [
       { que: 'Qué es', texto: `Tu ${anio} en láminas: los días que fuiste, los kilos que moviste, tus marcas y tus rachas.` },
       { que: 'Dónde está', texto: 'Aquí, en Ajustes, en esta tarjeta. Desde el 25 de diciembre.' },
-      { que: 'Cómo se ve', texto: 'Pasa solo. Toca a la derecha para seguir, a la izquierda para volver; mantén apretado para pausar.' },
+      { que: 'Cómo se ve', texto: 'Pasa solo. Toca a la derecha para seguir, a la izquierda para volver; mantén para pausar.' },
     ],
     novedadPaginas: ['Días', 'Kilos', 'Horas'],
     marca: 'Ascent',

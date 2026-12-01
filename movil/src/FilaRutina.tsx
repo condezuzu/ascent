@@ -10,6 +10,7 @@ import { irAPestana, useRecargarAlVolver } from './irAPestana';
 import { pedirEntrenamiento } from './abrirEntrenamiento';
 import { supabase } from './supabase';
 import { C } from './colores';
+import { useTema } from './useTema';
 import Aparece from './Aparece';
 import { filaPrecargada } from '@compartido/inicioAlArrancar';
 import { Text } from './Texto';
@@ -20,6 +21,7 @@ import { Text } from './Texto';
  * No sale mientras se entrena: ahí la rutina ya está proponiendo el ejercicio siguiente.
  */
 function FilaRutina() {
+  useTema();
   // Con lo que se pidió debajo del logo, si ya llegó: así nace dibujada (28/10).
   const [dias, setDias] = useState<DiaDeSemana[] | null>(() => filaPrecargada()?.dias ?? null);
   const [catalogo, setCatalogo] = useState<CatalogoDeRutina>(() => filaPrecargada()?.catalogo ?? new Map());

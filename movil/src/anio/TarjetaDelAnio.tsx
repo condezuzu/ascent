@@ -5,7 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { eventos } from '@compartido/eventos';
 import { T } from '@nucleo/textos';
 import Aparece from '../Aparece';
-import { C, conTema } from '../colores';
+import { C, conAlfa, conTema } from '../colores';
+import { DEL_ANIO } from '../coloresFijos';
 import FondoOctogonal from '../FondoOctogonal';
 import { L } from '../fuentes';
 import Hoja from '../Hoja';
@@ -24,6 +25,7 @@ const LUZ = 26;
 
 /** Una luz que recorre el borde del octágono en seis segundos. */
 function LuzDelBorde({ w, h }: { w: number; h: number }) {
+  useTema();
   const v = useVueltas(6000, 0.1);
   const k = CORTE;
   const puntos = [[k, 0], [w - k, 0], [w, k], [w, h - k], [w - k, h], [k, h], [0, h - k], [0, k], [k, 0]];
@@ -51,6 +53,7 @@ function LuzDelBorde({ w, h }: { w: number; h: number }) {
 
 /** «Mi año», con un brillo que lo cruza. El brillo no llega a las esquinas cortadas. */
 function BotonMiAnio({ alTocar, testID }: { alTocar: (en: View) => void; testID: string }) {
+  useTema();
   const v = useVueltas(3400, 0);
   const caja = useRef<View>(null);
   return (
@@ -59,7 +62,7 @@ function BotonMiAnio({ alTocar, testID }: { alTocar: (en: View) => void; testID:
         <FondoOctogonal relleno={C.claro} luz={C.claro} corte={10} />
         <View style={estilos.brilloCaja} pointerEvents="none">
           <Animated.View style={[estilos.brillo, { transform: [{ translateX: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [-70, -70, 340] }) }, { skewX: '-18deg' }] }]}>
-            <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.6)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={[conAlfa(DEL_ANIO.blanco, 0), conAlfa(DEL_ANIO.blanco, 0.6), conAlfa(DEL_ANIO.blanco, 0)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
           </Animated.View>
         </View>
         <Text style={estilos.botonTexto}>{T.anio.miAnio}</Text>
@@ -69,6 +72,7 @@ function BotonMiAnio({ alTocar, testID }: { alTocar: (en: View) => void; testID:
 }
 
 function Etiqueta({ texto }: { texto: string }) {
+  useTema();
   const v = useVueltas(2200, 0);
   return (
     <View style={estilos.etiqueta}>

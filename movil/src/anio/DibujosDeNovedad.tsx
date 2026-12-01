@@ -48,6 +48,7 @@ export function Constelacion({ tam }: { tam: number }) {
 
 /** Las tres rayitas de arriba de una lámina, que se llenan una atrás de la otra. */
 function Tramos({ v }: { v: Animated.Value }) {
+  useTema();
   return (
     <View style={estilos.tramos}>
       {[0, 1, 2].map((i) => (
@@ -62,6 +63,7 @@ function Tramos({ v }: { v: Animated.Value }) {
 }
 
 function Marco({ atras = false }: { atras?: boolean }) {
+  useTema();
   return (
     <Svg style={StyleSheet.absoluteFill} width={58} height={98}>
       <Rect x={0.5} y={0.5} width={57} height={97} rx={8} fill={C.fondo} stroke={C.lineaFuerte} strokeOpacity={atras ? 0.6 : 1} />
@@ -103,6 +105,7 @@ function Cuadro({ children }: { children: ReactNode }) {
 
 /** Dónde tocar: el punto blanco aparece, se aprieta y se va. */
 function Dedo({ v, style }: { v: Animated.Value; style: object }) {
+  useTema();
   return (
     <Animated.View
       style={[
@@ -119,6 +122,7 @@ function Dedo({ v, style }: { v: Animated.Value; style: object }) {
 
 /** QUÉ ES: tus días de verdad, y una fila que se va llenando. */
 export function DibujoQueEs({ dias }: { dias: number }) {
+  useTema();
   const v = useVueltas(4000, 0.7);
   return (
     <Cuadro>
@@ -136,6 +140,7 @@ export function DibujoQueEs({ dias }: { dias: number }) {
 
 /** DÓNDE ESTÁ: un teléfono con la tarjeta arriba, que late. */
 export function DibujoDonde() {
+  useTema();
   const v = useVueltas(2400, 0.5);
   return (
     <Cuadro>
@@ -155,6 +160,7 @@ export function DibujoDonde() {
 
 /** CÓMO SE VE: las láminas pasan al tocar a la derecha. */
 export function DibujoComo() {
+  useTema();
   const v = useVueltas(4800, 0.15);
   const pagina = (i: number) => v.interpolate({ inputRange: [0, i / 3, i / 3 + 0.01, (i + 1) / 3 - 0.01, (i + 1) / 3, 1.01].filter((x, k, t) => k === 0 || x > t[k - 1]), outputRange: i === 0 ? [0, 1, 1, 0, 0] : [0, 0, 1, 1, 0, 0], extrapolate: 'clamp' });
   return (

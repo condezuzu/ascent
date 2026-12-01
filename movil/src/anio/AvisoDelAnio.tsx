@@ -10,7 +10,7 @@ import { hoyISO } from '@nucleo/fechas';
 import { tocaElAviso } from '@nucleo/resumenDelAnio';
 import { T } from '@nucleo/textos';
 import { useCartelVisible } from '../cartelVisible';
-import { C, conTema } from '../colores';
+import { C, conAlfa, conTema } from '../colores';
 import { DEL_ANIO } from '../coloresFijos';
 import FondoOctogonal from '../FondoOctogonal';
 import { irAPestana } from '../irAPestana';
@@ -212,7 +212,7 @@ export default function AvisoDelAnio({ enInicio }: { enInicio: boolean }) {
                 <Text style={estilos.flecha}>›</Text>
                 <View style={estilos.brilloCaja} pointerEvents="none">
                   <Animated.View style={[estilos.brillo, { transform: [{ translateX: brillo.interpolate({ inputRange: [0, 1], outputRange: [-130, ancho + 40] }) }, { skewX: '-18deg' }] }]}>
-                    <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+                    <LinearGradient colors={[conAlfa(DEL_ANIO.blanco, 0), conAlfa(DEL_ANIO.blanco, 0.2), conAlfa(DEL_ANIO.blanco, 0)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
                   </Animated.View>
                   <Animated.View style={[estilos.tiempo, { transform: [{ scaleX: tiempo }] }]} />
                 </View>

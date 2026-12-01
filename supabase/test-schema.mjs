@@ -14116,6 +14116,7 @@ console.log('\n182. Las hojas nacen de nuevo en cada apertura');
     'movil/src/Album.tsx': 'el visor de fotos: su estado es qué foto se mira, y es de la pantalla',
     'movil/src/Descanso.tsx': 'el descanso sigue corriendo con la pantalla escondida: su estado es del temporizador',
     'movil/src/GraficoPasos.tsx': 'el estado es del gráfico; lo de la hoja de la meta vive adentro de la hoja',
+    'movil/src/anio/TarjetaDelAnio.tsx': 'el estado es de la tarjeta (qué novedad hay y su tamaño); «Qué es» solo explica y no tiene nada que recordar',
     'movil/src/PuertaDeMoss.tsx': 'la entrada es de Stats; lo de adentro no tiene nada que recordar: dice «Pronto»',
     'movil/src/BurbujasDelGrupo.tsx': 'la fila es de Inicio; el globo del amigo se monta recién al tocar una burbuja ({tocada && <GloboDelAmigo />}) y nace en cada apertura',
   };
