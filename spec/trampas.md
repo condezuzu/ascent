@@ -1478,7 +1478,8 @@ aparecieron seis por los que la app muestra una rutina que no toca, y uno por el
 - **Un guardado que salía antes de activar otra** y llegaba después volvía a poner la anterior en el teléfono.
 - **«Editar este día» sin ninguna activa** abría la primera guardada, que podía ser la del amigo.
 - **Inicio miraba la base y la lista la copia del teléfono**: con la activa cambiada en otro aparato decían distinto.
-- **En la segunda sesión del día** la lista volvía a poner lo hecho en la primera (el bloque ya no lo proponía).
+- **En la segunda sesión del día** la lista volvía a poner lo hecho en la primera (el bloque ya no lo proponía). Saca
+  solo lo que se hizo de verdad: ver «La regla del bloque no es la de la lista».
 
 **Regla:** un `null` de «no se pudo» corta y lo dice; nunca se toma como «vacío» para decidir. Lo que se escribe en el
 teléfono lleva la cuenta que lo PIDIÓ, no la que está cuando llega. Dos pantallas que muestran lo mismo leen lo mismo
@@ -1497,6 +1498,22 @@ base: la sesión dejada sin Terminar se guardaba con hasta una hora de más.
 
 **Regla:** lo que se decide mirando lo guardado se decide EN EL TURNO que lo escribe (`actualizarSesionCache` acepta
 una función). Y una falla que va y viene se provoca a propósito antes de culpar a la carga: `acortarConElReloj`.
+
+La segunda del mismo día, en `test:real`: se tocó la ✕ de un ejercicio y no se quitó, sin ningún aviso. Pasaba una vez
+de cada tantas. Anotando los eventos se vio que el dedo bajaba en la ✕ y se levantaba afuera, en el mismo punto: la
+fila que enseña a arrastrar (una vez por instalación) volvía a su lugar, 14 puntos, y la ✕ mide 19. Apretando con la
+fila arriba, 4 de 4 perdidos; sin la animación, 4 de 4 bien. Es de la vista web: en el iPhone no se probó.
+**Regla:** nada que se pueda tocar se mueve solo con el dedo apoyado (`FilasArrastrables`).
+
+## La regla del bloque no es la de la lista (30/11/2026)
+
+El primer arreglo de la lista en la segunda sesión usaba `pendientesDeHoy`, la regla con la que el bloque elige qué
+proponer: un ejercicio de afuera cubre el primero del día sin hacer. Para proponer está bien; en la lista escondía un
+ejercicio que no se había hecho. Y la prueba lo daba por bueno: en su primera sesión se hace X en lugar de A, y yo
+esperaba que A no estuviera. Lo encontró `probar-subir-peso`, que iba por otra cosa. Nunca se publicó.
+
+**Regla:** lo que se muestra como pendiente es lo que no se hizo, por su id. Y lo que espera una prueba nueva se deriva
+de lo que hizo la persona en el guion, no de lo que devuelve el código que se acaba de escribir.
 
 ## Tests / proceso
 

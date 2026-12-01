@@ -7,8 +7,7 @@ import { cargaVigente, llevaNumero, type Carga } from '@nucleo/carga';
 import { useEnVuelo } from '@compartido/useEnVuelo';
 import { T } from '@nucleo/textos';
 import { nombreVisible } from '@nucleo/propios';
-import { ejerciciosDeHoy, type EjercicioDelDia } from '@nucleo/rutinas';
-import { pendientesDeHoy } from '@nucleo/rutina';
+import type { EjercicioDelDia } from '@nucleo/rutinas';
 import { hoyISO } from '@nucleo/fechas';
 import { rutinaActivaDelTelefono } from '@compartido/rutinas';
 import { sesionesRutinaRef } from '@compartido/sesionViva';
@@ -107,14 +106,16 @@ function ListaDeBloques({
   // esta sesión. Se relee cuando la rutina cambia: es lo que se acaba de editar acá mismo.
   const [deHoy, setDeHoy] = useState<EjercicioDelDia[]>([]);
   const leerDeHoy = useCallback(async () => {
-    const rutina = await rutinaActivaDelTelefono();
-    const dia = new Date().getDay();
-    // Lo de las sesiones anteriores de hoy, afuera, con la regla del bloque: en la segunda sesión la lista lo volvía a
-    // poner por hacer y el bloque ya no lo proponía (30/11).
+    const dia = (await rutinaActivaDelTelefono())?.dias[new Date().getDay()];
+    const todos = dia && !dia.descanso ? dia.ejercicios : [];
+    // Lo hecho en las sesiones anteriores de hoy, afuera (30/11): en la segunda la lista lo volvía a poner por hacer.
+    // SOLO LO QUE SE HIZO DE VERDAD, como en la misma sesión. La regla del bloque (`pendientesDeHoy`) da por hecho el
+    // lugar de uno por cada ejercicio de afuera: sirve para proponer, pero acá escondía uno sin hacer. Con todo hecho, el
+    // día entero, que es lo que propone el bloque.
     const hoy = hoyISO();
-    const antes = sesionesRutinaRef.current.filter((x) => x.fecha === hoy).flatMap((x) => x.ejercicios);
-    const quedan = new Set(pendientesDeHoy(ejerciciosDeHoy(rutina, dia), antes));
-    setDeHoy((rutina?.dias[dia]?.ejercicios ?? []).filter((e) => quedan.has(e.ejercicio)));
+    const hechos = new Set(sesionesRutinaRef.current.filter((x) => x.fecha === hoy).flatMap((x) => x.ejercicios));
+    const quedan = todos.filter((e) => !hechos.has(e.ejercicio));
+    setDeHoy(quedan.length > 0 ? quedan : todos);
   }, []);
   useEffect(() => {
     if (!visible) return;

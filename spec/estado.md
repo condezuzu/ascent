@@ -128,7 +128,8 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
 - **La rutina que no es la tuya** (30/11, lo contó el dueño; **sin publicar**). Siete caminos cerrados, no se sabe por
   cuál le pasó: ver `trampas.md`, «No se pudo leer no es no hay ninguna». Desde ahora, sin señal para leer tus
   rutinas no se copia la de un amigo (dice que no se guardó), «Editar este día» es siempre de la activa (sin ninguna,
-  ofrece armarla) y «Lo que sigue» no repite lo hecho en otra sesión de hoy. Sondas: `probar-rutina-activa` y
+  ofrece armarla), «Lo que sigue» no repite lo hecho en otra sesión de hoy (ni esconde lo que no se hizo) y la ✕ ya no
+  pierde el toque con la fila que enseña a arrastrar en movimiento (`probar-subir-peso`). Sondas: `probar-rutina-activa` y
   `probar-sesion-siguiente`; `test:db` 350.
 - **El + en un teléfono chico** (23/11, «tocan el + y se les pone para escribir»). En un SE (medido en la vista web) el
   teclado del peso y las repes tapaba el + entero, y la pregunta de la marca subía la pantalla 173 puntos: en el lugar
