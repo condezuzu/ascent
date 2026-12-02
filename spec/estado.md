@@ -125,13 +125,13 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   `trampas.md`, «Una lectura que salió antes llega después del guardado». (2) Al abrirse sola con «Terminar serie»,
   lo recién hecho queda en el medio (`alMedio` de `Hoja`, mientras la hoja llega) y «Listo» va fijo abajo (`pie`),
   en la lista y en el editor del día. Sonda: `probar-lista-de-hoy`; `test:db` 348.
-- **La rutina que no es la tuya** (30/11, lo contó el dueño; **sin publicar**). Siete caminos cerrados, no se sabe por
+- **La rutina que no es la tuya** (30/11, lo contó el dueño; publicado el 2/12: 88e4a73, OTA a la 7 y a la 10). Siete caminos cerrados, no se sabe por
   cuál le pasó: ver `trampas.md`, «No se pudo leer no es no hay ninguna». Desde ahora, sin señal para leer tus
   rutinas no se copia la de un amigo (dice que no se guardó), «Editar este día» es siempre de la activa (sin ninguna,
   ofrece armarla), «Lo que sigue» no repite lo hecho en otra sesión de hoy (ni esconde lo que no se hizo) y la ✕ ya no
   pierde el toque con la fila que enseña a arrastrar en movimiento (`probar-subir-peso`). Sondas: `probar-rutina-activa` y
   `probar-sesion-siguiente`; `test:db` 350.
-- **La novedad del resumen del año** (galerías 30 y 33, 1/12; **sin publicar**). La tarjeta arriba de Ajustes
+- **La novedad del resumen del año** (galerías 30 y 33, 1/12; publicado el 2/12 con lo de arriba). La tarjeta arriba de Ajustes
   (`anio/TarjetaDelAnio.tsx`), con «Qué es» en tres pasos y tus días de verdad, y el aviso arriba de Inicio
   (`anio/AvisoDelAnio.tsx`): una vez por día hasta abrir «Mi año», nunca sobre la entrada, un pedido ni un entrenamiento.
   Los dos salen los 15 días del resumen y solo con 10 días entrenados; fuera de esa fecha no se pide nada
