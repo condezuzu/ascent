@@ -152,7 +152,10 @@ try {
       chequear('«Fuiste» son los días sembrados', Number(texto.split('\n').map((l) => l.trim()).find((l) => /^\d+$/.test(l))), dias.length);
     }
     if (lamina === 'cierre') break;
-    await page.mouse.click(330, 500);
+    // Si ya pasó sola (con la compu cargada, la espera y la foto llegan a lo que dura), tocar se saltearía la siguiente:
+    // así faltó «marcas» en test:real el 2/12; con 9 s de espera en progreso pasa siempre.
+    const ahora = (await page.locator('[data-testid^="anio-"]').first().getAttribute('data-testid'))?.replace(/^anio-/, '');
+    if (ahora === lamina) await page.mouse.click(330, 500);
     await page.waitForTimeout(300);
   }
   console.log(`  láminas: ${vistas.join(' · ')}`);
