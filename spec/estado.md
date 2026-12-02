@@ -105,10 +105,27 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
 - **La lista de hoy** (22/11, a pedido; el enlace «Editar la rutina» del 21/11 no gustó y se fue con su hoja). «Ver
   lista» pasa a ser «Lista de hoy» y está siempre en la sesión, también antes de la primera serie. Adentro: **Hecho**
   (lo de siempre, con sus correcciones) y **Lo que sigue** (lo de hoy en la rutina activa que falta), con una columna
-  de puntos: lleno lo hecho, prendido lo que se hace, en aro lo que sigue. «Editar este día» cambia el contenido de
-  la misma hoja por el editor de un día (`MiRutina` con `soloElDia`): los siete días arriba para elegir (abre en hoy)
-  y sus ejercicios para arrastrar, sumar y quitar; «Listo» vuelve a la lista. No es otra hoja encima: un tercer
-  modal apilado no se pudo probar en el iPhone. Sonda: `probar-subir-peso`. **Solo en la nativa.**
+  de puntos: lleno lo hecho, prendido lo que se hace, en aro lo que sigue. Tenía «Editar este día», que cambiaba la
+  hoja por el editor de un día; se fue el 1/12 (la entrada que sigue). Sonda: `probar-subir-peso`. **Solo en la nativa.**
+- **Cambiar la lista ahí mismo, y Terminar** (G1 y D + B de la galería 35, elegidas el 30/11; **sin publicar**).
+  - **La lista:** cada ejercicio de «Lo que sigue» tiene ⋯ (Hacer ahora, Dejar para el final, Cambiar, Quitar), y
+    abajo «+ Agregar ejercicio». Se arrastra solo desde los puntos, también en Stats. El último cambio se deshace.
+  - **Solo hoy o todas las semanas:** cada cambio se guarda en el momento y **vale solo hoy** (`guardarSoloHoy`: en el
+    teléfono, de esa cuenta, esa fecha y esa rutina). Lo siguen Inicio, la sesión, la lista y la ventana del final.
+    Al cambiar algo aparece un interruptor, «Guardar para todos los lunes» (el día que sea); prendido, «Listo» lo pasa
+    a la rutina. Si no se pudo, la hoja queda abierta y lo dice: para hoy ya está. Cambiar el día de hoy en Stats, o
+    «Reemplazar» al terminar, deja sin efecto lo de «Solo hoy». Las series y los otros días se editan en Stats.
+  - **La ventana del final:** lo puesto solo hoy no se pregunta, y «Reemplazar» no lo mete en la rutina. «Crear rutina
+    nueva» sigue guardando todo lo que se hizo.
+  - **Terminar:** el chico pregunta, como siempre. Con todo lo de la lista hecho y el último bloque cerrado con
+    «Terminar serie», crece a «Terminar entrenamiento»: al tocarlo dice «Mantén para terminar» (sigue 1,5 s después de
+    soltar) y mantenerlo un segundo termina, con un destello. Sin rutina ese día queda el chico. Con VoiceOver, la
+    pregunta. La cuenta de lo que falta es una sola (`useListaDeHoy`), también para el «2 de 6» del enlace.
+  - Los guardados de la rutina: ver `trampas.md`, «Dejar de esperar no es cortar». Sondas: `probar-cambiar-la-lista`
+    y `probar-lista-de-hoy`; `test:db` 351. **Solo en la nativa.**
+  - 2/12, en la vista web: `probar-cambiar-la-lista` 18 de 18, rota tres veces y las tres detectadas; `test:real` bien
+    salvo «Mi año», que era de la prueba (ver `trampas.md`, «La lámina pasó sola»). Los puntos de arrastrar ocupan lo
+    de antes (16 pt, el resto lo da el `hitSlop`): con 28, «Remo en máquina» se cortaba en Stats.
 - **Las repes quedan escritas** (26/11, a pedido): con «Registrar repeticiones», el + las anota y quedan para la serie
   que sigue, como el peso; se borran al cambiar de ejercicio o al terminar el bloque (`nucleo/bloques.ts`). Sonda:
   `probar-reps`.
@@ -125,13 +142,13 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   `trampas.md`, «Una lectura que salió antes llega después del guardado». (2) Al abrirse sola con «Terminar serie»,
   lo recién hecho queda en el medio (`alMedio` de `Hoja`, mientras la hoja llega) y «Listo» va fijo abajo (`pie`),
   en la lista y en el editor del día. Sonda: `probar-lista-de-hoy`; `test:db` 348.
-- **La rutina que no es la tuya** (30/11, lo contó el dueño; **sin publicar**). Siete caminos cerrados, no se sabe por
+- **La rutina que no es la tuya** (30/11, lo contó el dueño; publicado el 2/12: 88e4a73, OTA a la 7 y a la 10). Siete caminos cerrados, no se sabe por
   cuál le pasó: ver `trampas.md`, «No se pudo leer no es no hay ninguna». Desde ahora, sin señal para leer tus
   rutinas no se copia la de un amigo (dice que no se guardó), «Editar este día» es siempre de la activa (sin ninguna,
   ofrece armarla), «Lo que sigue» no repite lo hecho en otra sesión de hoy (ni esconde lo que no se hizo) y la ✕ ya no
   pierde el toque con la fila que enseña a arrastrar en movimiento (`probar-subir-peso`). Sondas: `probar-rutina-activa` y
   `probar-sesion-siguiente`; `test:db` 350.
-- **La novedad del resumen del año** (galerías 30 y 33, 1/12; **sin publicar**). La tarjeta arriba de Ajustes
+- **La novedad del resumen del año** (galerías 30 y 33, 1/12; publicado el 2/12 con lo de arriba). La tarjeta arriba de Ajustes
   (`anio/TarjetaDelAnio.tsx`), con «Qué es» en tres pasos y tus días de verdad, y el aviso arriba de Inicio
   (`anio/AvisoDelAnio.tsx`): una vez por día hasta abrir «Mi año», nunca sobre la entrada, un pedido ni un entrenamiento.
   Los dos salen los 15 días del resumen y solo con 10 días entrenados; fuera de esa fecha no se pide nada

@@ -88,7 +88,18 @@ const foto = async (page, nombre) => {
   console.log(`  foto: capturas-nativa/${nombre}.png`);
 };
 const tocar = (page, testID) => page.getByTestId(testID).first().click({ timeout: 20000 });
-const verTestId = (page, testID) => page.getByTestId(testID).first().scrollIntoViewIfNeeded({ timeout: 30000 });
+// Reintenta si se despega: la fila de la rutina de Inicio a veces se vuelve a dibujar mientras carga
+// (2 de 3 en main el 2/12, antes de la lista nueva).
+const verTestId = async (page, testID) => {
+  for (let i = 0; ; i++) {
+    try {
+      return await page.getByTestId(testID).first().scrollIntoViewIfNeeded({ timeout: 30000 });
+    } catch (e) {
+      if (i >= 3 || !String(e).includes('not attached')) throw e;
+      await page.waitForTimeout(500);
+    }
+  }
+};
 
 async function irAStatsEntrenamiento(page) {
   await page.getByText('Stats', { exact: true }).last().click({ timeout: 30000 });
@@ -440,7 +451,10 @@ const RECETAS = {
     const filas = page.getByTestId(`rutina-filas-${hoy}`).locator(':scope > div');
     const caja = await filas.nth(0).boundingBox();
     if (!caja) throw new Error('no está la primera fila de hoy');
-    const x = caja.x + caja.width * 0.3;
+    // Desde los puntos, que es de donde se arrastra (1/12).
+    const asa = await filas.nth(0).getByTestId('agarradera').boundingBox();
+    if (!asa) throw new Error('la fila no tiene de dónde agarrarla');
+    const x = asa.x + asa.width / 2;
     const y = caja.y + caja.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();

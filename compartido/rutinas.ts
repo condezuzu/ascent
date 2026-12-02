@@ -2,12 +2,12 @@ import type { Cliente } from '@cliente';
 import { plataforma } from '@plataforma';
 import { disponible } from '@nucleo/esquema';
 import { rutinaPorDia } from '@nucleo/rutina';
-import { diasLimpios, ejerciciosDeHoy, entrenamientoParaCopiar, hayAlgo, semanaDeLaDeducida, type DiaDeSemana, type Rutina } from '@nucleo/rutinas';
-import { restarDias } from '@nucleo/fechas';
+import { diaConLaLista, diasLimpios, ejerciciosDeHoy, entrenamientoParaCopiar, hayAlgo, semanaDeLaDeducida, type DiaDeSemana, type EjercicioDelDia, type Rutina } from '@nucleo/rutinas';
+import { hoyISO, restarDias } from '@nucleo/fechas';
 import { versionDelEsquema } from '@compartido/esquema';
 import { leerPerfilCache } from '@compartido/cache';
 import { miId } from '@compartido/quienSoy';
-import { eventos, RUTINA_CAMBIO } from '@compartido/eventos';
+import { eventos, LISTA_DE_HOY_CAMBIO, RUTINA_CAMBIO } from '@compartido/eventos';
 import { esPropio } from '@nucleo/propios';
 
 /**
@@ -68,17 +68,142 @@ async function idDeLaActiva(): Promise<string | null> {
   }
 }
 
-/** La rutina activa que el teléfono tiene guardada, o `null`. Sin red. */
-export async function rutinaActivaDelTelefono(): Promise<{ dias: DiaDeSemana[] } | null> {
+// LO DE «SOLO HOY» (1/12, a pedido): el día de hoy cambiado desde la lista, sin tocar la rutina. Vive en el teléfono:
+// anda sin señal y no se pierde si la app se cierra. Vale para esa cuenta, esa fecha y esa rutina; mañana, en otra
+// cuenta o con otra activa, no cuenta.
+const CLAVE_SOLO_HOY = 'ascent:rutina-solo-hoy';
+
+async function leerSoloHoy(rutina: string | null): Promise<EjercicioDelDia[] | null> {
+  try {
+    const de = (await leerPerfilCache())?.id;
+    const g = JSON.parse((await plataforma.almacenamiento.leer(CLAVE_SOLO_HOY)) ?? 'null') as { de?: unknown; fecha?: unknown; rutina?: unknown; ejercicios?: unknown } | null;
+    if (!g || !de || !rutina || g.de !== de || g.fecha !== hoyISO() || g.rutina !== rutina || !Array.isArray(g.ejercicios)) return null;
+    return diasLimpios([{ ejercicios: g.ejercicios }])[0].ejercicios;
+  } catch {
+    return null;
+  }
+}
+
+/** Los días de esa rutina, con lo de «Solo hoy» en su lugar si es de hoy y de ella. */
+export async function conLoDeHoy(dias: DiaDeSemana[], rutina: string | null): Promise<DiaDeSemana[]> {
+  const ejercicios = await leerSoloHoy(rutina);
+  const hoy = new Date().getDay();
+  return ejercicios ? dias.map((d, i) => (i === hoy ? { descanso: false, ejercicios } : d)) : dias;
+}
+
+/** Deja la lista de hoy así, solo por hoy. `false` si no hay rutina activa en el teléfono o no se pudo guardar. */
+export async function guardarSoloHoy(ejercicios: EjercicioDelDia[]): Promise<boolean> {
+  try {
+    const de = (await leerPerfilCache())?.id;
+    const rutina = await idDeLaActiva();
+    if (!de || !rutina) return false;
+    await plataforma.almacenamiento.guardar(CLAVE_SOLO_HOY, JSON.stringify({ de, fecha: hoyISO(), rutina, ejercicios }));
+  } catch {
+    return false;
+  }
+  eventos.emitir(LISTA_DE_HOY_CAMBIO);
+  return true;
+}
+
+/** Vuelve la lista de hoy a la de la rutina. */
+export async function olvidarSoloHoy(): Promise<void> {
+  await plataforma.almacenamiento.borrar(CLAVE_SOLO_HOY).catch(() => undefined);
+  eventos.emitir(LISTA_DE_HOY_CAMBIO);
+}
+
+/**
+ * La rutina activa que el teléfono tiene guardada, o `null`. Sin red. Con lo de «Solo hoy» puesto; `comoEsta` la da
+ * sin eso, para comparar las dos.
+ */
+export async function rutinaActivaDelTelefono(comoEsta = false): Promise<{ dias: DiaDeSemana[] } | null> {
   try {
     const de = (await leerPerfilCache())?.id;
     const crudo = await plataforma.almacenamiento.leer(CLAVE_ACTIVA);
     if (!de || !crudo) return null;
-    const g = JSON.parse(crudo) as { de?: unknown; dias?: unknown };
-    return g.de === de && g.dias ? { dias: diasLimpios(g.dias) } : null;
+    const g = JSON.parse(crudo) as { de?: unknown; id?: unknown; dias?: unknown };
+    if (g.de !== de || !g.dias) return null;
+    const dias = diasLimpios(g.dias);
+    return { dias: comoEsta ? dias : await conLoDeHoy(dias, typeof g.id === 'string' ? g.id : null) };
   } catch {
     return null;
   }
+}
+
+/**
+ * «TODOS LOS LUNES»: la lista de hoy pasa a la rutina activa. Parte de la de la base, que pudo cambiar en otro
+ * aparato, y después de lo que Stats todavía esté guardando. Lo de «Solo hoy» queda puesto: es el mismo día, con lo
+ * hecho adelante.
+ */
+export function guardarListaEnLaRutina(supabase: Cliente, hechos: EjercicioDelDia[], pendientes: EjercicioDelDia[]): Promise<boolean> {
+  return conLimite(async (corte) => {
+    await Promise.all([...enViaje.values()].map((v) => v.fin));
+    const activa = (await cargarMisRutinas(supabase))?.find((r) => r.activa);
+    if (!activa) return false;
+    const hoy = new Date().getDay();
+    const dias = activa.dias.map((d, i) => (i === hoy ? { descanso: false, ejercicios: diaConLaLista(d.ejercicios, hechos, pendientes) } : d));
+    return !!(await guardarRutina(supabase, { ...activa, dias }, corte));
+  }, false);
+}
+
+/**
+ * Cuánto se espera para guardar. Pasado eso EL PEDIDO SE CORTA, no alcanza con dejar de esperarlo (1/12): si llegaba
+ * tarde, pisaba lo que se había guardado después.
+ */
+const LIMITE_MS = 10000;
+async function conLimite<R>(pedir: (corte: AbortSignal) => Promise<R>, siNo: R): Promise<R> {
+  const corte = new AbortController();
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const tarde = new Promise<R>((listo) => {
+    reloj = setTimeout(() => {
+      corte.abort();
+      listo(siNo);
+    }, LIMITE_MS);
+  });
+  try {
+    return await Promise.race([pedir(corte.signal).catch(() => siNo), tarde]);
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
+/**
+ * GUARDAR DE A UNA Y EN ORDEN (1/12). Cada toque en «Tu rutina» guarda la semana entera, y salían todos juntos: con la
+ * red del gimnasio el primero podía llegar último y pisar a los demás. Ahora va uno por vez y después el último, que
+ * lleva todo lo anterior. Vive acá y no en la pantalla: sigue aunque se cierre, y al volver se ve lo que está en viaje.
+ *
+ * Todos los que esperan reciben lo mismo: si el último entró y cómo quedó guardada la rutina.
+ */
+type Guardado = { rutina: Rutina; ok: boolean };
+const enViaje = new Map<string, { ultima: Rutina; fin: Promise<Guardado> }>();
+
+export function guardarEnOrden(supabase: Cliente, antes: Rutina, nueva: Rutina): Promise<Guardado> {
+  const ya = enViaje.get(nueva.id);
+  if (ya) {
+    ya.ultima = nueva;
+    return ya.fin;
+  }
+  const viaje = { ultima: nueva, fin: Promise.resolve<Guardado>({ rutina: antes, ok: false }) };
+  enViaje.set(nueva.id, viaje);
+  viaje.fin = (async () => {
+    let rutina = antes;
+    for (;;) {
+      const va = viaje.ultima;
+      const ok = !!(await conLimite((corte) => guardarRutina(supabase, va, corte), null));
+      if (ok) rutina = va;
+      if (viaje.ultima !== va) continue;
+      enViaje.delete(nueva.id);
+      return { rutina, ok };
+    }
+  })();
+  return viaje.fin;
+}
+
+/** Lo que se está guardando manda sobre lo leído, que puede ser de antes: editar sobre eso borraba el cambio en viaje. */
+export function conLoQueViaja(rutinas: Rutina[]): Rutina[] {
+  return rutinas.map((r) => {
+    const v = enViaje.get(r.id);
+    return v ? { ...v.ultima, activa: r.activa } : r;
+  });
 }
 
 /** Mis rutinas, o `null` si no se pudo (o la base todavía no las tiene). */
@@ -103,11 +228,12 @@ export async function cargarMisRutinas(supabase: Cliente): Promise<Rutina[] | nu
 }
 
 /** Sin `id` crea una nueva. Devuelve el id, o `null` si no se guardó. */
-export async function guardarRutina(supabase: Cliente, r: { id: string | null; nombre: string; dias: DiaDeSemana[]; activa?: boolean }): Promise<string | null> {
+export async function guardarRutina(supabase: Cliente, r: { id: string | null; nombre: string; dias: DiaDeSemana[]; activa?: boolean }, corte?: AbortSignal): Promise<string | null> {
   if (!disponible('rutinas', await versionDelEsquema(supabase).catch(() => null))) return null;
   const yo = await miId(supabase);
   const activaAlSalir = cambiosDeActiva;
-  const { data, error } = await supabase.rpc('guardar_rutina', { p_id: r.id, p_nombre: r.nombre, p_dias: r.dias });
+  const pedido = supabase.rpc('guardar_rutina', { p_id: r.id, p_nombre: r.nombre, p_dias: r.dias });
+  const { data, error } = await (corte ? pedido.abortSignal(corte) : pedido);
   if (error || typeof data !== 'string') return null;
   guardados++;
   // LA SESIÓN ARRANCA CON LA COPIA DEL TELÉFONO (cacería del 15/10): editar la activa

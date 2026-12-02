@@ -1,7 +1,7 @@
 import type { Cliente } from '@cliente';
 import { hoyISO } from '@nucleo/fechas';
 import { pedirInicio, type RespuestaDeInicio } from '@compartido/inicio';
-import { cargarRutinaParaVer, catalogoDeRutina, type CatalogoDeRutina } from '@compartido/rutinas';
+import { cargarRutinaParaVer, catalogoDeRutina, conLoDeHoy, type CatalogoDeRutina } from '@compartido/rutinas';
 import type { DiaDeSemana } from '@nucleo/rutinas';
 import { plataforma } from '@plataforma';
 
@@ -37,8 +37,8 @@ let pasos: { fecha: string; n: number | null } | null = null;
 function precargarLoDemas(supabase: Cliente, uid: string) {
   fila = null;
   void Promise.all([cargarRutinaParaVer(supabase, uid, true), catalogoDeRutina(supabase)])
-    .then(([vista, catalogo]) => {
-      fila = { dias: vista?.dias ?? null, catalogo };
+    .then(async ([vista, catalogo]) => {
+      fila = { dias: vista ? await conLoDeHoy(vista.dias, vista.id) : null, catalogo };
     })
     .catch(() => undefined);
   const hoy = hoyISO();

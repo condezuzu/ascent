@@ -16,8 +16,11 @@ const CLAVE_ENSENADO = 'ascent:arrastrar-ensenado';
  * Con lo que trae React Native (PanResponder + Animated): una librería de
  * gestos es código nativo, y eso no viaja por OTA.
  *
+ * SOLO DESDE LOS PUNTOS (1/12): alcanzaba con apoyar el dedo 0,28 s en cualquier parte de la fila, y bajando la lista
+ * despacio se cambiaba el orden sin querer. El resto de la fila es para tocar y para desplazar.
+ *
  * Las filas tienen todas el mismo `alto`: con eso se sabe sobre cuál está el
- * dedo sin medir nada.
+ * dedo sin medir nada. Una puede abrir su `panel`; con uno abierto no se arrastra, y agarrar los puntos lo cierra.
  *
  * EL GESTO SE MUESTRA (propuesta K, aprobada el 31/10): cada fila lleva su agarradera, y la primera
  * vez que se ven, la del medio se levanta y vuelve, sola. Después no se repite.
@@ -25,16 +28,26 @@ const CLAVE_ENSENADO = 'ascent:arrastrar-ensenado';
 export default function FilasArrastrables<T>({
   filas,
   llave,
+  nombre,
   alto,
   dibujar,
+  abierta = null,
+  panel,
+  alCerrarPanel,
   alMover,
   alArrastrar,
   testID,
 }: {
   filas: T[];
   llave: (f: T, i: number) => string;
+  /** Qué se mueve: VoiceOver lo lee en los puntos, que solos no dicen nada. */
+  nombre: (f: T) => string;
   alto: number;
   dibujar: (f: T, i: number) => ReactNode;
+  /** Qué fila tiene el panel abierto. */
+  abierta?: number | null;
+  panel?: (f: T, i: number) => ReactNode;
+  alCerrarPanel?: () => void;
   alMover: (desde: number, hasta: number) => void;
   /** Para que la pantalla apague su scroll mientras se arrastra. */
   alArrastrar?: (si: boolean) => void;
@@ -75,6 +88,7 @@ export default function FilasArrastrables<T>({
   }
 
   function levantar(i: number, e: GestureResponderEvent) {
+    if (abierta !== null) return alCerrarPanel?.();
     desde.current = i;
     destino.current = i;
     yInicial.current = e.nativeEvent.pageY;
@@ -165,7 +179,7 @@ export default function FilasArrastrables<T>({
           <Animated.View
             key={llave(f, i)}
             style={[
-              { height: alto },
+              abierta === i ? { minHeight: alto } : { height: alto },
               esta
                 ? [estilos.globo, { transform: [{ translateY: dy }, { scale: escala }] }]
                 : i === laQueEnsena
@@ -173,9 +187,12 @@ export default function FilasArrastrables<T>({
                   : { transform: [{ translateY: corrimientos.current[i] }] },
             ]}
           >
+            <View style={[estilos.fila, { height: alto }]}>
             <Pressable
-              style={estilos.fila}
-              delayLongPress={280}
+              testID="agarradera"
+              style={estilos.asa}
+              hitSlop={6}
+              delayLongPress={120}
               onLongPress={(e) => levantar(i, e)}
               // Se levantó y se soltó sin mover: no hubo arrastre, se apoya donde estaba.
               // Con una espera: en la web esto llega ANTES de que el arrastre tome
@@ -185,6 +202,7 @@ export default function FilasArrastrables<T>({
                   if (desde.current !== null && !concedido.current) ultimo.current.soltar(false);
                 }, 150);
               }}
+              accessibilityLabel={nombre(f)}
               accessibilityHint={T.rutina.arrastrarAyuda}
               accessibilityActions={[
                 { name: 'subir', label: T.rutina.subir },
@@ -195,7 +213,7 @@ export default function FilasArrastrables<T>({
                 if (ev.nativeEvent.actionName === 'bajar' && i < filas.length - 1) alMover(i, i + 1);
               }}
             >
-              <View style={estilos.agarradera} testID="agarradera" pointerEvents="none">
+              <View style={estilos.agarradera} pointerEvents="none">
                 {[0, 1, 2].map((k) => (
                   <View key={k} style={estilos.parDePuntos}>
                     <View style={estilos.puntito} />
@@ -203,8 +221,10 @@ export default function FilasArrastrables<T>({
                   </View>
                 ))}
               </View>
-              <View style={estilos.contenido}>{dibujar(f, i)}</View>
             </Pressable>
+              <View style={estilos.contenido}>{dibujar(f, i)}</View>
+            </View>
+            {abierta === i && panel?.(f, i)}
           </Animated.View>
         );
       })}
@@ -213,7 +233,9 @@ export default function FilasArrastrables<T>({
 }
 
 const estilos = conTema(() => StyleSheet.create({
-  fila: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  // Ocupa lo que ocupaban los puntos y su separación (los nombres no se corren); el `hitSlop` lleva el blanco a 28.
+  asa: { alignSelf: 'stretch', justifyContent: 'center', width: 16 },
   contenido: { flex: 1 },
   // Se ve qué se agarra, sin decirlo.
   agarradera: { gap: 3 },

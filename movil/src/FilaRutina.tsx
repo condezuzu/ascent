@@ -3,9 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { hayAlgo, tituloDelDia, type DiaDeSemana } from '@nucleo/rutinas';
 import { T } from '@nucleo/textos';
-import { eventos, EJERCICIOS_CAMBIO, RUTINA_CAMBIO } from '@compartido/eventos';
+import { eventos, EJERCICIOS_CAMBIO, LISTA_DE_HOY_CAMBIO, RUTINA_CAMBIO } from '@compartido/eventos';
 import { miId } from '@compartido/quienSoy';
-import { cargarRutinaParaVer, catalogoDeRutina, rutinaActivaDelTelefono, type CatalogoDeRutina } from '@compartido/rutinas';
+import { cargarRutinaParaVer, catalogoDeRutina, conLoDeHoy, rutinaActivaDelTelefono, type CatalogoDeRutina } from '@compartido/rutinas';
 import { irAPestana, useRecargarAlVolver } from './irAPestana';
 import { pedirEntrenamiento } from './abrirEntrenamiento';
 import { supabase } from './supabase';
@@ -32,7 +32,8 @@ function FilaRutina() {
     const [vista, cat] = await Promise.all([cargarRutinaParaVer(supabase, yo, true), catalogoDeRutina(supabase)]);
     // SIN SEÑAL AL ABRIR (16/10) la fila desaparecía hasta la próxima recarga —en el
     // gimnasio, recién al terminar—: cae a la rutina guardada que tiene el teléfono.
-    const dias = vista?.dias ?? (await rutinaActivaDelTelefono())?.dias ?? null;
+    // Con lo de «Solo hoy», que es lo que va a proponer la sesión.
+    const dias = vista ? await conLoDeHoy(vista.dias, vista.id) : ((await rutinaActivaDelTelefono())?.dias ?? null);
     if (dias) setDias(dias);
     setCatalogo(cat);
   }, []);
@@ -41,9 +42,11 @@ function FilaRutina() {
     void cargar();
     const a = eventos.escuchar(RUTINA_CAMBIO, () => void cargar());
     const b = eventos.escuchar(EJERCICIOS_CAMBIO, () => void cargar());
+    const c = eventos.escuchar(LISTA_DE_HOY_CAMBIO, () => void cargar());
     return () => {
       a();
       b();
+      c();
     };
   }, [cargar]);
   useRecargarAlVolver('inicio', cargar);
