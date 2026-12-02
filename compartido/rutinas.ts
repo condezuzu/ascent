@@ -6,6 +6,7 @@ import { diasLimpios, ejerciciosDeHoy, entrenamientoParaCopiar, hayAlgo, semanaD
 import { restarDias } from '@nucleo/fechas';
 import { versionDelEsquema } from '@compartido/esquema';
 import { leerPerfilCache } from '@compartido/cache';
+import { miId } from '@compartido/quienSoy';
 import { eventos, RUTINA_CAMBIO } from '@compartido/eventos';
 import { esPropio } from '@nucleo/propios';
 
@@ -44,11 +45,16 @@ const CLAVE_ACTIVA = 'ascent:rutina-activa';
 // llegaba después del cambio y dejaba en el teléfono la rutina de antes. Cada guardado cuenta acá; la lectura que se
 // cruzó con uno no se usa.
 let guardados = 0;
+// Cuántas veces cambió CUÁL es la activa: un guardado que salió antes y llega después no vuelve a poner la suya (30/11).
+let cambiosDeActiva = 0;
 
-/** `leidaCon`: los guardados que había cuando salió la lectura que trae esto. Si después hubo otro, no se escribe. */
-async function guardarActiva(rutinas: Rutina[], leidaCon?: number) {
+/**
+ * `cuenta`: la que lo pidió. Con otra ya puesta en el teléfono no se escribe: le quedaba la rutina de la anterior (30/11).
+ * `leidaCon`: los guardados que había cuando salió la lectura que trae esto. Si después hubo otro, no se escribe.
+ */
+async function guardarActiva(rutinas: Rutina[], cuenta?: string | null, leidaCon?: number) {
   const de = (await leerPerfilCache())?.id;
-  if (!de || (leidaCon !== undefined && leidaCon !== guardados)) return;
+  if (!de || (cuenta && cuenta !== de) || (leidaCon !== undefined && leidaCon !== guardados)) return;
   const activa = rutinas.find((r) => r.activa) ?? null;
   await plataforma.almacenamiento.guardar(CLAVE_ACTIVA, JSON.stringify({ de, id: activa?.id ?? null, dias: activa?.dias ?? null })).catch(() => undefined);
 }
@@ -79,6 +85,7 @@ export async function rutinaActivaDelTelefono(): Promise<{ dias: DiaDeSemana[] }
 export async function cargarMisRutinas(supabase: Cliente): Promise<Rutina[] | null> {
   if (!disponible('rutinas', await versionDelEsquema(supabase).catch(() => null))) return null;
   for (;;) {
+    const yo = await miId(supabase);
     const antes = guardados;
     const { data, error } = await supabase.rpc('mis_rutinas');
     if (error || !Array.isArray(data)) return null;
@@ -90,7 +97,7 @@ export async function cargarMisRutinas(supabase: Cliente): Promise<Rutina[] | nu
       activa: r.activa === true,
       dias: diasLimpios(r.dias),
     }));
-    await guardarActiva(rutinas, antes);
+    await guardarActiva(rutinas, yo, antes);
     return rutinas;
   }
 }
@@ -98,12 +105,14 @@ export async function cargarMisRutinas(supabase: Cliente): Promise<Rutina[] | nu
 /** Sin `id` crea una nueva. Devuelve el id, o `null` si no se guardó. */
 export async function guardarRutina(supabase: Cliente, r: { id: string | null; nombre: string; dias: DiaDeSemana[]; activa?: boolean }): Promise<string | null> {
   if (!disponible('rutinas', await versionDelEsquema(supabase).catch(() => null))) return null;
+  const yo = await miId(supabase);
+  const activaAlSalir = cambiosDeActiva;
   const { data, error } = await supabase.rpc('guardar_rutina', { p_id: r.id, p_nombre: r.nombre, p_dias: r.dias });
   if (error || typeof data !== 'string') return null;
   guardados++;
   // LA SESIÓN ARRANCA CON LA COPIA DEL TELÉFONO (cacería del 15/10): editar la activa
   // sin pisarla acá hacía que el primer entrenamiento propusiera la de antes.
-  if (r.activa) await guardarActiva([{ id: data, nombre: r.nombre, activa: true, dias: r.dias }]);
+  if (r.activa && activaAlSalir === cambiosDeActiva) await guardarActiva([{ id: data, nombre: r.nombre, activa: true, dias: r.dias }], yo);
   // Con lo guardado: lo precargado lo anota sin volver a pedirlo (`rutinaPrecargada`).
   eventos.emitir(RUTINA_CAMBIO, { id: data, nombre: r.nombre, dias: r.dias });
   return data;
@@ -113,9 +122,13 @@ export async function guardarRutina(supabase: Cliente, r: { id: string | null; n
 // de la lectura de después, que sin señal fallaba (cacería del 15/10).
 export async function activarRutina(supabase: Cliente, id: string, dias?: DiaDeSemana[]): Promise<boolean> {
   if (!disponible('rutinas', await versionDelEsquema(supabase).catch(() => null))) return false;
+  const yo = await miId(supabase);
   const ok = !(await supabase.rpc('activar_rutina', { p_id: id })).error;
-  if (ok) guardados++;
-  if (ok && dias) await guardarActiva([{ id, nombre: '', activa: true, dias }]);
+  if (ok) {
+    guardados++;
+    cambiosDeActiva++;
+  }
+  if (ok && dias) await guardarActiva([{ id, nombre: '', activa: true, dias }], yo);
   if (ok) eventos.emitir(RUTINA_CAMBIO);
   return ok;
 }
@@ -128,7 +141,11 @@ export async function activarRutina(supabase: Cliente, id: string, dias?: DiaDeS
 // y la activa sigue siendo la que era. Activarla parecía reemplazarla. Solo queda activa
 // si no tenías ninguna: ahí no hay nada que reemplazar.
 export async function copiarRutina(supabase: Cliente, nombre: string, dias: DiaDeSemana[]): Promise<{ nueva: string; activa: boolean } | null> {
-  const antes = (await cargarMisRutinas(supabase))?.find((r) => r.activa) ?? null;
+  // SIN PODER LEER LAS TUYAS NO SE COPIA (30/11): «no se pudo leer» pasaba por «no tienes ninguna», y la rutina del
+  // amigo quedaba activa en lugar de la tuya.
+  const mias = await cargarMisRutinas(supabase);
+  if (!mias) return null;
+  const antes = mias.find((r) => r.activa) ?? null;
   // Sus ejercicios propios no viajan: son solo suyos y acá quedarían sin nombre (migración 80).
   const sinAjenos = dias.map((d) => ({ ...d, ejercicios: d.ejercicios.filter((e) => !esPropio(e.ejercicio)) }));
   const nueva = await guardarRutina(supabase, { id: null, nombre, dias: sinAjenos });
@@ -141,7 +158,10 @@ export async function copiarRutina(supabase: Cliente, nombre: string, dias: DiaD
 export async function borrarRutina(supabase: Cliente, id: string): Promise<boolean> {
   if (!disponible('rutinas', await versionDelEsquema(supabase).catch(() => null))) return false;
   const ok = !(await supabase.rpc('borrar_rutina', { p_id: id })).error;
-  if (ok) guardados++;
+  if (ok) {
+    guardados++;
+    cambiosDeActiva++;
+  }
   // Si era la activa, la sesión ya no la puede proponer.
   if (ok && (await idDeLaActiva()) === id) await guardarActiva([]);
   if (ok) eventos.emitir(RUTINA_CAMBIO);
@@ -168,9 +188,13 @@ export type RutinaParaVer = {
 export async function cargarRutinaParaVer(supabase: Cliente, quien: string, esYo: boolean): Promise<RutinaParaVer | null> {
   const version = await versionDelEsquema(supabase).catch(() => null);
   if (disponible('rutinas', version)) {
+    const antes = guardados;
     const { data, error } = await supabase.rpc('rutina_activa_de', { p_quien: quien });
     if (error) return null;
     const g = data as { id?: string; nombre?: string; dias?: unknown } | null;
+    // LO QUE MUESTRA INICIO ES LO QUE USAN LA SESIÓN Y LA LISTA (30/11): Inicio miraba la base y la lista la copia del
+    // teléfono, y si la activa había cambiado en otro lado decían rutinas distintas.
+    if (esYo) await guardarActiva(g?.dias ? [{ id: g.id ?? '', nombre: g.nombre ?? '', activa: true, dias: diasLimpios(g.dias) }] : [], quien, antes);
     if (g?.dias) return { id: g.id ?? null, nombre: g.nombre ?? null, dias: diasLimpios(g.dias), deducida: false, escondida: false };
   }
   if (!disponible('rutinaDeAmigo', version)) return { id: null, nombre: null, dias: diasLimpios(null), deducida: true, escondida: !esYo };

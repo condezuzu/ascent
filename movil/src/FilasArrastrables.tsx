@@ -86,12 +86,27 @@ export default function FilasArrastrables<T>({
     Animated.spring(escala, { toValue: 1.04, friction: 6, useNativeDriver: true }).start();
   }
 
+  // LA FILA QUE ENSEÑA NO SE MUEVE DEBAJO DEL DEDO (30/11): volvía a su lugar con la ✕ apretada y el toque se perdía.
+  // Al tocar se queda donde está y vuelve después; si todavía no empezó, no empieza.
+  const ensena = useRef(new Animated.Value(0)).current;
+  const muestra = useRef<Animated.CompositeAnimation | null>(null);
+  const tocada = useRef(false);
+
   // El PanResponder nace una vez: lo que cambia con cada render lo lee de acá.
   const ultimo = useRef({ soltar, correrLasOtras, alto, n: filas.length });
   ultimo.current = { soltar, correrLasOtras, alto, n: filas.length };
 
   const gestos = useRef(
     PanResponder.create({
+      onStartShouldSetPanResponderCapture: () => {
+        tocada.current = true;
+        if (muestra.current) {
+          muestra.current.stop();
+          muestra.current = null;
+          Animated.timing(ensena, { toValue: 0, delay: 1000, duration: MS.sale, easing: SE_VA, useNativeDriver: true }).start();
+        }
+        return false;
+      },
       // Solo se queda con el dedo DESPUÉS del apretar largo: antes, tocar y
       // deslizar es el scroll de siempre.
       onMoveShouldSetPanResponderCapture: () => desde.current !== null,
@@ -118,20 +133,22 @@ export default function FilasArrastrables<T>({
 
   // La del medio se levanta y vuelve, una sola vez en la vida de la app.
   const laQueEnsena = Math.floor((filas.length - 1) / 2);
-  const ensena = useRef(new Animated.Value(0)).current;
   const hayFilas = filas.length >= 2;
   useEffect(() => {
     if (!hayFilas) return;
     let vivo = true;
     const espera = setTimeout(() => {
       void Promise.all([plataforma.almacenamiento.leer(CLAVE_ENSENADO).catch(() => '1'), sinMovimiento()]).then(([visto, quieto]) => {
-        if (!vivo || visto || quieto) return;
+        if (!vivo || visto || quieto || tocada.current) return;
         void plataforma.almacenamiento.guardar(CLAVE_ENSENADO, '1').catch(() => {});
-        Animated.sequence([
+        muestra.current = Animated.sequence([
           Animated.timing(ensena, { toValue: 1, duration: 460, easing: LLEGA, useNativeDriver: true }),
           Animated.delay(320),
           Animated.timing(ensena, { toValue: 0, duration: MS.sale, easing: SE_VA, useNativeDriver: true }),
-        ]).start();
+        ]);
+        muestra.current.start(() => {
+          muestra.current = null;
+        });
       });
     }, 700);
     return () => {

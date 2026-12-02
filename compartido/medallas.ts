@@ -113,7 +113,7 @@ export const PUNTOS: readonly Punto[] = [
 const SOLO_ENCENDIDAS: ReadonlySet<number> = new Set([16, 18, 19, 20, 21, 22]);
 
 /** El esqueleto. Está en las cinco, igual. */
-const LINEAS: readonly Linea[] = [
+export const LINEAS: readonly Linea[] = [
   [0, 1],   // la cabeza cuelga del cuello
   [1, 2],
   [1, 3],   // las clavículas

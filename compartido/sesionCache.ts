@@ -208,15 +208,17 @@ export function fotoDeLaCache(desde: number = toques): () => boolean {
  * `antes` es lo que tiene que quedar a salvo ANTES que la caché: la cola (ver
  * `serieHecha`). Va acá adentro para que el toque cuente como "en vuelo" desde
  * que se tocó, y no recién cuando le llega el turno a la caché.
+ *
+ * `parcial` como función recibe lo guardado EN SU TURNO: para lo que se decide mirando lo de antes (30/11).
  */
 export async function actualizarSesionCache(
-  parcial: Partial<SesionCacheada>,
+  parcial: Partial<SesionCacheada> | ((actual: SesionCacheada) => Partial<SesionCacheada>),
   dueno?: symbol,
   antes?: () => Promise<unknown>
 ) {
   // Un cambio del conteo o de los bloques es un TOQUE, y se anota YA, antes del
   // primer `await` (ver "el reloj de los toques").
-  const esToque = 'series' in parcial || 'bloques' in parcial;
+  const esToque = typeof parcial !== 'function' && ('series' in parcial || 'bloques' in parcial);
   if (esToque) {
     toques++;
     enVuelo++;
@@ -229,7 +231,7 @@ export async function actualizarSesionCache(
     const paso = turno.then(async () => {
       const actual = await leerSesionCache();
       if (!actual) return false;
-      await plataforma.almacenamiento.guardar(CLAVE, JSON.stringify({ ...actual, ...parcial }));
+      await plataforma.almacenamiento.guardar(CLAVE, JSON.stringify({ ...actual, ...(typeof parcial === 'function' ? parcial(actual) : parcial) }));
       return true;
     });
     turno = paso.catch(() => undefined);

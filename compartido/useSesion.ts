@@ -1003,15 +1003,19 @@ export function useSesion(
   async function marcar(hastaTelefonoMs: number = Date.now(), opciones?: { renovacion?: boolean }) {
     if (!idSesion) return;
     const iso = new Date(hastaTelefonoMs - desfasaje).toISOString();
-    const c = await leerSesionCache();
-    const nueva = masReciente(c?.ultimaActividad, iso);
-    setUltimaActividad(nueva);
+    // LA MÁS RECIENTE SE ELIGE EN EL TURNO DE LA CACHÉ (30/11): leída antes, acortar el descanso entraba en el medio y
+    // la renovación del reloj volvía a poner la hora de adelante, en el teléfono y en la base.
+    let nueva: string | null = iso;
     // PARCIAL, no reescribir el objeto entero (29/9). Guardar `{...c, ...}` con el
     // `c` leído arriba pisaba `series`/`bloques` con lo de hace unos ms: si un `+`
     // tocó la caché durante estos awaits, `marcar` lo revertía —el mismo pisón que
     // los refs matan en el estado, pero en la caché—. `actualizarSesionCache`
     // relee y mezcla solo esta clave.
-    await actualizarSesionCache(opciones?.renovacion ? { ultimaActividad: nueva } : { ultimaActividad: nueva, quisoTerminar: null }, yo);
+    await actualizarSesionCache((c) => {
+      nueva = masReciente(c.ultimaActividad, iso);
+      return opciones?.renovacion ? { ultimaActividad: nueva } : { ultimaActividad: nueva, quisoTerminar: null };
+    }, yo);
+    setUltimaActividad(nueva);
     if (!disponible('cierrePorInactividad', await versionDelEsquema(supabase))) return;
     // `nueva` y no `iso` (cacería del 15/10): la cola guarda UNA marca por sesión, y
     // una de "ahora" que llegaba después pisaba la de la cinta (una hora adelante).
@@ -1705,8 +1709,9 @@ export function useSesion(
   async function bajarMarca(hastaTelefonoMs: number = Date.now()) {
     if (!idSesion) return;
     const iso = new Date(Math.max(hastaTelefonoMs, Date.now()) - desfasaje).toISOString();
-    setUltimaActividad(iso);
     await actualizarSesionCache({ ultimaActividad: iso }, yo);
+    // Después de la caché, en el mismo orden que `marcar`: antes, una que venía de atrás la pisaba en memoria.
+    setUltimaActividad(iso);
     if (!disponible('bajarMarca', await versionDelEsquema(supabase))) return;
     await encolar(supabase, { rpc: 'marcar_actividad', args: { p_sesion: idSesion, p_hasta: iso, p_bajar: true } });
   }

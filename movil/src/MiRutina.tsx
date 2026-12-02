@@ -162,7 +162,9 @@ export default function MiRutina({
     if (propias.current === 0) void cargar();
   }), [cargar]);
 
-  const actual = rutinas.find((r) => r.id === sel) ?? null;
+  // «EDITAR ESTE DÍA» ES SIEMPRE DE LA ACTIVA (30/11), la que lee la lista: sin ninguna activa abría la primera
+  // guardada, que podía ser la copiada de un amigo, y lo que se tocaba ahí no cambiaba la lista.
+  const actual = (soloElDia ? rutinas.find((r) => r.activa) : rutinas.find((r) => r.id === sel)) ?? null;
 
   // EL NOMBRE SE GUARDA TAMBIÉN CON "LISTO" (cacería del 15/10): con el teclado abierto,
   // el campo se desmontaba sin su fin de edición y el nombre nuevo se perdía.

@@ -14118,6 +14118,7 @@ console.log('\n182. Las hojas nacen de nuevo en cada apertura');
     'movil/src/Album.tsx': 'el visor de fotos: su estado es qué foto se mira, y es de la pantalla',
     'movil/src/Descanso.tsx': 'el descanso sigue corriendo con la pantalla escondida: su estado es del temporizador',
     'movil/src/GraficoPasos.tsx': 'el estado es del gráfico; lo de la hoja de la meta vive adentro de la hoja',
+    'movil/src/anio/TarjetaDelAnio.tsx': 'el estado es de la tarjeta (qué novedad hay y su tamaño); «Qué es» solo explica y no tiene nada que recordar',
     'movil/src/PuertaDeMoss.tsx': 'la entrada es de Stats; lo de adentro no tiene nada que recordar: dice «Pronto»',
     'movil/src/BurbujasDelGrupo.tsx': 'la fila es de Inicio; el globo del amigo se monta recién al tocar una burbuja ({tocada && <GloboDelAmigo />}) y nace en cada apertura',
   };
@@ -18704,6 +18705,8 @@ console.log('\n237. Cacería del 15/10, vuelta 3: Seguir con la cinta, la semill
   chequear('con señal lenta, la semilla del primer bloque no pisa la cinta que ya se eligió', await v3('semilla'), { ejercicio: 'cinta', cronometro: true });
   chequear('la cinta tocada por error y dejada a los 20 s no anota vuelta ni serie', await v3('porError'), { series: 0, bloques: [] });
   chequear('un descanso de una hora corregido a 90 s baja la marca a su fin', await v3('acortar'), { conHora: 60, corregido: true });
+  // El de arriba fallaba a veces (30/11), seguramente por este cruce: acá se cruzan siempre.
+  chequear('y justo cuando el reloj renueva la de una hora, tampoco vuelve: ni en la base, ni en el teléfono, ni en memoria', await v3('acortarConElReloj'), { conHora: 60, enLaBase: true, enElTelefono: true, enMemoria: true });
   chequear('"Listo" sin señal: la bajada no se pierde en la cola, ni llega estirada a la hora en que volvió la señal', [await v3('pisada'), await v3('tarde')], [{ cercaDeListo: true }, { cercaDeListo: true }]);
   chequear('con la rutina guardada, elegir otro ejercicio de ese día no la abandona: sigue con el de después en la rutina (19/10: ya no vuelve atrás)', await v3('guardada'), { propone: 'aperturas' });
   const B237 = await import('../nucleo/bloques.ts');
@@ -21559,8 +21562,8 @@ console.log('\n324. Las letras de la nativa: Inter, Outfit solo para la racha, G
   const conRacha = fuentes324.filter((r) => /L\.racha/.test(leer324(r, 'utf8')) && !/[\\/]Texto\.tsx$/.test(r)).map((r) => r.split(/[\\/]/).pop()).sort();
   // Desde el 2/11 («Cifras») es el número grande de cada pantalla: la racha y los días del año. La serie lo
   // dejó el 5/11, cuando volvieron los puntitos.
-  // Y el resumen del año (galería 28, aprobado el 27/11): sus números y frases grandes son Outfit, como en la maqueta.
-  chequear('Outfit es solo el número grande', conRacha, ['CifrasDelAno.tsx', 'Inicio.tsx', 'LaminasDelAnio.tsx', 'RachaConRotulo.tsx']);
+  // Y el resumen del año (galerías 28 y 30, aprobadas): sus números, sus frases grandes y su tarjeta son Outfit, como en la maqueta.
+  chequear('Outfit es solo el número grande', conRacha, ['CifrasDelAno.tsx', 'DibujosDeNovedad.tsx', 'Inicio.tsx', 'LaminasDelAnio.tsx', 'RachaConRotulo.tsx', 'TarjetaDelAnio.tsx']);
 
   const fu324 = leer324(join(raiz324, 'movil', 'src', 'fuentes.ts'), 'utf8');
   const archivos324 = [...fu324.matchAll(/require\('\.\.\/assets\/fuentes\/([A-Za-z0-9_]+)\.ttf'\)/g)].map((m) => m[1]);
@@ -22182,6 +22185,147 @@ console.log('\n348. La rutina guardada no la pisa una lectura que salió antes, 
   PR348.olvidarRutinaPrecargada();
 }
 
+console.log('\n350. La rutina de otro no pasa a ser la tuya, y la lista dice lo mismo que Inicio (30/11, bug del dueño)');
+{
+  // «Me apareció una rutina cualquiera que nunca hice.» Cada cruce por separado; en la app, `probar-rutina-activa`.
+  const E350 = await import('../compartido/esquema.ts');
+  const RU350 = await import('../compartido/rutinas.ts');
+  const PR350 = await import('../compartido/rutinaPrecargada.ts');
+  const { guardarPerfilCache: perfil350 } = await import('../compartido/cache.ts');
+  const { memoria: mem350 } = await import('./dobles/plataforma.mjs');
+  const semana350 = (id) => Array.from({ length: 7 }, () => ({ descanso: false, ejercicios: [{ ejercicio: id, series: 3 }] }));
+  const lunes350 = (r) => r?.dias?.[1]?.ejercicios?.[0]?.ejercicio ?? null;
+  const puerta350 = () => { let abrir; const espera = new Promise((ok) => (abrir = ok)); return { espera, abrir }; };
+  const pausa350 = () => new Promise((ok) => setTimeout(ok, 15));
+  // Una base de mentira con la regla de la de verdad: la nueva queda activa solo si no hay otra.
+  const base350 = (uid, rutinas) => {
+    const b = {
+      rutinas, puertas: {}, cae: null,
+      auth: { getSession: async () => ({ data: { session: { user: { id: uid } } }, error: null }) },
+      rpc: async (nombre, a = {}) => {
+        if (nombre === 'version_del_esquema') return { data: 104, error: null };
+        if (b.cae === nombre) { b.cae = null; return { data: null, error: { message: 'Network request failed' } }; }
+        const foto = JSON.parse(JSON.stringify(b.rutinas));
+        let data = null;
+        if (nombre === 'mis_rutinas') data = foto;
+        if (nombre === 'rutina_activa_de') data = foto.find((r) => r.activa) ?? null;
+        if (nombre === 'guardar_rutina') {
+          data = a.p_id ?? `n${b.rutinas.length}`;
+          b.rutinas = a.p_id ? b.rutinas.map((r) => (r.id === data ? { ...r, nombre: a.p_nombre, dias: a.p_dias } : r)) : [...b.rutinas, { id: data, nombre: a.p_nombre, activa: !b.rutinas.some((r) => r.activa), dias: a.p_dias }];
+        }
+        if (nombre === 'activar_rutina') b.rutinas = b.rutinas.map((r) => ({ ...r, activa: r.id === a.p_id }));
+        if (nombre === 'borrar_rutina') b.rutinas = b.rutinas.filter((r) => r.id !== a.p_id);
+        await b.puertas[nombre]?.espera;
+        return { data, error: null };
+      },
+      from: () => { const q = { select: () => q, eq: () => q, then: (x, y) => Promise.resolve({ data: [], error: null }).then(x, y) }; return q; },
+    };
+    return b;
+  };
+  const activa350 = (b) => b.rutinas.find((r) => r.activa)?.nombre ?? null;
+  const enElTelefono350 = async () => lunes350(await RU350.rutinaActivaDelTelefono());
+  const empezar350 = async (uid) => { mem350.delete('ascent:rutina-activa'); PR350.olvidarRutinaPrecargada(); await perfil350({ id: uid, username: uid }); };
+  const mia350 = () => [{ id: 'mia', nombre: 'Mía', activa: true, dias: semana350('press_banca') }];
+  const yo350 = base350('yo-350', mia350());
+  await E350.versionDelEsquema(yo350, Date.now() + E350.VIGENCIA_MS * 95000);
+  await pausa350();
+
+  // 1. Copiar la de un amigo con la lectura de las mías caída.
+  await empezar350('yo-350');
+  await RU350.cargarMisRutinas(yo350);
+  yo350.cae = 'mis_rutinas';
+  const sinLeer = await RU350.copiarRutina(yo350, 'Rutina de ana', semana350('hip_thrust'));
+  chequear('sin poder leer las mías, la del amigo no se copia ni queda activa, ni en la base ni en el teléfono', [
+    sinLeer, yo350.rutinas.length, activa350(yo350), await enElTelefono350(),
+  ], [null, 1, 'Mía', 'press_banca']);
+
+  // 2. Lo que pidió una cuenta y llega con otra ya puesta en el teléfono, que ya tenía la suya.
+  const conOtra = async (nombre, hacer) => {
+    const a = base350('cuenta-a', [{ id: 'a1', nombre: 'De A', activa: true, dias: semana350('hip_thrust') }]);
+    await empezar350('cuenta-a');
+    a.puertas[nombre] = puerta350();
+    const enViaje = hacer(a);
+    await pausa350();
+    await empezar350('yo-350');
+    yo350.rutinas = mia350();
+    await RU350.cargarRutinaParaVer(yo350, 'yo-350', true);
+    a.puertas[nombre].abrir();
+    await enViaje;
+    return enElTelefono350();
+  };
+  chequear('lo que pidió una cuenta no pisa la rutina de la que entró después: mirar, guardar y activar', [
+    await conOtra('rutina_activa_de', (a) => RU350.cargarRutinaParaVer(a, 'cuenta-a', true)),
+    await conOtra('guardar_rutina', (a) => RU350.guardarRutina(a, { id: 'a1', nombre: 'De A', dias: semana350('hip_thrust'), activa: true })),
+    await conOtra('activar_rutina', (a) => RU350.activarRutina(a, 'a1', semana350('hip_thrust'))),
+  ], ['press_banca', 'press_banca', 'press_banca']);
+  chequear('ni leyendo mis rutinas', await conOtra('mis_rutinas', (a) => RU350.cargarMisRutinas(a)), 'press_banca');
+
+  // 3. Lo precargado que estaba en viaje al salir: ni queda, ni se le da a la que entra.
+  const a350 = base350('cuenta-a', [{ id: 'a1', nombre: 'De A', activa: true, dias: semana350('hip_thrust') }]);
+  await empezar350('cuenta-a');
+  a350.puertas.rutina_activa_de = puerta350();
+  const deA = PR350.precargarRutina(a350);
+  await pausa350();
+  await empezar350('yo-350');
+  const deLaQueEntra = PR350.precargarRutina(yo350);
+  await pausa350();
+  a350.puertas.rutina_activa_de.abrir();
+  const [loDeA, loMio] = [await deA, await deLaQueEntra];
+  chequear('la precarga de la cuenta que salió no le llega a la que entra, ni la pisa cuando termina', [
+    loDeA, lunes350(loMio?.mias?.[0]), PR350.rutinaPrecargada()?.de,
+  ], [null, 'press_banca', 'yo-350']);
+
+  // 4. Un cambio de la activa que tarda, y mientras tanto se activa otra.
+  const dos350 = base350('yo-350', [...mia350(), { id: 'otra', nombre: 'Otra', activa: false, dias: semana350('sentadilla') }]);
+  await empezar350('yo-350');
+  await RU350.cargarMisRutinas(dos350);
+  dos350.puertas.guardar_rutina = puerta350();
+  const lento = RU350.guardarRutina(dos350, { id: 'mia', nombre: 'Mía', dias: semana350('press_banca'), activa: true });
+  await pausa350();
+  await RU350.activarRutina(dos350, 'otra', semana350('sentadilla'));
+  dos350.puertas.guardar_rutina.abrir();
+  await lento;
+  dos350.puertas = {};
+  const trasElLento = [activa350(dos350), await enElTelefono350()];
+  await RU350.guardarRutina(dos350, { id: 'otra', nombre: 'Otra', dias: semana350('prensa'), activa: true });
+  chequear('un guardado que llega después de activar otra no vuelve a poner la suya; el siguiente cambio de la activa sí queda', [
+    trasElLento, await enElTelefono350(),
+  ], [['Otra', 'sentadilla'], 'prensa']);
+
+  // Borrar otra no toca la copia; borrar la activa la vacía: la lista ya no la puede mostrar.
+  const tres350 = base350('yo-350', [...mia350(), { id: 'otra', nombre: 'Otra', activa: false, dias: semana350('sentadilla') }]);
+  await empezar350('yo-350');
+  await RU350.cargarMisRutinas(tres350);
+  await RU350.borrarRutina(tres350, 'otra');
+  const trasBorrarOtra = await enElTelefono350();
+  await RU350.borrarRutina(tres350, 'mia');
+  chequear('borrar otra rutina no toca la del teléfono; borrar la activa la vacía', [trasBorrarOtra, await enElTelefono350()], ['press_banca', null]);
+
+  // 5. La activa cambió en otro aparato: lo que muestra Inicio es lo que lee la lista.
+  dos350.rutinas = dos350.rutinas.map((r) => ({ ...r, activa: r.id === 'mia' }));
+  const inicio350 = lunes350((await RU350.cargarRutinaParaVer(dos350, 'yo-350', true)));
+  const trasInicio = await enElTelefono350();
+  // Una que salió antes de un guardado y llega después, no.
+  dos350.puertas.rutina_activa_de = puerta350();
+  const vieja350 = RU350.cargarRutinaParaVer(dos350, 'yo-350', true);
+  await pausa350();
+  await RU350.guardarRutina(dos350, { id: 'mia', nombre: 'Mía', dias: semana350('remo_barra'), activa: true });
+  dos350.puertas.rutina_activa_de.abrir();
+  await vieja350;
+  dos350.puertas = {};
+  const trasLaVieja = await enElTelefono350();
+  dos350.rutinas = [{ id: 'amiga', nombre: 'De otro', activa: true, dias: semana350('hip_thrust') }];
+  await RU350.cargarRutinaParaVer(dos350, 'un-amigo', false);
+  const trasElAmigo = await enElTelefono350();
+  dos350.rutinas = [];
+  await RU350.cargarRutinaParaVer(dos350, 'yo-350', true);
+  chequear('lo que muestra Inicio queda en el teléfono; una lectura vieja y mirar la de un amigo, no; y sin activa, ninguna', [
+    inicio350, trasInicio, trasLaVieja, trasElAmigo, await enElTelefono350(),
+  ], ['press_banca', 'press_banca', 'remo_barra', 'remo_barra', null]);
+  mem350.delete('ascent:rutina-activa');
+  PR350.olvidarRutinaPrecargada();
+}
+
 console.log('\n332. «Crear rutina nueva» guarda el día como se entrenó: orden, series y sin lo que no se hizo (6/11, bug del gimnasio)');
 {
   // Lo que contó el dueño: el viernes era pecho, espalda, hombros y brazos; hizo solo pecho y
@@ -22651,6 +22795,17 @@ console.log('\n349. El resumen del año: cuándo se ve, qué cuenta y con qué s
     metaDePasos: 10000,
   };
   const r349 = A.resumenDelAnio(datos349);
+  // SOLO LOS DÍAS, SIN NINGUNA SERIE (1/12): los porcentajes del favorito se cortaban con la lista vacía y «Mi año» decía
+  // que no se pudo traer, a quien registra el día y nada más. Lo demás, sin datos, se saltea.
+  const soloDias349 = () => {
+    try {
+      const r = A.resumenDelAnio({ ...datos349, sesiones: [], marcas: [], semanas: [], rutina: null, pasos: null });
+      return [r.dias.fue, r.racha !== null, r.kilos, r.horas, r.pasos, r.progreso, r.marcas, r.pierna, r.favorito];
+    } catch (e) {
+      return String(e.message);
+    }
+  };
+  chequear('con los días y ninguna serie hay resumen: los días y la racha, y lo demás sin datos', soloDias349(), [15, true, null, null, null, null, null, null, null]);
   chequear('los días: 15 entrenados (el descanso no), 14 de los 16 que tocaban, 88 %; el mapa tiene lo que tocaba y lo que fue', [
     r349.dias.fue, r349.dias.tocaban, r349.dias.cumplidos, r349.dias.porciento, r349.dias.porMes[10], r349.dias.mejorMes,
     Object.keys(r349.dias.estado).length, r349.dias.estado['2026-11-12'], r349.dias.estado['2026-11-24'], r349.dias.estado['2026-11-07'], r349.dias.estado['2026-11-08'],
