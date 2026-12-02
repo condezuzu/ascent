@@ -45,7 +45,8 @@ export default function Interruptor({
       onPress={() => onValueChange(!value)}
       hitSlop={10}
       accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
+      // `aria-checked` y no `accessibilityState`: la vista web solo lee el primero; el teléfono, los dos.
+      aria-checked={value}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
     >

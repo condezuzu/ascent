@@ -1,11 +1,14 @@
-// LA LISTA DE HOY, AL DÍA Y DONDE ESTÁS (27/11, dos cosas que contó el dueño desde el gimnasio).
+// LA LISTA DE HOY, AL DÍA Y DONDE ESTÁS (27/11, dos cosas que contó el dueño desde el gimnasio), Y TERMINAR (1/12).
 //
-// 1. «Cambia la rutina, pero cuando vuelvo a entrar a la lista sigue estando la vieja.» «Editar este día» abre con lo
-//    que ya estaba precargado y se toca enseguida. Con la red lenta, la lectura de las rutinas que salió al abrir
-//    llegaba DESPUÉS del cambio y dejaba en el teléfono la rutina de antes; y lo precargado nunca se enteraba de lo
-//    guardado, así que el editor volvía a abrir con la vieja. Acá la lectura de `mis_rutinas` tarda 4 s en llegar.
+// 1. «Cambia la rutina, pero cuando vuelvo a entrar a la lista sigue estando la vieja.» El editor abre con lo que ya
+//    estaba precargado y se toca enseguida. Con la red lenta, la lectura de las rutinas que salió al abrir llegaba
+//    DESPUÉS del cambio y dejaba en el teléfono la rutina de antes; y lo precargado nunca se enteraba de lo guardado.
+//    Pasaba en «Editar este día»; desde el 1/12 ese editor está solo en Stats, y se prueba ahí. Acá la lectura de
+//    `mis_rutinas` tarda 4 s en llegar. (Cambiar la lista misma: `probar-cambiar-la-lista`.)
 // 2. Al tocar «Terminar serie» se abre la lista: el ejercicio recién hecho tiene que quedar en el medio, y «Listo»,
 //    siempre abajo y a la vista, sin desplazar.
+// 3. Con todo lo de la lista hecho y el último bloque cerrado, «Terminar» crece; tocarlo avisa «Mantén para terminar» y
+//    el aviso sigue después de soltar; mantenerlo un segundo termina. Sin señal no termina, y se puede volver a intentar.
 //
 // Vista web de la nativa (:8090), teléfono chico (390 × 667) para que la lista no entre. Cuenta descartable; la rutina
 // y lo que se le quita van a la base real.
@@ -69,10 +72,10 @@ await page.route((u) => u.pathname.endsWith('/rest/v1/rpc/mis_rutinas'), async (
 const proximaLectura = () => new Promise((ok) => (alLeer = () => { alLeer = null; ok(); }));
 
 const hoja = page.getByTestId('hoja').filter({ visible: true }).first();
-const sigue = async () => (await hoja.getByTestId('lo-que-sigue').innerText()).split('\n').map((x) => x.trim()).filter((x) => x && !/^\d/.test(x));
+const sigue = async () => (await hoja.getByTestId('lo-que-sigue').innerText()).split('\n').map((x) => x.trim()).filter((x) => x && x !== '⋯' && !/^\d/.test(x));
 // Los ejercicios que el editor del día tiene dibujados, en orden.
 const enElEditor = async (dia) => {
-  const texto = await hoja.getByTestId(`rutina-filas-${dia}`).innerText({ timeout: 5000 }).catch(() => '');
+  const texto = await page.getByTestId(`rutina-filas-${dia}`).filter({ visible: true }).first().innerText({ timeout: 5000 }).catch(() => '');
   return Object.values(NOMBRE).filter((n) => texto.includes(n)).sort((a, b) => texto.indexOf(a) - texto.indexOf(b));
 };
 const abrirLista = async () => {
@@ -120,41 +123,49 @@ try {
   await page.getByText(new RegExp(`^${NOMBRE.sentadilla}`)).filter({ visible: true }).first().waitFor({ timeout: 30000 });
   const HOY = await page.evaluate(() => new Date().getDay());
 
-  // ---- 1. LA LISTA DESPUÉS DE EDITAR ----
+  // ---- 1. LA LISTA DESPUÉS DE EDITAR EN STATS ----
+  const visible = (t) => page.getByText(t, { exact: true }).filter({ visible: true }).last();
+  const editar = () => page.getByTestId('rutina-editar').filter({ visible: true }).first().click({ timeout: 30000 });
+  const cruz = (i) => page.getByTestId(`rutina-filas-${HOY}`).filter({ visible: true }).first().getByLabel(TX.rutina.quitar).nth(i);
   await abrirLista();
   chequear('lo que sigue, antes de tocar nada: los nueve', await sigue(), nombres(IDS));
-  await hoja.getByTestId('editar-este-dia-abrir').click();
-  await hoja.getByLabel(TX.rutina.quitar).first().click({ timeout: 20000 });
+  await cerrarLista();
+  await page.getByRole('tab', { name: /^Stats/ }).first().click();
+  await visible(TX.stats.pestanaEntrenamiento).click({ timeout: 30000 });
+  await editar();
+  await page.waitForTimeout(1200);
+  await cruz(0).click({ timeout: 20000 });
   await page.waitForTimeout(2500);
-  await hoja.getByTestId('editar-este-dia-listo').click();
-  await page.waitForTimeout(800);
+  await page.getByRole('tab', { name: /^Inicio/ }).first().click();
+  await page.waitForTimeout(1200);
+  await abrirLista();
   chequear('se quita la sentadilla de hoy: la lista queda con los otros ocho', await sigue(), nombres(IDS.slice(1)));
   await cerrarLista();
 
-  // Desde acá la red es lenta. Se vuelve a abrir el editor: tiene que mostrar ya la rutina como quedó, sin esperar.
+  // Desde acá la red es lenta. Se sale de la rutina y se vuelve: tiene que mostrar ya cómo quedó, sin esperar.
   lenta = true;
-  await abrirLista();
+  await page.getByRole('tab', { name: /^Stats/ }).first().click();
+  await visible(TX.stats.pestanaGeneral).click({ timeout: 30000 });
+  await page.waitForTimeout(6000);
   const leyo = proximaLectura();
-  await hoja.getByTestId('editar-este-dia-abrir').click();
-  await hoja.getByTestId('editar-este-dia').waitFor({ timeout: 20000 });
+  await visible(TX.stats.pestanaEntrenamiento).click({ timeout: 30000 });
+  await editar();
   await page.waitForTimeout(300);
   const alAbrir = await enElEditor(HOY);
   await page.screenshot({ path: join(SALIDA, '1-editor-al-volver.png') });
-  chequear('al volver a «Editar este día», con la red lenta: abre con la rutina como quedó, sin la sentadilla', alAbrir, nombres(IDS.slice(1)));
+  chequear('al volver a la rutina, con la red lenta: abre como quedó, sin la sentadilla', alAbrir, nombres(IDS.slice(1)));
 
   // Y se toca enseguida, con la lectura que salió al abrir todavía en viaje: se quita el press de banca.
   await leyo;
-  const filaDelPress = alAbrir.indexOf(NOMBRE.press_banca);
-  await hoja.getByLabel(TX.rutina.quitar).nth(Math.max(0, filaDelPress)).click({ timeout: 20000 });
+  await cruz(Math.max(0, alAbrir.indexOf(NOMBRE.press_banca))).click({ timeout: 20000 });
   // Lo que tarda la lectura vieja en llegar, y la que se pide de nuevo después.
   await page.waitForTimeout(10000);
-  await hoja.getByTestId('editar-este-dia-listo').click();
-  await page.waitForTimeout(800);
-  const alListo = await sigue();
-  await cerrarLista();
+  const enStats = await enElEditor(HOY);
+  await page.getByRole('tab', { name: /^Inicio/ }).first().click();
+  await page.waitForTimeout(1200);
   await abrirLista();
   await page.screenshot({ path: join(SALIDA, '2-lista-al-volver.png') });
-  chequear('se quita el press con la lectura en viaje: la lista queda con los otros siete, y también al volver a entrar', [alListo, await sigue()], [nombres(IDS.slice(2)), nombres(IDS.slice(2))]);
+  chequear('se quita el press con la lectura en viaje: quedan los otros siete, en Stats y en la lista', [enStats, await sigue()], [nombres(IDS.slice(2)), nombres(IDS.slice(2))]);
   chequear('y la base quedó con el día de hoy sin la sentadilla ni el press', await deHoyEnLaBase(HOY), IDS.slice(2));
   await cerrarLista();
   lenta = false;
@@ -180,6 +191,60 @@ try {
   const cuarta = medidas[3];
   chequear('con cuatro hechos, la lista se desplazó sola y el recién terminado quedó en el medio (a 24 puntos o menos)', [cuarta?.desplazada ?? null, cuarta ? Math.abs(cuarta.corrido) <= 24 : null], [true, true]);
   chequear('el recién terminado se ve entero las seis veces; al final de la lista, lo más al medio que se puede', medidas.map((m) => !!m?.filaEntera && (Math.abs(m.corrido) <= 24 || m.alFinal || !m.desplazada)), [true, true, true, true, true, true]);
+
+  // ---- 3. TERMINAR ----
+  const grande = page.getByTestId('terminar-grande').filter({ visible: true });
+  const chico = page.getByText(TX.sesion.terminar, { exact: true }).filter({ visible: true });
+  const cuales = async () => [await chico.count() > 0, await grande.count()];
+  const conUnoSinHacer = await cuales();
+  await page.getByLabel(TX.inicio.sumarSerie).first().click({ timeout: 30000 });
+  await page.waitForTimeout(900);
+  const sinCerrar = await cuales();
+  await page.getByText(TX.sesion.terminarSerie, { exact: true }).filter({ visible: true }).first().click({ timeout: 20000 });
+  await hoja.getByTestId('lo-que-sigue').waitFor({ timeout: 20000 });
+  await page.waitForTimeout(800);
+  await cerrarLista();
+  chequear('«Terminar» es el chico con algo sin hacer y con el último sin cerrar; cerrado el último, es el grande', [conUnoSinHacer, sinCerrar, await cuales()], [[true, 0], [true, 0], [false, 1]]);
+  await grande.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: join(SALIDA, '5-terminar-grande.png') });
+  const caja = await grande.boundingBox();
+  const apretar = async (ms, alMedio) => {
+    await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(ms / 2);
+    await alMedio?.();
+    await page.waitForTimeout(ms / 2);
+    await page.mouse.up();
+  };
+  const avisa = () => page.getByTestId('terminar-avisa').filter({ visible: true }).count();
+  const sigueEntrenando = () => page.getByLabel(TX.inicio.sumarSerie).first().isVisible();
+  let lleno = 0;
+  await apretar(600, async () => {
+    lleno = await page.getByTestId('terminar-lleno').first().evaluate((n) => new DOMMatrix(getComputedStyle(n).transform).a);
+    await page.screenshot({ path: join(SALIDA, '6-llenando.png') });
+  });
+  await page.waitForTimeout(700);
+  const alSoltar = await avisa();
+  await page.screenshot({ path: join(SALIDA, '7-soltado.png') });
+  await page.waitForTimeout(1800);
+  chequear('soltado antes del segundo: se iba llenando, el aviso sigue un momento y después se va, y el entrenamiento sigue', [lleno > 0.05 && lleno < 1, alSoltar, await avisa(), await sigueEntrenando()], [true, 1, 0, true]);
+  // Sin señal no se puede cerrar: el botón tiene que volver a servir.
+  let sinSenal = true;
+  await page.route((u) => u.pathname.endsWith('/rest/v1/rpc/terminar_sesion'), (route) => (sinSenal ? route.abort() : route.continue()));
+  await apretar(1400);
+  await page.waitForTimeout(9000);
+  const trasFallar = [await sigueEntrenando(), await grande.count()];
+  await page.screenshot({ path: join(SALIDA, '8-sin-senal.png') });
+  sinSenal = false;
+  await grande.scrollIntoViewIfNeeded();
+  Object.assign(caja, await grande.boundingBox());
+  await apretar(1400);
+  const termino = await page.getByText(TX.sesion.resumenTitulo, { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 30000 }).then(() => true, () => false);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: join(SALIDA, '9-terminado.png') });
+  const { data: ultimas } = await s.from('sesiones').select('estado').order('inicio', { ascending: false }).limit(1);
+  chequear('mantenido un segundo: sin señal no termina y se puede reintentar; con señal termina, también en la base', [trasFallar, termino, ultimas?.[0]?.estado ?? null], [[true, 1], true, 'terminada']);
   chequear('sin errores de la página', errores, []);
 } catch (e) {
   fallos++;

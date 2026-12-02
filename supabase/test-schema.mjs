@@ -13933,8 +13933,8 @@ console.log('\n180. Elegir y tocar el + enseguida: el bloque cambia antes de cua
   // versión del esquema no se sabe: cada pedido que la pregunta tarda y falla.
   // Las siete funciones que cambian el bloque empezaban con `await marcar()`,
   // que hace ese pedido, y el `+` de ese rato anotaba con lo de antes.
-  const CASOS180 = ['peso', 'ejercicio', 'sugerencia', 'sugerencia-sola'];
-  const [conPeso, conEjercicio, conSugerencia, sugerenciaSola] = await Promise.all(
+  const CASOS180 = ['peso', 'ejercicio', 'sugerencia', 'sugerencia-sola', 'ahora'];
+  const [conPeso, conEjercicio, conSugerencia, sugerenciaSola, conAhora] = await Promise.all(
     CASOS180.map((c) => escenarioDeSesion('eleccion', c))
   );
   chequear('se escribe 60 y se toca el +: la serie sale con 60, acá y en la base', conPeso.fallo ?? [conPeso.bloques, conPeso.base], [
@@ -13955,6 +13955,11 @@ console.log('\n180. Elegir y tocar el + enseguida: el bloque cambia antes de cua
   chequear('y la sugerencia no espera a la red para aparecer', sugerenciaSola.fallo ?? [sugerenciaSola.bloques, sugerenciaSola.sugerido], [
     [['press_banca', 1, null], ['remo', 0, null]],
     true,
+  ]);
+  chequear('«Hacer ahora» con una serie contada y la red colgada: esa queda cerrada, y el + va al ejercicio pedido, con sus cinco series', conAhora.fallo ?? [conAhora.bloques, conAhora.base, conAhora.meta], [
+    [['press_banca', 1, null], ['remo', 1, null]],
+    [['press_banca', 1, null], ['remo', 1, null]],
+    5,
   ]);
   chequear('el total cuenta todas', [conPeso.total, conEjercicio.total, conSugerencia.total], [2, 2, 2]);
 
@@ -15211,9 +15216,9 @@ console.log('\n195. Los bajos del 4/10: lo que se ve es lo que hay, y lo que se 
 
   const lista = de195('movil/src/ListaDeBloques.tsx');
   chequear('cerrar la lista confirma lo que quedó tecleado', [
-    /const cerrar = \(\) => \{\s*sinConfirmar\.current\?\.\(\);\s*sinConfirmar\.current = null;\s*alCerrar\(\);\s*\};/.test(lista),
-    /<Hoja\s+visible=\{visible\}\s+alCerrar=\{cerrar\}\s+alMedio=\{reciente\}/.test(lista),
-    /<Tocable testID="lista-listo" style=\{estilos\.listo\} onPress=\{cerrar\}>/.test(lista),
+    /async function cerrar\([^)]*\): Promise<boolean> \{\s*if \(guardando\) return false;\s*sinConfirmar\.current\?\.\(\);\s*sinConfirmar\.current = null;/.test(lista),
+    /<Hoja\s+visible=\{visible\}\s+alCerrar=\{\(\) => void cerrar\(\)\}/.test(lista),
+    /<Tocable testID="lista-listo" style=\{estilos\.listo\} disabled=\{guardando\} onPress=\{\(\) => void cerrar\(\)\}>/.test(lista),
     /alTeclear=\{\(confirmar\) => \{\s*sinConfirmar\.current = confirmar;/.test(lista),
     /alTeclear\?\.\(\(\) => ultima\.current\(\)\);/.test(campo) && /alTeclear\?\.\(null\);/.test(campo),
   ], [true, true, true, true, true]);
@@ -20908,25 +20913,31 @@ console.log('\n309. Subir el peso: la regla de la sección de Moss también en e
   // Desde el 22/11 se entra por la «Lista de hoy» (antes un enlace «Editar la rutina» con su hoja, que no gustó).
   const lista309 = sinComentarios(deBug('movil', 'src', 'ListaDeBloques.tsx'));
   const mr309 = sinComentarios(deBug('movil', 'src', 'MiRutina.tsx'));
-  chequear('la lista de hoy está siempre en la sesión; adentro, lo que sigue y «Editar este día», que es el editor de un día en la misma hoja', [
-    /<Fantasma testID="lista-de-hoy" texto=\{T\.sesion\.verLista\} alTocar=\{\(\) => setLista\(true\)\} estilo=\{globoDelMasVisible \? estilos\.bajoElGlobo : undefined\} \/>/.test(blo309),
-    /const loQueSigue = deHoy\.filter\(\(e\) => !yaHechos\.has\(e\.ejercicio\)\);/.test(lista309),
-    /<Fantasma testID="editar-este-dia-abrir" texto=\{T\.sesion\.listaEditarDia\} alTocar=\{\(\) => setEditando\(true\)\} enHoja alinear="center" \/>/.test(lista309),
-    /desplazable=\{!arrastrando\}\s*pie=\{\s*<Tocable testID="editar-este-dia-listo" style=\{estilos\.listo\} onPress=\{\(\) => setEditando\(false\)\}>[\s\S]{0,260}?\}\s*>\s*<Text style=\{estilos\.titulo\}>\{T\.sesion\.listaEditarDia\}<\/Text>\s*<MiRutina visible soloElDia alArrastrar=\{setArrastrando\} \/>/.test(lista309),
+  // Desde el 1/12 se cambia ahí mismo (G1); lo que hace cada opción lo prueba probar-lista-de-hoy, por la pantalla.
+  chequear('la lista de hoy está siempre en la sesión; adentro, lo que sigue se cambia ahí mismo, sin el editor de antes', [
+    /<Fantasma testID="lista-de-hoy" texto=\{T\.sesion\.verLista\} dato=\{[^}]+\} alTocar=\{\(\) => setLista\(true\)\} estilo=\{globoDelMasVisible \? estilos\.bajoElGlobo : undefined\} \/>/.test(blo309),
+    /useListaDeHoy\(estado, visible\)/.test(lista309) && /useListaDeHoy\(estado, true\)/.test(blo309) && /useListaDeHoy\(sesion\.estado\.bloques, sesion\.estado\.corriendo\)/.test(sinComentarios(deBug('movil', 'src', 'Inicio.tsx'))),
+    /MiRutina|editar-este-dia/.test(lista309) || /soloElDia|diaSolo|editar-este-dia/.test(mr309),
     (await import('node:fs')).existsSync(join(aca179, '..', 'movil', 'src', 'HojaDeRutina.tsx')),
-  ], [true, true, true, true, false]);
-  chequear('el editor de un día: los siete días arriba, el de siempre abajo, sin copiar y pegar', [
-    /ORDEN_SEMANA\.map\(\(d\) => \(\s*<Tocable\s+key=\{d\}\s+testID=\{.dia-solo-\$\{d\}.\}/.test(mr309),
-    /\{actual \? \(\s*editorDelDia\(diaSolo\)/.test(mr309),
-    /\{!soloElDia && accionesDeCopia\(d\)\}/.test(mr309),
-    /\{soloElDia \? \(\s*elDiaSolo\(\)\s*\) : actual \? \(/.test(mr309),
-  ], [true, true, true, true]);
+  ], [true, true, false, false]);
+  chequear('«Hacer ahora» es un solo paso, con las series de la lista: cerrar primero esperaba a la red', [
+    /const hacerAhora = \(e: EjercicioDelDia\) => void elegir\(e\.ejercicio, undefined, e\.minutos === undefined \? metaDeRutina\(e\.series\) : undefined\);/.test(blo309),
+    /await alElegirEjercicio\(id, meta\);/.test(blo309),
+  ], [true, true]);
   chequear('y la sesión relee la rutina cuando cambia', [
-    /eventos\.escuchar\(RUTINA_CAMBIO, \(\) => void releer\.current\?\.\(\)\)/.test(blo309),
+    /\[RUTINA_CAMBIO, LISTA_DE_HOY_CAMBIO\]\.map\(\(e\) => eventos\.escuchar\(e, \(\) => void releer\.current\?\.\(\)\)\)/.test(blo309),
     /async function releerLaRutina\(\) \{[\s\S]{0,200}objetivosRef\.current = objetivosDeRepeticiones\(guardada\?\.dias\);/.test(ses309),
   ], [true, true]);
   const r309 = await escenarioDeSesion('rutinaEnElMedio');
   chequear('con el hook de verdad: sin rutina para hoy se empieza; al cargarla en medio, el bloque en blanco propone su primero y el tope pasa a valer', r309.fallo ?? [r309.antes, r309.despues, r309.tope], [null, 'sentadilla', 10]);
+  const quita309 = await Promise.all(['sugerido', 'elegido', 'contado', 'cinta'].map((c) => escenarioDeSesion('quitarDeLaLista', c)));
+  const comoQueda309 = (r) => r.fallo ?? [r.guardo, r.propuso, r.queda, r.sugerido, r.hechas, r.anda, r.enLaCache];
+  chequear('quitar de la lista el último que falta lo saca del bloque, también elegido a mano; con una serie o con la cinta andando, se queda', quita309.map(comoQueda309), [
+    [true, 'press_banca', null, false, 0, false, null],
+    [true, 'press_banca', null, false, 0, false, null],
+    [true, 'press_banca', 'press_banca', false, 1, false, 'press_banca'],
+    [true, 'cinta', 'cinta', false, 0, true, 'cinta'],
+  ]);
 }
 console.log('\n310. El peso máximo de cada ejercicio, con las repeticiones con las que se hizo (21/10)');
 {
@@ -21653,7 +21664,8 @@ console.log('\n328. Menos texto, más visual: lo que se dejó de leer, VoiceOver
     /accessibilityLabel=\{explicacion\}/.test(de328('VidasDelMes.tsx')),
     /accessibilityLabel=\{dots \?\? explicacion\}/.test(de328('TresMarcas.tsx')),
     /accessibilityHint=\{esFantasma \? /.test(de328('Bloque.tsx')),
-    /accessibilityHint=\{T\.rutina\.arrastrarAyuda\}/.test(de328('FilasArrastrables.tsx')),
+    // Con el nombre de lo que se mueve: los puntos solos no dicen nada (1/12).
+    /accessibilityLabel=\{nombre\(f\)\}\s*accessibilityHint=\{T\.rutina\.arrastrarAyuda\}/.test(de328('FilasArrastrables.tsx')),
     /accessibilityHint/.test(de328('Interruptor.tsx')),
   ], [true, true, true, true, true]);
   // Lo que se demuestra se ve y no pasa: ni una vida gastada, ni una foto subida, ni un amigo inventado.
@@ -22288,6 +22300,191 @@ console.log('\n350. La rutina de otro no pasa a ser la tuya, y la lista dice lo 
   PR350.olvidarRutinaPrecargada();
 }
 
+console.log('\n351. «Solo hoy» y «Todos los lunes», desde la lista (1/12, a pedido)');
+{
+  // Las cuentas, lo que se guarda y quién lo lee, y la ventana del final. La lista en la app: `probar-lista-de-hoy`.
+  const N351 = await import('../nucleo/rutinas.ts');
+  const R351 = await import('../nucleo/rutina.ts');
+  const RU351 = await import('../compartido/rutinas.ts');
+  const E351 = await import('../compartido/esquema.ts');
+  const { eventos: ev351, LISTA_DE_HOY_CAMBIO: LISTA351, RUTINA_CAMBIO: RUTINA351 } = await import('../compartido/eventos.ts');
+  const { guardarPerfilCache: perfil351 } = await import('../compartido/cache.ts');
+  const { memoria: mem351 } = await import('./dobles/plataforma.mjs');
+  const ej351 = (...ids) => ids.map((ejercicio) => ({ ejercicio, series: 3 }));
+  const ids351 = (l) => (l ?? []).map((e) => e.ejercicio);
+  const hoy351 = new Date().getDay();
+
+  // ---- EL DÍA CON LO QUE QUEDÓ EN LA LISTA ----
+  const con = (dia, hechos, pendientes) => ids351(N351.diaConLaLista(ej351(...dia), ej351(...hechos), ej351(...pendientes)));
+  chequear('«Todos los lunes»: lo hecho conserva su lugar y lo demás sigue el orden de la lista; lo sacado se va, lo agregado entra, y también lo agregado que ya se hizo', [
+    con(['a', 'b', 'c', 'd'], ['c'], ['d', 'a', 'b']), con(['a', 'b', 'c', 'd'], ['c'], ['d', 'a']), con(['a', 'b'], ['a'], ['b', 'x']),
+    con(['a', 'b'], ['x'], ['b', 'a']), con(['a', 'b'], [], []), con([], [], ['a']),
+  ], [['d', 'a', 'c', 'b'], ['d', 'a', 'c'], ['a', 'b', 'x'], ['b', 'a', 'x'], [], ['a']]);
+  const lleno351 = [{ ejercicio: 'a', series: 5, reps: 8 }, { ejercicio: 'cinta', series: 1, minutos: 20 }];
+  chequear('y cada ejercicio sigue con lo suyo: series, repeticiones y minutos', N351.diaConLaLista(lleno351, [], [lleno351[1], lleno351[0]]), [lleno351[1], lleno351[0]]);
+
+  // ---- LO QUE FALTA Y LO HECHO ----
+  const lista351 = (todos, antes, ahora) => { const l = N351.listaDeHoy(ej351(...todos), antes, ahora); return [ids351(l.pendientes), ids351(l.hechos)]; };
+  chequear('pendiente es lo que no se hizo de verdad, ni antes hoy ni en esta sesión; uno de afuera no esconde nada; con todo hecho antes, el día entero', [
+    lista351(['a', 'b', 'c'], [], []), lista351(['a', 'b', 'c'], ['a'], ['b']), lista351(['a', 'b', 'c'], ['x'], ['y']), lista351(['a', 'b'], ['a', 'b'], ['a']), lista351([], ['a'], []),
+  ], [[['a', 'b', 'c'], []], [['c'], ['a', 'b']], [['a', 'b', 'c'], []], [['b'], ['a']], [[], []]]);
+  const segunda351 = N351.listaDeHoy(ej351('a', 'b', 'c', 'd'), ['a'], ['c']);
+  chequear('guardar para todos los lunes en la segunda sesión no saca lo que se hizo en la primera', [
+    ids351(N351.diaConLaLista(ej351('a', 'b', 'c', 'd'), segunda351.hechos, segunda351.pendientes)), ids351(N351.diaConLaLista(ej351('a', 'b', 'c', 'd'), segunda351.hechos, [...segunda351.pendientes].reverse())),
+  ], [['a', 'b', 'c', 'd'], ['a', 'd', 'c', 'b']]);
+
+  // ---- LO QUE SE GUARDA, Y CUÁNDO VALE ----
+  const semana351 = (...ids) => Array.from({ length: 7 }, () => ({ descanso: false, ejercicios: ej351(...ids) }));
+  let mias351 = [{ id: 'r1', nombre: 'Mía', activa: true, dias: semana351('a', 'b', 'c') }, { id: 'r2', nombre: 'Otra', activa: false, dias: semana351('z') }];
+  let cae351 = false;
+  // Cuánto tarda cada guardado (en ms) o 'falla', en orden; qué salió, y cuántos hubo en la red a la vez.
+  let modos351 = [], salen351 = [], enLaRed351 = 0, juntos351 = 0;
+  const cli351 = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'yo-351' } } }, error: null }) },
+    rpc: (nombre, x = {}) => {
+      let corte;
+      const va = (async () => {
+        if (nombre === 'version_del_esquema') return { data: 104, error: null };
+        if (cae351) return { data: null, error: { message: 'Network request failed' } };
+        if (nombre === 'guardar_rutina') {
+          // Como la red: el pedido llega cuando llega, y cortado antes no llega.
+          salen351.push(ids351(x.p_dias[hoy351].ejercicios).join('+'));
+          juntos351 = Math.max(juntos351, ++enLaRed351);
+          const modo = modos351.shift() ?? 0;
+          await new Promise((ok) => setTimeout(ok, typeof modo === 'number' ? modo : 5));
+          enLaRed351--;
+          if (modo === 'falla' || corte?.aborted) return { data: null, error: { message: 'Network request failed' } };
+          mias351 = mias351.map((r) => (r.id === x.p_id ? { ...r, dias: x.p_dias } : r));
+        }
+        if (nombre === 'activar_rutina') mias351 = mias351.map((r) => ({ ...r, activa: r.id === x.p_id }));
+        return { data: nombre === 'mis_rutinas' ? JSON.parse(JSON.stringify(mias351)) : nombre === 'guardar_rutina' ? x.p_id : null, error: null };
+      })();
+      return Object.assign(va, { abortSignal: (s) => ((corte = s), va) });
+    },
+  };
+  await E351.versionDelEsquema(cli351, Date.now() + E351.VIGENCIA_MS * 96000);
+  await new Promise((ok) => setTimeout(ok, 15));
+  mem351.delete('ascent:rutina-activa');
+  mem351.delete('ascent:rutina-solo-hoy');
+  await perfil351({ id: 'yo-351', username: 'yo' });
+  chequear('sin una rutina activa en el teléfono, «Solo hoy» no guarda nada', [await RU351.guardarSoloHoy(ej351('x')), mem351.has('ascent:rutina-solo-hoy')], [false, false]);
+  await RU351.cargarMisRutinas(cli351);
+  const avisos351 = [];
+  const dejar351 = [ev351.escuchar(LISTA351, () => avisos351.push('lista')), ev351.escuchar(RUTINA351, () => avisos351.push('rutina'))];
+  const ve351 = async (comoEsta) => (await RU351.rutinaActivaDelTelefono(comoEsta)).dias.map((d) => ids351(d.ejercicios).join('+'));
+  const guardo351 = await RU351.guardarSoloHoy(ej351('c', 'x', 'a'));
+  const otros351 = (dias) => dias.filter((_, i) => i !== hoy351).every((d) => d === 'a+b+c');
+  const puesta351 = await ve351();
+  const sinPoner351 = await ve351(true);
+  chequear('«Solo hoy» cambia hoy y ningún otro día; la rutina sigue como estaba, y solo se avisa que cambió la lista', [
+    guardo351, puesta351[hoy351], otros351(puesta351), sinPoner351[hoy351], mias351[0].dias[hoy351].ejercicios.length, avisos351,
+  ], [true, 'c+x+a', true, 'a+b+c', 3, ['lista']]);
+  chequear('Inicio ve lo mismo, y la rutina de otro no cambia', [
+    ids351((await RU351.conLoDeHoy(mias351[0].dias, 'r1'))[hoy351].ejercicios), ids351((await RU351.conLoDeHoy(mias351[0].dias, 'r9'))[hoy351].ejercicios), ids351((await RU351.conLoDeHoy(mias351[0].dias, null))[hoy351].ejercicios),
+  ], [['c', 'x', 'a'], ['a', 'b', 'c'], ['a', 'b', 'c']]);
+  const crudo351 = JSON.parse(mem351.get('ascent:rutina-solo-hoy'));
+  const conEsto351 = async (cambio) => { mem351.set('ascent:rutina-solo-hoy', JSON.stringify({ ...crudo351, ...cambio })); return (await ve351())[hoy351]; };
+  chequear('de ayer, de otra cuenta, de otra rutina o ilegible, no cuenta', [
+    await conEsto351({ fecha: '2020-01-01' }), await conEsto351({ de: 'otra' }), await conEsto351({ rutina: 'r2' }), await conEsto351({ ejercicios: 'basura' }),
+    await (async () => { mem351.set('ascent:rutina-solo-hoy', '{roto'); return (await ve351())[hoy351]; })(), await conEsto351({}),
+  ], ['a+b+c', 'a+b+c', 'a+b+c', 'a+b+c', 'a+b+c', 'c+x+a']);
+  await RU351.activarRutina(cli351, 'r2', mias351[1].dias);
+  const conOtra351 = (await ve351())[hoy351];
+  await RU351.activarRutina(cli351, 'r1', mias351[0].dias);
+  chequear('con otra rutina activa se ve esa, sin lo de «Solo hoy»', conOtra351, 'z');
+
+  // ---- «TODOS LOS LUNES» ----
+  cae351 = true;
+  const sinSenal351 = [await RU351.guardarListaEnLaRutina(cli351, ej351('a'), ej351('c', 'x')), ids351(mias351[0].dias[hoy351].ejercicios), (await ve351())[hoy351]];
+  cae351 = false;
+  chequear('sin señal no se guarda para todos los lunes, y lo de hoy queda', sinSenal351, [false, ['a', 'b', 'c'], 'c+x+a']);
+  // En otro aparato se le agregó un ejercicio: se parte de la de la base.
+  mias351[0].dias[(hoy351 + 1) % 7].ejercicios.push({ ejercicio: 'nuevo', series: 2 });
+  const guardo2 = await RU351.guardarListaEnLaRutina(cli351, ej351('a'), ej351('c', 'x'));
+  chequear('con señal queda en la base solo ese día, sobre lo último de la base, y solo en la activa', [
+    guardo2, ids351(mias351[0].dias[hoy351].ejercicios), ids351(mias351[0].dias[(hoy351 + 1) % 7].ejercicios), ids351(mias351[1].dias[hoy351].ejercicios),
+  ], [true, ['a', 'c', 'x'], ['a', 'b', 'c', 'nuevo'], ['z']]);
+  await RU351.olvidarSoloHoy();
+  chequear('olvidado lo de hoy, vuelve la de la rutina', (await ve351())[hoy351], 'a+c+x');
+  dejar351.forEach((f) => f());
+
+  // ---- GUARDAR DE A UNA ----
+  // Lo que se perdía: los guardados salían todos juntos (uno viejo podía llegar último) y, si uno fallaba, la pantalla
+  // volvía a una lista que ya no era la guardada.
+  const enBase351 = () => ids351(mias351[0].dias[hoy351].ejercicios).join('+');
+  const con351 = (...ids) => ({ id: 'r1', nombre: 'Mía', activa: true, dias: semana351(...ids) });
+  const guardar351 = async (modos, ...versiones) => {
+    [modos351, salen351, juntos351] = [modos, [], 0];
+    mias351[0] = con351('base');
+    const r = await Promise.all(versiones.map((v) => RU351.guardarEnOrden(cli351, con351('base'), con351(...v))));
+    return [salen351, juntos351, enBase351(), r.map((x) => [x.ok, ids351(x.rutina.dias[hoy351].ejercicios).join('+')])];
+  };
+  chequear('tres cambios seguidos con la red lenta: sale uno por vez y después el último, que lleva todo; queda ese, y los tres se enteran', await guardar351([40, 5], ['a'], ['a', 'b'], ['a', 'b', 'c']), [
+    ['a', 'a+b+c'], 1, 'a+b+c', [[true, 'a+b+c'], [true, 'a+b+c'], [true, 'a+b+c']],
+  ]);
+  chequear('si el primero falla, el que esperaba lleva lo de los dos y entra: no se pierde nada', await guardar351(['falla', 5], ['a'], ['a', 'b']), [
+    ['a', 'a+b'], 1, 'a+b', [[true, 'a+b'], [true, 'a+b']],
+  ]);
+  chequear('si falla el último, se vuelve al que sí entró, no al de antes de todo', await guardar351([5, 'falla'], ['a'], ['a', 'b']), [
+    ['a', 'a+b'], 1, 'a', [[false, 'a'], [false, 'a']],
+  ]);
+  chequear('y con uno solo que falla, a como estaba', await guardar351(['falla'], ['a']), [['a'], 1, 'base', [[false, 'base']]]);
+  [modos351, salen351] = [[30], []];
+  const viaja351 = RU351.guardarEnOrden(cli351, con351('base'), con351('a', 'b'));
+  const leida351 = { ...con351('base'), activa: false };
+  const mezcla351 = () => RU351.conLoQueViaja([leida351]).map((r) => [r.activa, ids351(r.dias[hoy351].ejercicios).join('+')]);
+  const mientras351 = mezcla351();
+  await viaja351;
+  chequear('lo leído mientras se guarda no tapa el cambio en viaje (la activa es la leída); guardado, vale lo leído', [mientras351, mezcla351()], [[[false, 'a+b']], [[false, 'base']]]);
+
+  // EL LÍMITE, con los 10 segundos acortados a 20 ms: un guardado que tarda 60.
+  const deVerdad351 = globalThis.setTimeout;
+  globalThis.setTimeout = (f, ms, ...x) => deVerdad351(f, ms === 10000 ? 20 : ms, ...x);
+  const colgado351 = await guardar351([60], ['vieja']);
+  // Contestó con el pedido todavía en la red: si no, eso también colgaba la hoja.
+  const seguian351 = [enLaRed351];
+  await new Promise((ok) => deVerdad351(ok, 80));
+  const tarde351 = enBase351();
+  mias351[0] = con351('base');
+  await RU351.cargarMisRutinas(cli351);
+  modos351 = [60];
+  const lunesColgado351 = await RU351.guardarListaEnLaRutina(cli351, [], ej351('vieja'));
+  seguian351.push(enLaRed351);
+  await new Promise((ok) => deVerdad351(ok, 80));
+  globalThis.setTimeout = deVerdad351;
+  chequear('a los 10 segundos dice que no se guardó, y el pedido se corta: no llega después a pisar lo nuevo (en Stats y con «Todos los lunes»)', [
+    colgado351.slice(2), tarde351, lunesColgado351, enBase351(), seguian351,
+  ], [['base', [[false, 'base']]], 'base', false, 'base', [1, 1]]);
+
+  // «TODOS LOS LUNES» con Stats todavía guardando: primero eso, y después la lista, sobre lo que quedó.
+  mias351[0] = con351('a', 'b');
+  modos351 = [40, 0];
+  const enStats351 = con351('a', 'b');
+  enStats351.dias[(hoy351 + 2) % 7].ejercicios.push({ ejercicio: 'de-stats', series: 2 });
+  const deStats351 = RU351.guardarEnOrden(cli351, con351('a', 'b'), enStats351);
+  const deLaLista351 = await RU351.guardarListaEnLaRutina(cli351, [], ej351('b', 'a'));
+  await deStats351;
+  chequear('«Todos los lunes» espera a lo que Stats está guardando: quedan los dos cambios', [
+    deLaLista351, enBase351(), ids351(mias351[0].dias[(hoy351 + 2) % 7].ejercicios),
+  ], [true, 'b+a', ['a', 'b', 'de-stats']]);
+
+  // ---- LA VENTANA DEL FINAL ----
+  const dias351 = semana351('a', 'b', 'c');
+  const hecho351 = (...ids) => ({ descanso: false, ejercicios: ej351(...ids) });
+  const soloHoy351 = R351.cambiosDeSoloHoy(['a', 'b', 'c'], ['b', 'c', 'x']);
+  const reemplazar351 = (hecho, sh) => {
+    const p = R351.sinSoloHoy(hecho, [], sh);
+    return ids351(R351.rutinaTrasLaVentana(dias351, hoy351, p.hecho, 'reemplazar', p.antesHoy)[hoy351].ejercicios);
+  };
+  const pregunta351 = (hecho, sh) => R351.hayQuePreguntarPorLaRutina(dias351[hoy351], R351.sinSoloHoy(hecho, [], sh).hecho);
+  chequear('lo puesto y lo sacado solo hoy', soloHoy351, { puesto: ['x'], sacado: ['a'] });
+  chequear('lo puesto solo hoy no se pregunta; otro de afuera, sí', [pregunta351(hecho351('b', 'c', 'x'), soloHoy351), pregunta351(hecho351('b', 'y'), soloHoy351)], [false, true]);
+  chequear('«Reemplazar» no mete lo puesto solo hoy ni le saca el lugar a lo sacado solo hoy; sin «Solo hoy», como siempre', [
+    reemplazar351(hecho351('b', 'x', 'y'), soloHoy351), reemplazar351(hecho351('b', 'y'), { puesto: [], sacado: [] }),
+  ], [['a', 'b', 'y'], ['y', 'b', 'c']]);
+  chequear('y «Crear rutina nueva» va con todo lo que se hizo, también lo de solo hoy', ids351(R351.rutinaTrasLaVentana(dias351, hoy351, hecho351('b', 'x', 'y'), 'nueva')[hoy351].ejercicios), ['b', 'x', 'y']);
+}
+
 console.log('\n332. «Crear rutina nueva» guarda el día como se entrenó: orden, series y sin lo que no se hizo (6/11, bug del gimnasio)');
 {
   // Lo que contó el dueño: el viernes era pecho, espalda, hombros y brazos; hizo solo pecho y
@@ -22352,8 +22549,8 @@ console.log('\n332. «Crear rutina nueva» guarda el día como se entrenó: orde
   const st332 = sinComentarios(deBug('movil', 'src', 'Stats.tsx'));
   chequear('Entrenamiento se entera de lo guardado en otro lado, y lo suyo no lo vuelve a pedir', [
     /eventos\.escuchar\(RUTINA_CAMBIO, \(\) => \{\s*if \(propias\.current === 0\) void cargar\(\);/.test(mr332),
-    (mr332.match(/await propia\(\(\) => (guardarRutina|activarRutina|borrarRutina)\(/g) ?? []).length,
-    (mr332.match(/await (guardarRutina|activarRutina|borrarRutina)\(/g) ?? []).length,
+    (mr332.match(/await propia\(\(\) => (guardarEnOrden|guardarRutina|activarRutina|borrarRutina)\(/g) ?? []).length,
+    (mr332.match(/await (guardarEnOrden|guardarRutina|activarRutina|borrarRutina)\(/g) ?? []).length,
     /pestana === 'entrenamiento' \? undefined : eventos\.escuchar\(RUTINA_CAMBIO, \(\) => void precargarRutina\(supabase\)\)/.test(st332),
   ], [true, 4, 0, true]);
   chequear('y está en test:real', /probar-rutina-nueva\.mjs/.test(deBug('supabase', 'pruebas-reales.mjs')), true);

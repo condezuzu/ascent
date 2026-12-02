@@ -2,7 +2,7 @@
 //
 // Dos caminos por los que la rutina copiada de un amigo aparecía como la de hoy:
 // 1. Copiarla con la lectura de las tuyas caída: «no se pudo leer» pasaba por «no tienes ninguna» y quedaba activa.
-// 2. Sin ninguna activa (borraste la que usabas), «Editar este día» abría la primera guardada, o sea la del amigo.
+// 2. Sin ninguna activa (borraste la que usabas), lo que se cambia desde la lista no toca la del amigo: lleva a armar la tuya.
 //
 // Vista web de la nativa (:8090), dos cuentas descartables amigas. Las rutinas, copiar y borrar van a la base real;
 // lo único de mentira es la lectura que falla.
@@ -114,20 +114,16 @@ try {
   const hoja = page.getByTestId('hoja').filter({ visible: true }).first();
   await hoja.getByTestId('lo-que-sigue').waitFor({ timeout: 20000 });
   chequear('la lista dice que hoy no hay nada en tu rutina', (await hoja.getByTestId('lo-que-sigue').innerText()).trim(), TX.sesion.listaSinRutina);
-  await hoja.getByTestId('editar-este-dia-abrir').click();
-  await hoja.getByTestId('editar-este-dia').waitFor({ timeout: 20000 });
-  await page.waitForTimeout(4000);
-  await page.screenshot({ path: join(SALIDA, '2-editar-sin-activa.png') });
-  const enElEditor = await hoja.getByTestId('editar-este-dia').innerText();
-  chequear('y «Editar este día» no abre la del amigo: ofrece armar la tuya', [
-    Object.values(NOMBRE).filter((n) => enElEditor.includes(n)), enElEditor.includes(TX.rutina.armarNueva),
-  ], [[], true]);
-  await hoja.getByTestId('editar-este-dia').getByText(TX.rutina.armarNueva, { exact: true }).click();
-  await page.waitForTimeout(5000);
-  await page.screenshot({ path: join(SALIDA, '3-armada.png') });
-  chequear('al armarla queda activa una sola nueva, y es la que se edita', [
-    (await enLaBase()).map(([, activa]) => activa).sort(), (await hoja.getByTestId('editar-este-dia').innerText()).includes(TX.rutina.armarNueva),
-  ], [[false, true], false]);
+  chequear('y no deja cambiar nada ahí: ni ⋯ ni agregar, solo armar la tuya', [
+    await hoja.locator('[data-testid^="lista-opciones-"]').count(), await hoja.getByTestId('lista-agregar').count(), await hoja.getByTestId('lista-armar').count(),
+  ], [0, 0, 1]);
+  await page.screenshot({ path: join(SALIDA, '2-sin-activa.png') });
+  await hoja.getByTestId('lista-armar').click();
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: join(SALIDA, '3-en-stats.png') });
+  chequear('«Armar» cierra la hoja, lleva a la rutina en Stats, y la del amigo sigue sin activar', [
+    await page.getByTestId('hoja').filter({ visible: true }).count(), await page.getByTestId('mi-rutina').filter({ visible: true }).count(), (await enLaBase()).map(([, activa]) => activa),
+  ], [0, 1, [false]]);
   chequear('sin errores de la página', errores, []);
 } catch (e) {
   fallos++;

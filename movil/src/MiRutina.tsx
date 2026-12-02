@@ -13,7 +13,6 @@ import {
   semanaVacia,
   moverEjercicio,
   siguienteObjetivo,
-  ORDEN_SEMANA,
   type DiaDeSemana,
   type Rutina,
 } from '@nucleo/rutinas';
@@ -28,8 +27,11 @@ import {
   borrarRutina,
   cargarMisRutinas,
   cargarRutinaParaVer,
+  conLoQueViaja,
+  guardarEnOrden,
   guardarRutina,
   hayRutinasGuardadas,
+  olvidarSoloHoy,
   type CatalogoDeRutina,
 } from '@compartido/rutinas';
 import { supabase } from './supabase';
@@ -55,8 +57,8 @@ import Tocable from './Tocable';
  * Varias rutinas guardadas y una activa. Con la base anterior a la 75 se ve la
  * deducida del historial, sin editar.
  *
- * CADA CAMBIO SE GUARDA EN EL ACTO y, si la base no contesta, se vuelve atrás y
- * se dice: es una pantalla para planificar, no para el subsuelo.
+ * CADA CAMBIO SE GUARDA EN EL ACTO, de a uno (`guardarEnOrden`). Si la base no contesta, esa rutina vuelve a la
+ * última guardada y se dice. El último cambio de un día se puede deshacer.
  */
 /** Los nombres, grupos y cómo se mide cada ejercicio, para dibujar la rutina. */
 function catalogoDe(filas: Ejercicio[]): CatalogoDeRutina {
@@ -67,17 +69,11 @@ export default function MiRutina({
   visible,
   alArrastrar,
   abrirHoy = false,
-  soloElDia = false,
 }: {
   visible: boolean;
   /** Para que la pantalla apague su scroll mientras se arrastra un ejercicio. */
   alArrastrar?: (si: boolean) => void;
   abrirHoy?: boolean;
-  /**
-   * UN DÍA SOLO, PARA EDITARLO EN MEDIO DEL ENTRENAMIENTO (22/11, a pedido): los siete días arriba para elegir (abre
-   * en hoy) y, abajo, los ejercicios de ese día de la rutina activa. Sin las otras rutinas, el nombre ni copiar y pegar.
-   */
-  soloElDia?: boolean;
 }) {
   useTema();
   // El chip de las repeticiones objetivo, con la migración 95.
@@ -86,14 +82,15 @@ export default function MiRutina({
   const [nombreEn, setNombreEn] = useState({ x: 0, ancho: 0 });
   // CON LO QUE YA PIDIÓ STATS (21/10): se dibuja de una, sin aparecer de golpe después.
   const [guardadas, setGuardadas] = useState<boolean | null>(() => rutinaPrecargada()?.hay ?? null);
-  const [rutinas, setRutinas] = useState<Rutina[]>(() => rutinaPrecargada()?.mias ?? []);
+  const [rutinas, setRutinas] = useState<Rutina[]>(() => conLoQueViaja(rutinaPrecargada()?.mias ?? []));
   const [deducida, setDeducida] = useState<DiaDeSemana[] | null>(() => rutinaPrecargada()?.deducida ?? null);
   const [sel, setSel] = useState<string | null>(() => {
     const mias = rutinaPrecargada()?.mias;
     return (mias?.find((r) => r.activa) ?? mias?.[0])?.id ?? null;
   });
   const [editando, setEditando] = useState(false);
-  const [diaSolo, setDiaSolo] = useState(() => new Date().getDay());
+  // El último cambio de un día y cómo estaba antes, para deshacerlo (1/12). Solo ese día: lo demás no se toca.
+  const [ultimo, setUltimo] = useState<{ rutina: string; dia: number; antes: DiaDeSemana } | null>(null);
   const [catalogo, setCatalogo] = useState<CatalogoDeRutina>(() => catalogoDe(rutinaPrecargada()?.ejercicios ?? []));
   const [lista, setLista] = useState<Ejercicio[]>(() => rutinaPrecargada()?.ejercicios ?? []);
   const [eligiendoPara, setEligiendoPara] = useState<number | null>(null);
@@ -129,7 +126,8 @@ export default function MiRutina({
     if (!p) return;
     const mias = p.mias;
     if (mias && ediciones.current === n) {
-      setRutinas(mias);
+      setRutinas(conLoQueViaja(mias));
+      setUltimo(null);
       setSel((s) => (s && mias.some((r) => r.id === s) ? s : (mias.find((r) => r.activa) ?? mias[0])?.id ?? null));
     }
     if (p.deducida) setDeducida(p.deducida);
@@ -162,9 +160,7 @@ export default function MiRutina({
     if (propias.current === 0) void cargar();
   }), [cargar]);
 
-  // «EDITAR ESTE DÍA» ES SIEMPRE DE LA ACTIVA (30/11), la que lee la lista: sin ninguna activa abría la primera
-  // guardada, que podía ser la copiada de un amigo, y lo que se tocaba ahí no cambiaba la lista.
-  const actual = (soloElDia ? rutinas.find((r) => r.activa) : rutinas.find((r) => r.id === sel)) ?? null;
+  const actual = rutinas.find((r) => r.id === sel) ?? null;
 
   // EL NOMBRE SE GUARDA TAMBIÉN CON "LISTO" (cacería del 15/10): con el teclado abierto,
   // el campo se desmontaba sin su fin de edición y el nombre nuevo se perdía.
@@ -183,16 +179,22 @@ export default function MiRutina({
   guardarAlSalir.current = guardarNombre;
   useEffect(() => () => guardarAlSalir.current(), []);
 
-  /** Cambia la rutina en pantalla y la guarda; si no se guardó, vuelve atrás. */
-  async function cambiar(nueva: Rutina) {
+  /** Cambia la rutina en pantalla y la guarda; si no se guardó, ESA vuelve a la última guardada. `dia`: el que cambió. */
+  async function cambiar(nueva: Rutina, dia?: number) {
+    const antes = rutinas.find((r) => r.id === nueva.id);
+    if (!antes) return;
     ediciones.current++;
-    const antes = rutinas;
+    if (dia !== undefined) setUltimo({ rutina: nueva.id, dia, antes: antes.dias[dia] });
     setRutinas((rs) => rs.map((r) => (r.id === nueva.id ? nueva : r)));
     setError('');
-    const id = await propia(() => guardarRutina(supabase, nueva));
-    if (!id) {
-      setRutinas(antes);
+    const { rutina, ok } = await propia(() => guardarEnOrden(supabase, antes, nueva));
+    if (!ok) {
+      setUltimo(null);
+      setRutinas((rs) => rs.map((r) => (r.id === rutina.id ? { ...rutina, activa: r.activa } : r)));
       setError(T.general.noSePudo);
+    } else if (nueva.activa && dia === new Date().getDay()) {
+      // El día de hoy se cambió en la rutina: lo que se había tocado «Solo hoy» en la lista ya no va.
+      await olvidarSoloHoy();
     }
   }
 
@@ -233,7 +235,7 @@ export default function MiRutina({
     if (!actual || !copiado) return;
     setPreguntaPegar(null);
     setRecienCopiado(null);
-    void cambiar({ ...actual, dias: pegarDia(actual.dias, hasta, copiado.dia, modo) });
+    void cambiar({ ...actual, dias: pegarDia(actual.dias, hasta, copiado.dia, modo) }, hasta);
   }
 
   // Al abrir un día, con o sin editar: copiarlo, y pegar acá lo copiado.
@@ -296,13 +298,14 @@ export default function MiRutina({
   function editorDelDia(d: number) {
     if (!actual) return null;
     const dia = actual.dias[d];
-    const con = (dias: DiaDeSemana[]) => void cambiar({ ...actual, dias });
+    const con = (dias: DiaDeSemana[]) => void cambiar({ ...actual, dias }, d);
     return (
       <View style={estilos.editor}>
         <FilasArrastrables
           testID={`rutina-filas-${d}`}
           filas={dia.ejercicios}
           llave={(e, i) => `${e.ejercicio}-${i}`}
+          nombre={(e) => nombreVisible(e.ejercicio, catalogo.get(e.ejercicio)?.nombre)}
           alto={ALTO_FILA}
           alMover={(desde, hasta) => con(moverEjercicio(actual.dias, d, desde, hasta))}
           alArrastrar={alArrastrar}
@@ -343,8 +346,20 @@ export default function MiRutina({
           >
             <Text style={estilos.chicoTexto}>{T.rutina.diaDeDescanso}</Text>
           </Tocable>
+          {ultimo?.rutina === actual.id && ultimo.dia === d && (
+            <Tocable
+              testID={`rutina-deshacer-${d}`}
+              style={estilos.chico}
+              onPress={() => {
+                con(actual.dias.map((x, i) => (i === d ? ultimo.antes : x)));
+                setUltimo(null);
+              }}
+            >
+              <Text style={[estilos.chicoTexto, { color: C.claro }]}>{T.sesion.deshacer}</Text>
+            </Tocable>
+          )}
         </View>
-        {!soloElDia && accionesDeCopia(d)}
+        {accionesDeCopia(d)}
         {preguntaDescanso === d && (
           <Aparece>
           <View style={estilos.pregunta}>
@@ -371,43 +386,6 @@ export default function MiRutina({
     );
   }
 
-  // El día solo: las píldoras de la semana (el punto marca hoy) y el editor de siempre para el elegido.
-  function elDiaSolo() {
-    const hoy = new Date().getDay();
-    return (
-      <View testID="editar-este-dia">
-        <View style={estilos.acciones}>
-          {ORDEN_SEMANA.map((d) => (
-            <Tocable
-              key={d}
-              testID={`dia-solo-${d}`}
-              style={[estilos.chip, d === diaSolo && estilos.chipElegido]}
-              onPress={() => setDiaSolo(d)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: d === diaSolo }}
-              accessibilityLabel={T.fechas.diasLargos[d]}
-            >
-              {d === hoy && <View style={estilos.puntoActiva} />}
-              <Text style={[estilos.chipTexto, d === diaSolo && estilos.chipTextoElegido]}>{T.fechas.diasCortos[d]}</Text>
-            </Tocable>
-          ))}
-        </View>
-        <Text testID="dia-solo-nombre" style={estilos.diaSolo}>{T.fechas.diasLargos[diaSolo]}</Text>
-        {actual ? (
-          editorDelDia(diaSolo)
-        ) : guardadas ? (
-          <View style={estilos.acciones}>
-            <Tocable testID="rutina-armar" style={estilos.chico} onPress={() => void crear(semanaVacia())}>
-              <Text style={estilos.chicoTexto}>{T.rutina.armarNueva}</Text>
-            </Tocable>
-          </View>
-        ) : (
-          <Text style={estilos.nota}>{T.rutina.vacia}</Text>
-        )}
-      </View>
-    );
-  }
-
   if (guardadas === null) return null;
   if (noCargo) {
     return (
@@ -423,9 +401,9 @@ export default function MiRutina({
 
   return (
     <View testID="mi-rutina">
-      {!soloElDia && <TituloQueLlega />}
+      <TituloQueLlega />
 
-      {!soloElDia && guardadas && rutinas.length > 0 && (
+      {guardadas && rutinas.length > 0 && (
         <Surgir demora={90}>
         <View style={estilos.acciones}>
           {rutinas.map((r) => (
@@ -460,9 +438,7 @@ export default function MiRutina({
         </Surgir>
       )}
 
-      {soloElDia ? (
-        elDiaSolo()
-      ) : actual ? (
+      {actual ? (
         <>
           <Surgir demora={150}>
           <View style={estilos.barra}>
@@ -571,7 +547,7 @@ export default function MiRutina({
           setEligiendoPara(null);
           if (!id || d === null || !actual) return;
           // El catálogo primero; uno recién creado todavía no está y trae cómo se mide.
-          void cambiar({ ...actual, dias: agregarEjercicio(actual.dias, d, id, (catalogo.get(id)?.mide ?? mide) === 'tiempo') });
+          void cambiar({ ...actual, dias: agregarEjercicio(actual.dias, d, id, (catalogo.get(id)?.mide ?? mide) === 'tiempo') }, d);
         }}
         alCerrar={() => setEligiendoPara(null)}
       />
@@ -627,7 +603,6 @@ const estilos = conTema(() => StyleSheet.create({
   chicoActivo: { borderColor: C.tinta },
   chicoTexto: { color: C.tinta, fontSize: 13 },
   editor: { paddingBottom: 12 },
-  diaSolo: { ...R.etiqueta, marginTop: 10, marginBottom: 2 },
   filaEditable: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   ejercicio: { flex: 1, color: C.sub, fontSize: 14 },
   cantidad: { color: C.tinta, fontSize: 13, minWidth: 58, textAlign: 'center', fontFamily: L.dato },

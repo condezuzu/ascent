@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import type { EstadoBloques } from '@nucleo/bloques';
 import type { Ejercicio } from '@nucleo/tipos';
@@ -7,11 +7,12 @@ import { cargaVigente, llevaNumero, type Carga } from '@nucleo/carga';
 import { useEnVuelo } from '@compartido/useEnVuelo';
 import { T } from '@nucleo/textos';
 import { nombreVisible } from '@nucleo/propios';
-import type { EjercicioDelDia } from '@nucleo/rutinas';
-import { hoyISO } from '@nucleo/fechas';
-import { rutinaActivaDelTelefono } from '@compartido/rutinas';
-import { sesionesRutinaRef } from '@compartido/sesionViva';
-import { eventos, RUTINA_CAMBIO } from '@compartido/eventos';
+import { agregarEjercicio, semanaVacia, type EjercicioDelDia } from '@nucleo/rutinas';
+import { guardarListaEnLaRutina, guardarSoloHoy } from '@compartido/rutinas';
+import { supabase } from './supabase';
+import { useListaDeHoy } from './useListaDeHoy';
+import FilasArrastrables from './FilasArrastrables';
+import Interruptor from './Interruptor';
 import Hoja from './Hoja';
 import { nuevaEnCadaApertura } from './hojaNueva';
 import CampoPeso from './CampoPeso';
@@ -22,18 +23,21 @@ import { useTema } from './useTema';
 import { Text } from './Texto';
 import { L } from './fuentes';
 import { Fantasma, R } from './roles';
-import MiRutina from './MiRutina';
 import Tocable from './Tocable';
 import FondoOctogonal from './FondoOctogonal';
+
+// Todas las filas miden lo mismo: así el arrastre sabe sobre cuál está el dedo.
+const ALTO_FILA = 48;
 
 /**
  * LA LISTA DE HOY (22/11, a pedido; antes «Ver lista»): lo hecho y cómo corregirlo, y lo que sigue de la rutina de hoy.
  * Lo hecho es la misma hoja que la web: cada bloque cerrado con su − y su +, quitarlo pregunta, y los pesos de cada
  * serie se corrigen de a uno. El bloque en curso se ve pero sus series se tocan afuera.
  *
- * «EDITAR ESTE DÍA» cambia el contenido de esta misma hoja por el editor de un día (`MiRutina` con `soloElDia`), y
- * «Listo» vuelve a la lista. No es otra hoja encima: el selector de ejercicios del editor ya es un modal adentro de
- * este, y un tercero apilado es lo que en el iPhone no se pudo probar.
+ * LO QUE SIGUE SE CAMBIA ACÁ MISMO (G1 de la galería 35, elegida el 30/11; antes «Editar este día» abría otro editor):
+ * ⋯ en cada uno, y se arrastra solo desde los puntos. Cada cambio se guarda en el momento y vale SOLO HOY: no se pierde
+ * si la app se cierra, y la sesión ya lo sigue. El interruptor, que aparece al cambiar algo, lo pasa a la rutina al
+ * tocar «Listo». Las series y los otros días se editan en Stats.
  *
  * Y el ejercicio de un bloque cerrado se corrige tocando su nombre (18/9): las
  * series y sus pesos se quedan, cambia de qué fueron. El selector va ADENTRO
@@ -51,6 +55,8 @@ function ListaDeBloques({
   alCorregirCarga,
   alCorregirEjercicio,
   alTocar,
+  alHacerAhora,
+  alArmarRutina,
   alCerrar,
 }: {
   visible: boolean;
@@ -63,6 +69,10 @@ function ListaDeBloques({
   alCorregirCarga: (indice: number, c: Carga) => void;
   alCorregirEjercicio: (indice: number, id: string, cargaQueSeVeia?: Carga) => void;
   alTocar: (indice: number, delta: number | 'quitar') => void;
+  /** Pasar a ese ejercicio: si hay uno empezado, lo cierra. */
+  alHacerAhora: (e: EjercicioDelDia) => void;
+  /** Sin rutina activa no hay nada que cambiar acá: lleva a armarla. */
+  alArmarRutina: () => void;
   alCerrar: () => void;
 }) {
   useTema();
@@ -83,11 +93,59 @@ function ListaDeBloques({
   // cuando pierde el foco, y tocar "Listo" o el fondo no se lo saca: la hoja se
   // desmontaba con el número nuevo a la vista y la serie quedaba con el viejo.
   const sinConfirmar = useRef<(() => void) | null>(null);
-  const cerrar = () => {
+  const { conRutina, total, pendientes: loQueSigue, hechos } = useListaDeHoy(estado, visible);
+  const [abierta, setAbierta] = useState<string | null>(null);
+  // Qué se está eligiendo: uno para agregar, o el que reemplaza a `cambia`.
+  const [eligiendo, setEligiendo] = useState<{ cambia: string | null } | null>(null);
+  const [cambio, setCambio] = useState<{ cuantos: number; aviso: string; antes: EjercicioDelDia[] | null }>({ cuantos: 0, aviso: '', antes: null });
+  const [paraSiempre, setParaSiempre] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+
+  // Con `hechos` adelante: el bloque propone lo que viene después de lo último que se hizo.
+  async function aplicar(nuevos: EjercicioDelDia[], aviso: string) {
+    setAbierta(null);
+    setError('');
+    if (!(await guardarSoloHoy([...hechos, ...nuevos]))) return setError(T.general.noSePudo);
+    setCambio((c) => ({ cuantos: c.cuantos + 1, aviso, antes: loQueSigue }));
+  }
+  async function deshacer() {
+    if (!cambio.antes) return;
+    setError('');
+    if (!(await guardarSoloHoy([...hechos, ...cambio.antes]))) return setError(T.general.noSePudo);
+    if (cambio.cuantos <= 1) setParaSiempre(false);
+    setCambio((c) => ({ cuantos: Math.max(0, c.cuantos - 1), aviso: '', antes: null }));
+  }
+
+  /**
+   * CERRAR, por «Listo», por el fondo o por «Hacer ahora». Con el interruptor prendido, primero va a la rutina; si no
+   * se pudo (o la red no contesta), la hoja queda abierta y lo dice: para hoy ya estaba guardado. El interruptor se
+   * apaga solo, así el próximo «Listo» cierra.
+   */
+  async function cerrar(pendientes: EjercicioDelDia[] = loQueSigue): Promise<boolean> {
+    if (guardando) return false;
     sinConfirmar.current?.();
     sinConfirmar.current = null;
+    if (paraSiempre && cambio.cuantos > 0) {
+      setGuardando(true);
+      const ok = await guardarListaEnLaRutina(supabase, hechos, pendientes);
+      setGuardando(false);
+      if (!ok) {
+        setParaSiempre(false);
+        setError(T.sesion.listaNoParaSiempre);
+        return false;
+      }
+    }
     alCerrar();
-  };
+    return true;
+  }
+  async function hacerAhora(e: EjercicioDelDia) {
+    const nuevos = [e, ...loQueSigue.filter((x) => x !== e)];
+    setAbierta(null);
+    setError('');
+    if (!(await guardarSoloHoy([...hechos, ...nuevos]))) return setError(T.general.noSePudo);
+    if (await cerrar(nuevos)) alHacerAhora(e);
+  }
 
   const quitar = useEnVuelo(
     (clave: string) => {
@@ -102,29 +160,6 @@ function ListaDeBloques({
   );
   // El bloque cuyo ejercicio se está corrigiendo: abre el selector.
   const [cambiando, setCambiando] = useState<number | null>(null);
-  // LO QUE SIGUE: lo de hoy en la rutina activa (la copia del teléfono, que anda sin señal) que todavía no se hizo en
-  // esta sesión. Se relee cuando la rutina cambia: es lo que se acaba de editar acá mismo.
-  const [deHoy, setDeHoy] = useState<EjercicioDelDia[]>([]);
-  const leerDeHoy = useCallback(async () => {
-    const dia = (await rutinaActivaDelTelefono())?.dias[new Date().getDay()];
-    const todos = dia && !dia.descanso ? dia.ejercicios : [];
-    // Lo hecho en las sesiones anteriores de hoy, afuera (30/11): en la segunda la lista lo volvía a poner por hacer.
-    // SOLO LO QUE SE HIZO DE VERDAD, como en la misma sesión. La regla del bloque (`pendientesDeHoy`) da por hecho el
-    // lugar de uno por cada ejercicio de afuera: sirve para proponer, pero acá escondía uno sin hacer. Con todo hecho, el
-    // día entero, que es lo que propone el bloque.
-    const hoy = hoyISO();
-    const hechos = new Set(sesionesRutinaRef.current.filter((x) => x.fecha === hoy).flatMap((x) => x.ejercicios));
-    const quedan = todos.filter((e) => !hechos.has(e.ejercicio));
-    setDeHoy(quedan.length > 0 ? quedan : todos);
-  }, []);
-  useEffect(() => {
-    if (!visible) return;
-    void leerDeHoy();
-    return eventos.escuchar(RUTINA_CAMBIO, () => void leerDeHoy());
-  }, [visible, leerDeHoy]);
-  const yaHechos = new Set([...estado.cerrados.map((b) => b.ejercicio), estado.hechas > 0 ? estado.ejercicio : null]);
-  const loQueSigue = deHoy.filter((e) => !yaHechos.has(e.ejercicio));
-  const [editando, setEditando] = useState(false);
   // LO RECIÉN HECHO, EN EL MEDIO (27/11, a pedido): «Terminar serie» abre esta lista, y con varios bloques el que se
   // acababa de cerrar quedaba abajo, fuera de la vista. Es el bloque en curso si ya tiene series; si no, el último cerrado.
   const [reciente, setReciente] = useState<{ y: number; alto: number } | null>(null);
@@ -169,35 +204,64 @@ function ListaDeBloques({
     );
   };
 
-  if (editando) {
-    return (
-      <Hoja
-        visible={visible}
-        alCerrar={cerrar}
-        desplazable={!arrastrando}
-        pie={
-          <Tocable testID="editar-este-dia-listo" style={estilos.listo} onPress={() => setEditando(false)}>
-            <FondoOctogonal relleno={C.claro} luz={C.claro} />
-            <Text style={estilos.listoTexto}>{T.sesion.listo}</Text>
-          </Tocable>
-        }
-      >
-        <Text style={estilos.titulo}>{T.sesion.listaEditarDia}</Text>
-        <MiRutina visible soloElDia alArrastrar={setArrastrando} />
-      </Hoja>
+  const indiceAbierta = loQueSigue.findIndex((e) => e.ejercicio === abierta);
+  const mover = (desde: number, hasta: number) => {
+    const nuevos = [...loQueSigue];
+    const [movido] = nuevos.splice(desde, 1);
+    nuevos.splice(hasta, 0, movido);
+    void aplicar(nuevos, T.sesion.listaMoviste(nombre(movido.ejercicio)));
+  };
+  const elegido = (id: string | null, mide?: 'series' | 'tiempo') => {
+    const cambia = eligiendo?.cambia ?? null;
+    setEligiendo(null);
+    // Uno que ya está en el día no se repite: por su id, hecho uno quedaban hechos los dos.
+    if (!id || [...hechos, ...loQueSigue].some((e) => e.ejercicio === id)) return;
+    const nuevo = agregarEjercicio(semanaVacia(), 0, id, (del(id)?.mide ?? mide) === 'tiempo')[0].ejercicios[0];
+    if (!cambia) return void aplicar([...loQueSigue, nuevo], T.sesion.listaAgregaste(nombre(id)));
+    // Las series se quedan si los dos se cuentan en series; las repeticiones eran del otro.
+    void aplicar(
+      loQueSigue.map((e) => (e.ejercicio !== cambia ? e : e.minutos === undefined && nuevo.minutos === undefined ? { ...nuevo, series: e.series } : nuevo)),
+      T.sesion.listaCambiaste(nombre(cambia))
     );
-  }
+  };
+  const opcion = (testID: string, texto: string, tocar: () => void, baja = false) => (
+    <Tocable testID={testID} style={estilos.opcionDeFila} onPress={tocar} accessibilityRole="button">
+      <FondoOctogonal relleno={C.superficie} superficie borde={C.bordeOcto} corte={8} />
+      <Text style={[estilos.botonTexto, baja && { color: C.error }]}>{texto}</Text>
+    </Tocable>
+  );
 
   return (
     <Hoja
       visible={visible}
-      alCerrar={cerrar}
-      alMedio={reciente}
+      alCerrar={() => void cerrar()}
+      desplazable={!arrastrando}
+      alMedio={cambio.cuantos > 0 ? null : reciente}
       pie={
-        <Tocable testID="lista-listo" style={estilos.listo} onPress={cerrar}>
-          <FondoOctogonal relleno={C.claro} luz={C.claro} />
-          <Text style={estilos.listoTexto}>{T.sesion.listo}</Text>
-        </Tocable>
+        <View style={estilos.pie}>
+          {!!error && <Text testID="lista-error" style={estilos.error}>{error}</Text>}
+          {!!cambio.antes && (
+            <View testID="lista-cambio" style={estilos.cambio}>
+              <Text style={estilos.cambioTexto} numberOfLines={1}>{cambio.aviso}</Text>
+              <Tocable testID="lista-deshacer" hitSlop={10} style={estilos.deshacer} onPress={() => void deshacer()} accessibilityRole="button">
+                <Text style={estilos.deshacerTexto}>{T.sesion.deshacer}</Text>
+              </Tocable>
+            </View>
+          )}
+          {cambio.cuantos > 0 && (
+            <View testID="lista-para-siempre" style={estilos.siempre}>
+              <View style={{ flex: 1 }}>
+                <Text style={estilos.siempreTexto}>{T.sesion.listaParaSiempre(new Date().getDay())}</Text>
+                <Text style={estilos.siempreNota}>{paraSiempre ? T.sesion.listaEnLaRutina : T.sesion.listaSoloHoy}</Text>
+              </View>
+              <Interruptor value={paraSiempre} onValueChange={setParaSiempre} accessibilityLabel={T.sesion.listaParaSiempre(new Date().getDay())} />
+            </View>
+          )}
+          <Tocable testID="lista-listo" style={estilos.listo} disabled={guardando} onPress={() => void cerrar()}>
+            <FondoOctogonal relleno={C.claro} luz={C.claro} />
+            <Text style={estilos.listoTexto}>{guardando ? T.sesion.guardando : T.sesion.listo}</Text>
+          </Tocable>
+        </View>
       }
     >
       <Text style={estilos.titulo}>{T.sesion.listaTitulo}</Text>
@@ -275,24 +339,58 @@ function ListaDeBloques({
         </>
       )}
 
-      {/* LO QUE SIGUE, en línea: todavía no pasó. El que ya está cargado en el bloque lleva el punto prendido. */}
-      <View style={estilos.sigueCabecera}>
-        <Text style={[estilos.seccion, estilos.seccionEnFila]}>{T.sesion.listaSigue}</Text>
-        <Fantasma testID="editar-este-dia-abrir" texto={T.sesion.listaEditarDia} alTocar={() => setEditando(true)} enHoja alinear="center" />
-      </View>
+      {/* LO QUE SIGUE. El que ya está cargado en el bloque lleva el punto prendido. */}
+      <Text style={estilos.seccion}>{T.sesion.listaSigue}</Text>
       <View testID="lo-que-sigue">
         {loQueSigue.length === 0 ? (
-          <Text style={estilos.vacio}>{deHoy.length === 0 ? T.sesion.listaSinRutina : T.sesion.listaNadaMas}</Text>
+          <Text style={estilos.vacio}>{total === 0 ? T.sesion.listaSinRutina : T.sesion.listaNadaMas}</Text>
         ) : (
-          loQueSigue.map((e, i) => (
-            <View key={`${e.ejercicio}-${i}`} style={[estilos.fila, estilos.filaArriba]}>
-              <View style={[estilos.punto, e.ejercicio === estado.ejercicio && estilos.puntoAhora]} />
-              <Text style={[estilos.nombre, estilos.porVenir]} numberOfLines={1}>{nombre(e.ejercicio)}</Text>
-              <Text style={estilos.cuanto}>{e.minutos !== undefined ? T.rutina.minutos(e.minutos) : e.reps ? `${e.series} × ${e.reps}` : T.rutina.series(e.series)}</Text>
-            </View>
-          ))
+          <FilasArrastrables
+            testID="lista-filas"
+            filas={loQueSigue}
+            llave={(e, i) => `${e.ejercicio}-${i}`}
+            nombre={(e) => nombre(e.ejercicio)}
+            alto={ALTO_FILA}
+            abierta={indiceAbierta < 0 ? null : indiceAbierta}
+            alCerrarPanel={() => setAbierta(null)}
+            alMover={mover}
+            alArrastrar={setArrastrando}
+            dibujar={(e) => (
+              <View style={estilos.filaSigue}>
+                <View style={[estilos.punto, e.ejercicio === estado.ejercicio && estilos.puntoAhora]} />
+                <Text style={[estilos.nombre, estilos.porVenir]} numberOfLines={1}>{nombre(e.ejercicio)}</Text>
+                <Text style={estilos.cuanto}>{e.minutos !== undefined ? T.rutina.minutos(e.minutos) : e.reps ? `${e.series} × ${e.reps}` : T.rutina.series(e.series)}</Text>
+                <Tocable
+                  testID={`lista-opciones-${e.ejercicio}`}
+                  style={estilos.mas}
+                  onPress={() => setAbierta((a) => (a === e.ejercicio ? null : e.ejercicio))}
+                  accessibilityRole="button"
+                  accessibilityLabel={T.sesion.listaOpciones(nombre(e.ejercicio))}
+                  accessibilityState={{ expanded: abierta === e.ejercicio }}
+                >
+                  <Text style={estilos.masTexto}>⋯</Text>
+                </Tocable>
+              </View>
+            )}
+            panel={(e) => (
+              <View testID="lista-panel" style={estilos.panel}>
+                {opcion('lista-ahora', T.sesion.listaHacerAhora, () => void hacerAhora(e))}
+                {opcion('lista-al-final', T.sesion.listaAlFinal, () => void aplicar([...loQueSigue.filter((x) => x !== e), e], T.sesion.listaMoviste(nombre(e.ejercicio))))}
+                {opcion('lista-cambiar', T.sesion.listaCambiar, () => setEligiendo({ cambia: e.ejercicio }))}
+                {opcion('lista-sacar', T.sesion.listaSacar, () => void aplicar(loQueSigue.filter((x) => x !== e), T.sesion.listaSacaste(nombre(e.ejercicio))), true)}
+              </View>
+            )}
+          />
         )}
       </View>
+      {conRutina ? (
+        <Tocable testID="lista-agregar" style={estilos.agregar} onPress={() => setEligiendo({ cambia: null })} accessibilityRole="button">
+          <Text style={estilos.agregarTexto}>{T.sesion.listaAgregar}</Text>
+        </Tocable>
+      ) : (
+        <Fantasma testID="lista-armar" texto={T.rutina.armarSemana} alTocar={alArmarRutina} enHoja alinear="flex-start" />
+      )}
+      {eligiendo && <SelectorEjercicio visible ejercicios={ejercicios} valor={eligiendo.cambia} alElegir={elegido} alCerrar={() => setEligiendo(null)} />}
 
       {cambiando !== null && estado.cerrados[cambiando] && (
         <SelectorEjercicio
@@ -320,9 +418,6 @@ const estilos = conTema(() => StyleSheet.create({
   tocable: { textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationColor: C.sub },
   titulo: { color: C.tinta, fontSize: 20, fontWeight: '500', marginBottom: 4 },
   seccion: { ...R.etiqueta, marginTop: 18, marginBottom: 2 },
-  // La etiqueta y «Editar este día» en la misma línea: el enlace es alto para el dedo, la etiqueta se centra con él.
-  sigueCabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 6 },
-  seccionEnFila: { marginTop: 0, marginBottom: 0 },
   // LA COLUMNA DE PUNTOS: lleno lo hecho, prendido lo que se está haciendo, en aro lo que sigue (el cargado en el
   // bloque, con el aro del color del rango).
   izquierda: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -347,6 +442,22 @@ const estilos = conTema(() => StyleSheet.create({
   botonTexto: { color: C.tinta, fontSize: 14 },
   // Debajo del nombre, no del punto.
   pesos: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginTop: 6, marginLeft: 15 },
+  filaSigue: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: C.linea },
+  mas: { width: 44, height: ALTO_FILA, alignItems: 'center', justifyContent: 'center' },
+  masTexto: { color: C.sub, fontSize: 20 },
+  panel: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 10 },
+  opcionDeFila: { flexGrow: 1, flexBasis: '45%', minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  agregar: { alignSelf: 'flex-start', marginTop: 12, borderWidth: 1, borderColor: C.lineaFuerte, borderRadius: 999, minHeight: 40, paddingHorizontal: 14, justifyContent: 'center' },
+  agregarTexto: { color: C.tinta, fontSize: 14 },
+  pie: { gap: 10 },
+  error: { color: C.error, fontSize: 13 },
+  cambio: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.lineaFuerte, borderRadius: 2, paddingHorizontal: 12 },
+  cambioTexto: { flex: 1, color: C.sub, fontSize: 13.5 },
+  deshacer: { minHeight: 44, justifyContent: 'center' },
+  deshacerTexto: { color: C.claro, fontSize: 14, fontWeight: '500' },
+  siempre: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  siempreTexto: { color: C.tinta, fontSize: 14.5 },
+  siempreNota: { color: C.sub, fontSize: 12.5, marginTop: 1 },
   listo: { paddingVertical: 14, alignItems: 'center' },
   listoTexto: { color: C.fondo, fontSize: 15, fontWeight: '600' },
 }));

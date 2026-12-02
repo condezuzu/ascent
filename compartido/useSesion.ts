@@ -1226,11 +1226,13 @@ export function useSesion(
     setDescanso(d);
   }
 
-  async function elegirEjercicio(id: string | null) {
+  /** `meta`: las series que dice la lista de hoy, con «Hacer ahora». Sin ella, siguen las que había. */
+  async function elegirEjercicio(id: string | null, meta?: number) {
     // Otro ejercicio con la cinta andando: primero se anota esa vuelta.
     if (id !== bloquesRef.current.ejercicio && bloquesRef.current.cardioDesde !== undefined) await dejarElCardio();
     const previo = bloquesRef.current;
-    const b = cambiarEjercicio(previo, id);
+    const cambiado = cambiarEjercicio(previo, id);
+    const b = meta ? cambiarMeta(cambiado, meta) : cambiado;
     if (b === previo) {
       // Elegir de la lista el mismo que estaba propuesto también lo confirma.
       if (id && leerViva().sugerido) {
@@ -1269,22 +1271,28 @@ export function useSesion(
     const deHoy = ejerciciosDeHoy(guardada, new Date().getDay()).filter(seVe);
     if (deHoy.length === 0) return;
     const antes = hechoAntesHoy();
+    const estaban = rutinaRef.current;
     rutinaRef.current = pendientesDeHoy(deHoy, antes);
     rutinaEsGuardada.current = true;
     await actualizarSesionCache({ rutina: rutinaRef.current, rutinaGuardada: true }, yo);
     const actual = bloquesRef.current;
-    if (actual.hechas > 0 || (actual.ejercicio && !leerViva().sugerido)) return;
+    // LO QUE SE QUITÓ SALE DEL BLOQUE (1/12), también si se había elegido a mano o si no queda otro para proponer: la
+    // lista decía que no quedaba nada y el bloque seguía con el que se acababa de quitar.
+    const quitado = !!actual.ejercicio && estaban.includes(actual.ejercicio) && !deHoy.includes(actual.ejercicio);
+    if (actual.hechas > 0 || actual.cardioDesde !== undefined || (actual.ejercicio && !leerViva().sugerido && !quitado)) return;
     // Como al cerrar un bloque: lo de esta sesión, sin lo repetido de una sesión anterior de hoy.
     const hechos = ejerciciosEnOrden(actual.cerrados.map((x) => x.ejercicio)).filter((h) => !(deHoy.includes(h) && antes.includes(h)));
     const siguiente = siguienteEnRutina(rutinaRef.current, hechos);
-    if (!siguiente || siguiente === actual.ejercicio) return;
+    if (siguiente === actual.ejercicio || (!siguiente && !quitado)) return;
     // La sugerencia de la rutina vieja se saca: `proponerEjercicioSugerido` solo escribe sobre un bloque en blanco.
     if (actual.ejercicio) {
       const enBlanco = cambiarEjercicio(actual, null);
       bloquesRef.current = enBlanco;
       setBloques(enBlanco);
     }
-    await proponerEjercicioSugerido(siguiente);
+    if (siguiente) return proponerEjercicioSugerido(siguiente);
+    setSugerido(false);
+    await actualizarSesionCache({ bloques: bloquesRef.current, sugerido: false }, yo);
   }
 
   function hechoAntesHoy(): string[] {

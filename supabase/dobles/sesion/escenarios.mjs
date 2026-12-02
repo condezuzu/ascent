@@ -287,6 +287,7 @@ async function releer(nTxt) {
  *    (press, remo) propone remo, y llega con la serie ya contada.
  *  - `sugerencia-sola`: "Terminar serie" y nada más; se mira enseguida, antes
  *    de que la red suelte: la sugerencia no tiene por qué esperarla.
+ *  - `ahora`: «Hacer ahora» de la lista (1/12), con remo a cinco series, y el `+`.
  */
 async function eleccion(cual) {
   servidor.ida.version_del_esquema = 300;
@@ -308,6 +309,7 @@ async function eleccion(cual) {
 
   if (cual === 'peso') void inicio.r.elegirPeso(60);
   else if (cual === 'ejercicio') void inicio.r.elegirEjercicio('remo');
+  else if (cual === 'ahora') void inicio.r.elegirEjercicio('remo', 5);
   else void inicio.r.bloqueSiguiente();
   if (cual === 'sugerencia-sola') {
     await dormir(120);
@@ -326,6 +328,7 @@ async function eleccion(cual) {
   return {
     total: e.series,
     bloques: conPesos(e.bloques),
+    meta: e.bloques.meta,
     sugerido: e.sugerido,
     base: (servidor.sesiones[0].bloques ?? []).map((x) => [x.ejercicio, x.series, x.pesos ?? null]),
   };
@@ -1672,6 +1675,45 @@ async function rutinaEnElMedio() {
 }
 
 /**
+ * `quitarDeLaLista` (1/12): lunes con sentadilla y press (o la cinta). Hecha la sentadilla, el bloque tiene el otro, y
+ * se quita de la lista por hoy: no queda nada. Si no tiene nada contado sale del bloque, sea una sugerencia
+ * (`sugerido`) o elegido a mano (`elegido`); con una serie (`contado`) o con la cinta andando (`cinta`) se queda.
+ */
+async function quitarDeLaLista(cual) {
+  relojDeLunes();
+  servidor.version = 95;
+  datos.set('ascent:perfil', JSON.stringify({ id: 'yo', username: 'yo', racha_actual: 1, unidad_peso: 'kg' }));
+  const otro = cual === 'cinta' ? { ejercicio: 'cinta', series: 1, minutos: 20 } : { ejercicio: 'press_banca', series: 3 };
+  const dias = Array.from({ length: 7 }, () => ({ descanso: false, ejercicios: [] }));
+  dias[1] = { descanso: false, ejercicios: [{ ejercicio: 'sentadilla', series: 3 }, otro] };
+  servidor.rutinas = [{ id: 'r1', nombre: 'Entrenamiento 1', activa: true, dias }];
+  datos.set('ascent:rutina-activa', JSON.stringify({ de: 'yo', id: 'r1', dias }));
+  servidor.historial = [];
+  const una = montar(() => useSesion());
+  await asentar();
+  await una.r.empezar();
+  await dormir(500);
+  await asentar();
+  await una.r.serieHecha();
+  await asentar();
+  await una.r.bloqueSiguiente();
+  await dormir(300);
+  await asentar();
+  const propuso = una.r.estado.bloques.ejercicio ?? null;
+  if (cual === 'elegido') await una.r.elegirEjercicio('press_banca');
+  if (cual === 'contado') await una.r.serieHecha();
+  if (cual === 'cinta') await una.r.arrancarCardio();
+  await asentar();
+  const { guardarSoloHoy } = await import('@compartido/rutinas');
+  const guardo = await guardarSoloHoy([{ ejercicio: 'sentadilla', series: 3 }]);
+  await una.r.releerLaRutina();
+  await dormir(300);
+  await asentar();
+  const b = una.r.estado.bloques;
+  return { guardo, propuso, queda: b.ejercicio ?? null, sugerido: una.r.estado.sugerido, hechas: b.hechas, anda: b.cardioDesde !== undefined, enLaCache: JSON.parse(datos.get('ascent:sesion')).bloques.ejercicio ?? null };
+}
+
+/**
  * `segundaCambia` (20/10, revisión del pedido 7): lunes con press de banca, sentadilla y remo.
  * Primera sesión: press, como propone. Segunda del mismo día: propone sentadilla y se cambia por
  * dominadas; al terminar, «Reemplazar» tiene que poner dominadas en el lugar de la sentadilla,
@@ -1852,7 +1894,7 @@ async function fantasma() {
   return { antes, despues: [inicio.r.estado.sugerido, cache()?.sugerido ?? null] };
 }
 
-const resultado = await { bloques, refresco, releer, eleccion, hoja, turno, senal, copia, cardio, yaCorria, viejas, dueno, cruce, releerVieja, fantasma, cronometro, cardioLargo, descansoLargo, vueltaDos, vueltaTres, vueltaCuatro, vueltaCinco, vueltaSeis, vueltaSiete, vueltaOcho, serieEnCinta, cantidades, rutinaDelDia, primerEjercicio, repsUltimaVez, segundaCambia, segundaRepite, repsPorSerie, subirElPeso, rutinaEnElMedio }[escenario](...argumentos);
+const resultado = await { bloques, refresco, releer, eleccion, hoja, turno, senal, copia, cardio, yaCorria, viejas, dueno, cruce, releerVieja, fantasma, cronometro, cardioLargo, descansoLargo, vueltaDos, vueltaTres, vueltaCuatro, vueltaCinco, vueltaSeis, vueltaSiete, vueltaOcho, serieEnCinta, cantidades, rutinaDelDia, primerEjercicio, repsUltimaVez, segundaCambia, segundaRepite, repsPorSerie, subirElPeso, rutinaEnElMedio, quitarDeLaLista }[escenario](...argumentos);
 console.log(JSON.stringify(resultado));
 // El hook deja un intervalo andando mientras hay sesión: se corta acá.
 process.exit(0);
