@@ -71,6 +71,8 @@ page.on('pageerror', (e) => errores.push(String(e).slice(0, 160)));
 const texto = (t) => page.getByText(t, { exact: true }).last();
 const visible = (id) => page.getByTestId(id).filter({ visible: true }).first();
 const puntos = () => page.locator('[data-testid="peso-lienzo"] [data-testid="grafico-anotaciones"] circle').count();
+// «Lo que anotaste» corrige y borra por día en `weights`: ahí van solo los de Ascent.
+const corregibles = () => page.getByRole('button', { name: TX.peso.corregir, exact: true }).count();
 const ultima = async () => {
   await visible('abrir-anotar-peso').scrollIntoViewIfNeeded();
   await visible('abrir-anotar-peso').click();
@@ -95,7 +97,7 @@ try {
   await page.getByTestId('peso-lienzo').first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(1200);
   await page.screenshot({ path: join(SALIDA, '1-con-los-de-moss.png') });
-  chequear('Stats › Peso dibuja los tres de Moss', await puntos(), 3);
+  chequear('Stats › Peso dibuja los tres de Moss, y ninguno se puede corregir ni borrar desde Ascent', [await puntos(), await corregibles()], [3, 0]);
   chequear('«Anotar peso» arranca del último de Moss', await ultima(), TX.peso.ultima('90,0', 'kg', (await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'fechas.ts')).href)).fechaLinda(dia(1))));
 
   // Hoy en Ascent: es el más nuevo, así que manda en la lista, en «Anotar peso» y en el DOTS.
@@ -107,9 +109,9 @@ try {
   await page.waitForTimeout(1200);
   await page.screenshot({ path: join(SALIDA, '2-con-el-de-hoy.png') });
   const conHoy = await dots();
-  chequear('anotado hoy en Ascent: cuatro puntos, «Anotar peso» lo toma y el DOTS sube (85 kg pesa menos que 90)', [
-    !eAnotar, await puntos(), (await ultima()).startsWith(TX.peso.ultima('85,0', 'kg', '').split(' · ')[0]), conHoy !== null && conMoss !== null && conHoy > conMoss,
-  ], [true, 4, true, true]);
+  chequear('anotado hoy en Ascent: cuatro puntos, solo ese en la lista, «Anotar peso» lo toma y el DOTS sube (85 kg pesa menos que 90)', [
+    !eAnotar, await puntos(), await corregibles(),(await ultima()).startsWith(TX.peso.ultima('85,0', 'kg', '').split(' · ')[0]), conHoy !== null && conMoss !== null && conHoy > conMoss,
+  ], [true, 4, 1, true, true]);
   chequear('sin errores de la página', errores, []);
 } catch (e) {
   fallos++;

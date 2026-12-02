@@ -214,7 +214,7 @@ export default function Stats({ alSalir }: { alSalir: () => void }) {
       marcas: (prs ?? []) as MarcaParaMaximo[],
       // El rango y el planeta del fondo, los dos de la racha: ver `cuerpoDe`.
       ...cuerpoDe(perfil.racha_actual),
-      pesajes: (ws ?? []).map((w) => ({ fecha: w.fecha, valor: w.valor })),
+      pesajes: ws ?? [],
       // Igual que la web: si las vidas no llegan, la línea no se muestra.
       vidas:
         !vid.error && vid.data
