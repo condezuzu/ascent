@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { nombreDeGrupo } from '@nucleo/ejercicios';
-import { eventos, EJERCICIOS_CAMBIO, RUTINA_CAMBIO } from '@compartido/eventos';
+import { eventos, EJERCICIOS_CAMBIO, LISTA_DE_HOY_CAMBIO, RUTINA_CAMBIO } from '@compartido/eventos';
 import { Animated, Keyboard, Platform, StyleSheet, View, type GestureResponderEvent, Pressable } from 'react-native';
+import { metaDeRutina, type EjercicioDelDia } from '@nucleo/rutinas';
 import { supabase } from './supabase';
 import { metaAMano, metaCumplida, pildorasDeMeta, type EstadoBloques } from '@nucleo/bloques';
 import type { Ejercicio } from '@nucleo/tipos';
@@ -47,6 +48,9 @@ import { cierraElBloque, cuentaLaSerie, horaDelToque, TOQUE_REPETIDO_MS } from '
 import { Text, TextInput } from './Texto';
 import { L } from './fuentes';
 import { Fantasma, R } from './roles';
+import { irAPestana } from './irAPestana';
+import { pedirEntrenamiento } from './abrirEntrenamiento';
+import { useListaDeHoy } from './useListaDeHoy';
 import Tic from './Tic';
 import { LLEGA } from './movimiento';
 import Svg, { Line } from 'react-native-svg';
@@ -171,7 +175,7 @@ export default function Bloque({
   globoDelMas?: (colaX: number) => ReactNode;
   alRestar: () => void;
   alSiguiente: () => void;
-  alElegirEjercicio: (id: string | null) => void | Promise<void>;
+  alElegirEjercicio: (id: string | null, meta?: number) => void | Promise<void>;
   alMudarSeries: (id: string | null, cargaQueSeVeia?: Carga) => void;
   alElegirMeta: (meta: number) => void;
   alTocarBloque: (indice: number, delta: number | 'quitar') => void;
@@ -194,7 +198,11 @@ export default function Bloque({
   // La rutina cambiada en medio del entrenamiento —en la hoja de acá o en Stats— la relee la sesión, una vez.
   const releer = useRef(alReleerRutina);
   releer.current = alReleerRutina;
-  useEffect(() => eventos.escuchar(RUTINA_CAMBIO, () => void releer.current?.()), []);
+  useEffect(() => {
+    const dejar = [RUTINA_CAMBIO, LISTA_DE_HOY_CAMBIO].map((e) => eventos.escuchar(e, () => void releer.current?.()));
+    return () => dejar.forEach((f) => f());
+  }, []);
+  const deHoy = useListaDeHoy(estado, true);
   const [pausa, setPausa] = useState(false);
   // EL + ARRIBA DEL TECLADO (23/11): en un teléfono chico el teclado del peso lo tapaba entero y el dedo que iba al +
   // tocaba el teclado. iOS avisa antes de mostrarlo, con dónde empieza.
@@ -311,10 +319,13 @@ export default function Bloque({
   // Elegir un cardio de la lista YA arranca el cronómetro: es lo que se va a hacer.
   // Después de que el cambio de ejercicio terminó: si no, su marca de "ahora" pisaba en la cola la de la cinta.
   // `mide` viene solo con uno recién creado, que el catálogo de acá todavía no tiene.
-  const elegir = async (id: string | null, mide?: 'series' | 'tiempo') => {
-    await alElegirEjercicio(id);
+  const elegir = async (id: string | null, mide?: 'series' | 'tiempo', meta?: number) => {
+    await alElegirEjercicio(id, meta);
     if (id && (ejercicios.find((e) => e.id === id)?.mide ?? mide) === 'tiempo') alArrancarCardio?.();
   };
+  // «HACER AHORA», desde la lista: cambiar de ejercicio ya cierra lo contado, y lo hace antes de salir a la red.
+  // Cerrando primero con «Terminar serie» se esperaba a la red: sin señal, saltaba de ejercicio con una serie ya contada.
+  const hacerAhora = (e: EjercicioDelDia) => void elegir(e.ejercicio, undefined, e.minutos === undefined ? metaDeRutina(e.series) : undefined);
   const principalDeCardio = corriendoCardio
     ? { texto: T.sesion.cardioListo, accion: () => alCerrarVueltaDeCardio?.() }
     : estado.hechas > 0
@@ -509,7 +520,8 @@ export default function Bloque({
             key={m}
             style={[estilos.meta, estado.meta === m && estilos.metaPrendida]}
             onPress={() => alElegirMeta(m)}
-            accessibilityState={{ selected: estado.meta === m }}
+            // Como en Interruptor: la vista web solo lee `aria-selected`.
+            aria-selected={estado.meta === m}
           >
             <Text style={[estilos.metaTexto, estado.meta === m && estilos.metaTextoPrendido]}>×{m}</Text>
           </Tocable>
@@ -794,7 +806,7 @@ export default function Bloque({
       )}
       {/* LA LISTA DE HOY (22/11, a pedido): siempre a mano, también antes de la primera serie; adentro está lo hecho, lo
           que sigue y «Editar este día». */}
-      <Fantasma testID="lista-de-hoy" texto={T.sesion.verLista} alTocar={() => setLista(true)} estilo={globoDelMasVisible ? estilos.bajoElGlobo : undefined} />
+      <Fantasma testID="lista-de-hoy" texto={T.sesion.verLista} dato={deHoy.total > 0 ? T.sesion.listaAvance(deHoy.total - deHoy.pendientes.length, deHoy.total) : undefined} alTocar={() => setLista(true)} estilo={globoDelMasVisible ? estilos.bajoElGlobo : undefined} />
 
       <SelectorEjercicio
         visible={eligiendo}
@@ -820,6 +832,12 @@ export default function Bloque({
         alCorregirCarga={alCorregirCarga}
         alCorregirEjercicio={alCorregirEjercicio}
         alTocar={alTocarBloque}
+        alHacerAhora={hacerAhora}
+        alArmarRutina={() => {
+          setLista(false);
+          irAPestana('stats');
+          pedirEntrenamiento();
+        }}
         alCerrar={() => setLista(false)}
       />
     </View>

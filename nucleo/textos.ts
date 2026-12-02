@@ -37,6 +37,9 @@
 /** "Press de banca" → "press de banca", para meterlo en medio de una frase. */
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
+/** Para «todos los lunes»: el índice es el de `getDay()`. */
+const LOS_DIAS = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+
 const ES = {
   // En qué idioma están estos textos: se lo dice a la base para los avisos push (migración 77).
   idioma: 'es' as 'es' | 'en',
@@ -1541,7 +1544,25 @@ const ES = {
     listaTitulo: 'Lista de hoy',
     listaHecho: 'Hecho',
     listaSigue: 'Lo que sigue',
-    listaEditarDia: 'Editar este día',
+    listaOpciones: (ejercicio: string) => `Opciones de ${ejercicio}`,
+    listaHacerAhora: 'Hacer ahora',
+    listaAlFinal: 'Dejar para el final',
+    listaCambiar: 'Cambiar',
+    listaSacar: 'Quitar',
+    listaAgregar: '+ Agregar ejercicio',
+    listaMoviste: (ejercicio: string) => `Moviste ${ejercicio}`,
+    listaSacaste: (ejercicio: string) => `Quitaste ${ejercicio}`,
+    listaCambiaste: (ejercicio: string) => `Cambiaste ${ejercicio}`,
+    listaAgregaste: (ejercicio: string) => `Agregaste ${ejercicio}`,
+    deshacer: 'Deshacer',
+    // El interruptor: apagado vale solo hoy. «los» va también con los días que no cambian en plural.
+    listaParaSiempre: (dia: number) => `Guardar para todos los ${LOS_DIAS[dia]}`,
+    listaSoloHoy: 'Ahora vale solo hoy',
+    listaEnLaRutina: 'El cambio queda en tu rutina',
+    listaNoParaSiempre: 'No se guardó para los otros días. Para hoy sí quedó.',
+    listaAvance: (hechos: number, total: number) => `${hechos} de ${total}`,
+    terminarEntrenamiento: 'Terminar entrenamiento',
+    mantenParaTerminar: 'Mantén para terminar',
     listaSinRutina: 'Hoy no hay nada en tu rutina.',
     listaNadaMas: 'No queda nada por hoy.',
     listaVacia: 'Todavía no contaste ninguna serie.',

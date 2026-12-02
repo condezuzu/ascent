@@ -209,6 +209,35 @@ export function moverEjercicio(dias: DiaDeSemana[], dia: number, desde: number, 
   });
 }
 
+/**
+ * LO QUE FALTA Y LO HECHO DE LA LISTA DE HOY (1/12). Pendiente es lo que no se hizo DE VERDAD, por su id: en las
+ * sesiones anteriores de hoy (`antesHoy`) ni en esta. La regla del bloque (`pendientesDeHoy`) da por hecho el lugar de
+ * uno por cada ejercicio de afuera: sirve para proponer, pero acá escondía uno sin hacer. Con todo hecho antes, el día
+ * entero otra vez, que es lo que propone el bloque.
+ *
+ * `hechos` es TODO lo demás del día, también lo de las sesiones anteriores: con solo lo de esta, guardar la lista para
+ * todos los lunes sacaba de la rutina lo que se hizo a la mañana.
+ */
+export function listaDeHoy(todos: EjercicioDelDia[], antesHoy: string[], enEstaSesion: string[]): { pendientes: EjercicioDelDia[]; hechos: EjercicioDelDia[] } {
+  const quedan = todos.filter((e) => !antesHoy.includes(e.ejercicio));
+  const pendientes = (quedan.length > 0 ? quedan : todos).filter((e) => !enEstaSesion.includes(e.ejercicio));
+  const falta = new Set(pendientes.map((e) => e.ejercicio));
+  return { pendientes, hechos: todos.filter((e) => !falta.has(e.ejercicio)) };
+}
+
+/**
+ * EL DÍA DE LA RUTINA CON LO QUE QUEDÓ EN LA LISTA («Todos los lunes», 1/12): lo ya hecho hoy conserva su lugar en la
+ * rutina y lo demás sigue el orden de la lista. `hechos` es lo que la lista no muestra como pendiente; si se agregó
+ * solo para hoy y ya se hizo, también entra. Lo que se sacó de la lista se va de la rutina.
+ */
+export function diaConLaLista(dia: EjercicioDelDia[], hechos: EjercicioDelDia[], pendientes: EjercicioDelDia[]): EjercicioDelDia[] {
+  const yaHecho = new Set(hechos.map((e) => e.ejercicio));
+  const quedan = [...pendientes];
+  const salida = dia.flatMap((e) => (yaHecho.has(e.ejercicio) ? [e] : quedan.splice(0, 1)));
+  const estan = new Set(salida.map((e) => e.ejercicio));
+  return [...salida, ...hechos.filter((e) => !estan.has(e.ejercicio)), ...quedan];
+}
+
 /** Día de descanso: prenderlo vacía el día (un descanso no tiene ejercicios); apagarlo lo deja vacío para cargar. */
 export function marcarDescanso(dias: DiaDeSemana[], dia: number, descanso: boolean): DiaDeSemana[] {
   return conDia(dias, dia, () => ({ descanso, ejercicios: [] }));

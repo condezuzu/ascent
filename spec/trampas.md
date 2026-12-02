@@ -1463,8 +1463,8 @@ caminos, el mismo origen —una copia que no se entera de lo que se acaba de gua
 copia que alimenta el estado inicial de una pantalla escucha lo que se guarda
 (`RUTINA_CAMBIO` lleva la rutina guardada). Sección 348 de `test:db`, con una base de
 mentira que contesta tarde, y `probar-lista-de-hoy`, con `mis_rutinas` a 4 s.
-**Sin tocar:** dos guardados seguidos de la misma rutina viajan a la vez y gana el último
-que llega al servidor, que casi siempre es el último que salió. No se vio fallar.
+Los guardados seguidos, que viajaban a la vez, van de a uno desde el 1/12: ver «Dejar de
+esperar no es cortar».
 
 ## «No se pudo leer» no es «no hay ninguna» (lo contó el dueño, 30/11/2026)
 
@@ -1485,8 +1485,8 @@ aparecieron seis por los que la app muestra una rutina que no toca, y uno por el
 teléfono lleva la cuenta que lo PIDIÓ, no la que está cuando llega. Dos pantallas que muestran lo mismo leen lo mismo
 o la que lee la base actualiza la copia. Sección 350 de `test:db`, `probar-rutina-activa` (copia de verdad, contra la
 base real) y `probar-sesion-siguiente`.
-**Sin tocar:** si un guardado falla, `MiRutina` vuelve a la lista entera de antes; borrar la activa no activa otra (la
-próxima que se cree o se copie queda activa); «Usar esta» no pregunta; y la lista no mira `seVe` como el bloque.
+**Sin tocar:** borrar la activa no activa otra (la próxima que se cree o se copie queda activa); «Usar esta» no
+pregunta; y la lista no mira `seVe` como el bloque.
 
 ## Una prueba que falla a veces puede tener razón (30/11/2026)
 
@@ -1704,3 +1704,46 @@ o un portapapeles viejo casi baja el esquema (la primera, el 12/10, es la de
 arriba, y ahí no había guarda): dejó de ser un riesgo teórico.
 → **Y de paso:** cerrar la pestaña del SQL Editor después de correr cada
 migración. La guarda es la red, no el plan.
+
+## Dejar de esperar no es cortar (1/12/2026)
+
+Cada toque en «Tu rutina» guarda la semana entera, y los guardados salían todos juntos: con la red del gimnasio, uno
+viejo podía llegar último y pisar al nuevo. Y si uno fallaba, la pantalla volvía a la lista de antes de ESE toque, que
+ya no era la guardada. El primer límite de tiempo de la lista lo empeoraba: a los 10 segundos dejaba de esperar y decía
+que no se guardó, pero el pedido seguía, y llegando tarde pisaba lo guardado después. No se publicó.
+
+**Regla:** pasado el límite el pedido SE CORTA (`conLimite`, con `abortSignal`). Se guarda de a uno
+(`guardarEnOrden`): mientras hay uno en viaje, los que siguen esperan y sale solo el último, que lleva todo lo
+anterior. Si falla, esa rutina —solo esa— vuelve a la última que sí entró. La cola vive fuera de la pantalla: salir y
+volver mostraba la versión vieja, y editarla borraba lo que estaba en viaje (`conLoQueViaja`). Sección 351.
+**Queda:** un pedido cortado pudo haber llegado justo antes. En la base queda guardado aunque se dijo que no; se ve al
+volver a leerla. Y si la pantalla se cerró y el guardado falla después, no se avisa: lo muestra la próxima lectura.
+
+## Lo hecho no es solo lo de esta sesión (1/12/2026)
+
+Al armar «todos los lunes», la lista le pasaba a la rutina lo hecho en ESTA sesión y lo pendiente. En la segunda sesión
+del día, lo que se había hecho en la primera no estaba en ninguno de los dos, y se borraba de la rutina. Se vio antes
+de usarlo. **Regla:** lo hecho es todo lo del día que no está pendiente (`listaDeHoy`), no lo de la sesión.
+
+Otras dos de la misma tanda, tampoco publicadas:
+
+- **«Hacer ahora» cerraba el bloque con «Terminar serie» y después elegía.** Esa función termina saliendo a la red: sin
+  señal aparecía la sugerencia, se contaba una serie ahí, y segundos después saltaba de ejercicio. Cambiar de ejercicio
+  ya cierra lo contado, antes de cualquier espera. **Regla:** dos pasos de la sesión seguidos son uno solo, o el
+  segundo queda atrás de la red (sección 180).
+- **El botón que se mantiene quedaba trabado si no se podía terminar** (sin señal, `terminar` devuelve `null` y hay que
+  reintentar). **Regla:** lo que se traba al empezar una acción se destraba cuando vuelve, haya salido bien o mal.
+
+## La vista web no lee `accessibilityState` (2/12/2026)
+
+react-native-web 0.21 descarta `accessibilityState`: solo traduce `aria-checked`, `aria-selected`… Una prueba que lee
+`aria-checked` del interruptor o `aria-selected` de la píldora de series recibía `null` aunque en pantalla estuvieran
+bien (el iPhone lee los dos). **Regla:** lo que una prueba lee del estado va con `aria-*` (React Native 0.81 lo entiende
+igual que `accessibilityState`); hoy lo tienen `Interruptor` y la píldora de series de `Bloque`.
+
+## La lámina pasó sola (2/12/2026)
+
+`probar-mi-anio` esperaba un tiempo fijo en cada lámina, sacaba la foto y tocaba para pasar. Con la compu cargada
+(`test:real` a la hora de correr) la espera y la foto llegaron a lo que dura «progreso» (8,5 s): la lámina pasó sola a
+«marcas» y el toque se la salteó. No era «Mi año»: con 9 s de espera falla siempre. **Regla:** antes de tocar para
+pasar, mirar que siga la misma; una prueba que avanza a mano sobre algo que avanza solo compite con el reloj.

@@ -50,6 +50,8 @@ import EnVivoDeInicio from './EnVivoDeInicio';
 import { diaDeLaSesion } from '@nucleo/subir';
 import { dejarDeEntrenar, invitarAlGrupo } from '@compartido/enVivo';
 import { irAPestana } from './irAPestana';
+import MantenerParaTerminar from './MantenerParaTerminar';
+import { useListaDeHoy } from './useListaDeHoy';
 import PesoHoja from './PesoHoja';
 import TimbreDePildora from './TimbreDePildora';
 import { pasadoDe, queMuestraLaPildora } from '@nucleo/avisoDescanso';
@@ -212,6 +214,23 @@ export default function Inicio({
   // Terminar pregunta antes, en el mismo lugar: es el botón más fácil de tocar
   // sin querer, y lo que hace no se deshace.
   const [terminando, setTerminando] = useState(false);
+  // Lo mismo desde la pregunta y desde el botón grande (1/12).
+  async function terminarEntrenamiento() {
+    const c = await sesion.terminar();
+    setTerminando(false);
+    // TERMINÉ DE VERDAD (no un parpadeo de `corriendo`): dejo de
+    // aparecer entrenando y se cortan mis vínculos.
+    if (c) void dejarDeEntrenar(supabase).catch(() => undefined);
+    // Sin resumen si la base deshizo el día: no hubo
+    // entrenamiento, y festejar un toque sin querer es peor.
+    if (c && !c.deshizoElDia) {
+      setCierre(c);
+      setMinutosDeHoy(c.minutos);
+      // ¿Otro día que el de la rutina guardada? Se pregunta (16/10).
+      void rutinaParaPreguntar(c.bloques).then(setPreguntaRutina);
+    }
+    cargar();
+  }
   const [globoDelMas, setGloboDelMas] = useState(false);
   // El resumen se guarda CON SU DÍA: ver `cierreVigente`. Lo que se dibuja es
   // `cierre`, más abajo, que es el de hoy o nada.
@@ -476,6 +495,7 @@ export default function Inicio({
     // rango: es el camino mas comun de los tres en un gimnasio.
     if (r) setSubida(subidaDeRango(rachaVista.current, r.racha));
   }, { repintarCadaSegundo: false });
+  const deHoy = useListaDeHoy(sesion.estado.bloques, sesion.estado.corriendo);
   // La marca de la serie: la pregunta va en el bloque y la marca nueva, en el cajón sobre la racha.
   const marca = useMarcaEnElMomento(sesion.estado.bloques, sesion.estado.inicio);
   // Un bloque con cronómetro o con minutos solo puede ser cardio.
@@ -1050,22 +1070,7 @@ export default function Inicio({
               <Tocable
                 style={estilos.terminarAhora}
                 disabled={sesion.estado.ocupado}
-                onPress={async () => {
-                  const c = await sesion.terminar();
-                  setTerminando(false);
-                  // TERMINÉ DE VERDAD (no un parpadeo de `corriendo`): dejo de
-                  // aparecer entrenando y se cortan mis vínculos.
-                  if (c) void dejarDeEntrenar(supabase).catch(() => undefined);
-                  // Sin resumen si la base deshizo el día: no hubo
-                  // entrenamiento, y festejar un toque sin querer es peor.
-                  if (c && !c.deshizoElDia) {
-                    setCierre(c);
-                    setMinutosDeHoy(c.minutos);
-                    // ¿Otro día que el de la rutina guardada? Se pregunta (16/10).
-                    void rutinaParaPreguntar(c.bloques).then(setPreguntaRutina);
-                  }
-                  cargar();
-                }}
+                onPress={() => void terminarEntrenamiento()}
               >
                 <FondoOctogonal relleno={C.superficie} superficie borde={C.bordeOcto} corte={12} />
                 <Text style={estilos.terminarAhoraTexto}>{sesion.estado.ocupado ? T.sesion.guardando : T.sesion.terminar}</Text>
@@ -1078,8 +1083,13 @@ export default function Inicio({
             </>
           ) : (
             <Surgir demora={MS.terminar}>
-              {/* Un enlace (2/11, «Cifras»): lo sólido de esta pantalla es el +, que se toca doce veces. */}
-              <Fantasma texto={T.sesion.terminar} alTocar={() => setTerminando(true)} estilo={estilos.terminar} />
+              {deHoy.completa ? (
+                // CON TODO LO DE LA LISTA HECHO, CRECE (30/11, D + B de la galería 35): ya no hay + que tocar doce veces.
+                <MantenerParaTerminar ocupado={sesion.estado.ocupado} alTerminar={terminarEntrenamiento} alPreguntar={() => setTerminando(true)} />
+              ) : (
+                // Un enlace (2/11, «Cifras»): lo sólido de esta pantalla es el +, que se toca doce veces.
+                <Fantasma texto={T.sesion.terminar} alTocar={() => setTerminando(true)} estilo={estilos.terminar} />
+              )}
             </Surgir>
           )}
         </View>

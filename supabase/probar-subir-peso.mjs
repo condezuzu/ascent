@@ -120,25 +120,7 @@ try {
   chequear('la lista de hoy: nada hecho todavía, y lo que sigue es el press con sus series', [
     enLaLista.includes(TX.sesion.listaTitulo), enLaLista.includes(TX.sesion.listaVacia),
     (await hojaDeLista.getByTestId('lo-que-sigue').innerText()).replace(/\s+/g, ' ').trim(),
-  ], [true, true, 'Press de banca 3 × 8']);
-  // «Editar este día»: el mismo lugar pasa a ser el editor de un día, con los siete días arriba y hoy elegido.
-  await hojaDeLista.getByTestId('editar-este-dia-abrir').click();
-  await hojaDeLista.getByTestId('editar-este-dia').waitFor({ timeout: 20000 });
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: join(SALIDA, '4-editar-este-dia.png') });
-  const HOY_N = await page.evaluate(() => new Date().getDay());
-  const OTRO = (HOY_N + 1) % 7;
-  const elegido = () => hojaDeLista.getByTestId('dia-solo-nombre').innerText();
-  const deHoy = await elegido();
-  await hojaDeLista.getByTestId(`dia-solo-${OTRO}`).click();
-  await page.waitForTimeout(400);
-  chequear('el editor abre en hoy, con los siete días para elegir, y tocar otro lo cambia', [
-    await hojaDeLista.locator('[data-testid^="dia-solo-"]:not([data-testid="dia-solo-nombre"])').count(),
-    deHoy.toLowerCase(), (await elegido()).toLowerCase(),
-  ], [7, TX.fechas.diasLargos[HOY_N].toLowerCase(), TX.fechas.diasLargos[OTRO].toLowerCase()]);
-  await hojaDeLista.getByTestId('editar-este-dia-listo').click();
-  await page.waitForTimeout(600);
-  chequear('«Listo» vuelve a la lista', [await hojaDeLista.getByTestId('editar-este-dia').count(), await hojaDeLista.getByTestId('lo-que-sigue').count()], [0, 1]);
+  ], [true, true, 'Press de banca 3 × 8 ⋯']);
   await hojaDeLista.getByText(TX.sesion.listo, { exact: true }).first().click();
   await page.waitForTimeout(1200);
   chequear('se cierra y la sesión sigue ahí', [await page.getByTestId('hoja').filter({ visible: true }).count(), await page.getByLabel(TX.inicio.sumarSerie).first().isVisible()], [0, true]);
@@ -188,36 +170,39 @@ try {
   await limpia.getByTestId('lista-de-hoy').first().click();
   // Los de la hoja: la rutina de Stats queda montada atrás, con los mismos botones.
   const hoja = limpia.getByTestId('hoja').filter({ visible: true }).first();
-  const sigue = async () => (await hoja.getByTestId('lo-que-sigue').innerText()).split('\n').map((x) => x.trim()).filter((x) => x && !/^\d/.test(x));
+  const sigue = async () => (await hoja.getByTestId('lo-que-sigue').innerText()).split('\n').map((x) => x.trim()).filter((x) => x && x !== '⋯' && !/^\d/.test(x));
   await hoja.getByText(/^Sentadilla/).first().waitFor({ timeout: 20000 });
   const sigueAntes = await sigue();
-  await hoja.getByTestId('editar-este-dia-abrir').click();
-  // LA PRIMERA VEZ LA FILA SE LEVANTA SOLA Y VUELVE (30/11): bajaba debajo del dedo y la ✕ perdía el toque. Se aprieta con
-  // la fila arriba (un 2 % más grande) y se suelta a los 700 ms, cuando ya habría bajado.
-  const cruz = hoja.getByLabel(TX.rutina.quitar).nth(1);
-  await cruz.waitFor({ timeout: 20000 });
-  let caja = await cruz.boundingBox();
-  for (let i = 0; i < 160 && caja.width < 20.35; i++) {
+  // LA PRIMERA VEZ LA FILA SE LEVANTA SOLA Y VUELVE (30/11): bajaba debajo del dedo y el toque se perdía (era la ✕; ahora
+  // el ⋯). Se aprieta con la fila arriba (un 2 % más grande) y se suelta a los 700 ms, cuando ya habría bajado.
+  const puntos = hoja.getByTestId('lista-opciones-sentadilla');
+  await puntos.waitFor({ timeout: 20000 });
+  let caja = await puntos.boundingBox();
+  for (let i = 0; i < 160 && caja.width < 44.75; i++) {
     await limpia.waitForTimeout(25);
-    caja = await cruz.boundingBox();
+    caja = await puntos.boundingBox();
   }
-  const filaArriba = caja.width >= 20.35;
+  const filaArriba = caja.width >= 44.75;
   await limpia.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
   await limpia.mouse.down();
   await limpia.waitForTimeout(700);
   await limpia.mouse.up();
-  await limpia.waitForTimeout(2500);
-  await limpia.screenshot({ path: join(SALIDA, '5-editada.png') });
-  await hoja.getByTestId('editar-este-dia-listo').click();
+  await limpia.waitForTimeout(800);
+  const abrio = await hoja.getByTestId('lista-panel').count();
+  await limpia.screenshot({ path: join(SALIDA, '5-opciones.png') });
+  await hoja.getByTestId('lista-sacar').click();
   await limpia.waitForTimeout(800);
   const sigueDespues = await sigue();
+  // Para todas las semanas: el interruptor, y «Listo».
+  await hoja.getByTestId('lista-para-siempre').getByRole('switch').click();
+  await limpia.waitForTimeout(400);
   await limpia.screenshot({ path: join(SALIDA, '6-lista-despues.png') });
-  await hoja.getByText(TX.sesion.listo, { exact: true }).first().click();
-  await limpia.waitForTimeout(1200);
+  await hoja.getByTestId('lista-listo').click();
+  await limpia.waitForTimeout(3500);
   const despues = await propone('Remo con barra');
   await limpia.screenshot({ path: join(SALIDA, '7-la-sesion-la-tomo.png') });
   const enLaBase = ((await s.rpc('mis_rutinas')).data ?? []).find((r) => r.activa)?.dias.map((d) => d.ejercicios.map((e) => e.ejercicio).join('+')) ?? [];
-  chequear('la ✕ se apretó con la fila de la muestra levantada', filaArriba, true);
+  chequear('el ⋯ se apretó con la fila de la muestra levantada, y abrió sus opciones', [filaArriba, abrio], [true, 1]);
   chequear('lo que sigue en la lista: los dos sin hacer, sin el press; y después de quitar la sentadilla, solo el remo', [sigueAntes, sigueDespues], [['Sentadilla', 'Remo con barra'], ['Remo con barra']]);
   chequear('con una rutina de verdad: se quita la sentadilla de hoy en medio de la sesión, y la sesión pasa a proponer el remo', [!eRutina, alEmpezar, despues, await limpia.getByText(/^Sentadilla/).filter({ visible: true }).count()], [true, true, true, 0]);
   chequear('y la base quedó con ese día cambiado, y solo ese', [enLaBase.filter((d) => d === 'press_banca+remo_barra').length, enLaBase.filter((d) => d === 'press_banca+sentadilla+remo_barra').length], [1, 6]);

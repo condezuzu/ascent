@@ -113,12 +113,15 @@
 //      del dedo cuando la marca pregunta, y cuenta con el peso a medio escribir (23/11).
 //  51. probar-dia-con-rutina — registrar solo el día se lleva lo del último entrenamiento de esa rutina:
 //      una sesión de hoy, terminada y copiada, en la base real (26/11, migración 103).
-//  52. probar-lista-de-hoy — la lista de hoy al día después de «Editar este día», también con la lectura de
-//      las rutinas a 4 s (la red del gimnasio), y al abrirse sola: lo recién hecho en el medio y «Listo» fijo (27/11).
+//  52. probar-lista-de-hoy — la lista de hoy al día después de editar la rutina en Stats, también con la lectura de
+//      las rutinas a 4 s (la red del gimnasio); al abrirse sola, lo recién hecho en el medio y «Listo» fijo (27/11); y
+//      con todo hecho, el Terminar grande que se mantiene (1/12).
 //  53. probar-rutina-activa — copiar la rutina de un amigo con la lectura de las tuyas caída no la deja activa,
-//      y sin ninguna activa «Editar este día» no abre la del amigo (30/11).
+//      y sin ninguna activa la lista no deja cambiar la del amigo (30/11).
 //  54. probar-novedad-anio — la tarjeta de Novedades y el aviso del resumen, con la fecha del 24/12 al 9/1: cuándo
 //      salen, que llevan a «Mi año», que después no insisten, y que fuera de fecha no se pide nada (30/11).
+//  55. probar-cambiar-la-lista — cambiar la lista de hoy ahí mismo: arrastrar solo desde los puntos, ⋯, agregar,
+//      deshacer, «Solo hoy», «Hacer ahora», el interruptor con el guardado colgado y con señal, y lo de Stats (1/12).
 //
 // NECESITA LOS DOS DEV SERVERS PRENDIDOS: la web en :3020 y la nativa en
 // :8090. No los levanta: compilar mientras otro dev server corre es justo lo
@@ -195,6 +198,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'la entrada: el cuerpo aterriza en su lugar de Inicio', archivo: 'probar-entrada-d.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: '«Mi año»: el resumen del año, lámina por lámina', archivo: 'probar-mi-anio.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'la novedad del resumen del año, del 24/12 al 9/1', archivo: 'probar-novedad-anio.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: 'cambiar la lista de hoy ahí mismo', archivo: 'probar-cambiar-la-lista.mjs', args: [], navegador: true }]),
 ];
 
 if (!soloApi) {

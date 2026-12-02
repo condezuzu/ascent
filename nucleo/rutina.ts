@@ -424,6 +424,25 @@ export function rutinaConElDiaHecho<D extends DiaConEjercicios>(dias: D[], dia: 
   return conDiaReemplazado(dias, dia, { ...hecho, descanso: false, ejercicios });
 }
 
+/** Lo que «Solo hoy» puso y sacó del día de la rutina (1/12). */
+export type SoloHoy = { puesto: string[]; sacado: string[] };
+
+export function cambiosDeSoloHoy(guardado: string[], deHoy: string[]): SoloHoy {
+  return { puesto: deHoy.filter((e) => !guardado.includes(e)), sacado: guardado.filter((e) => !deHoy.includes(e)) };
+}
+
+/**
+ * LO DE «SOLO HOY» NO LLEGA A «REEMPLAZAR» (1/12): lo que se puso solo por hoy no se ofrece para la rutina, y lo que
+ * se sacó solo por hoy cuenta como cubierto, para que otro no le quite el lugar. «Crear rutina nueva» no pasa por acá:
+ * es el día como se entrenó.
+ */
+export function sinSoloHoy<H extends { ejercicios: EjercicioDeRutina[] }>(hecho: H, antesHoy: EjercicioDeRutina[], soloHoy: SoloHoy): { hecho: H; antesHoy: EjercicioDeRutina[] } {
+  return {
+    hecho: { ...hecho, ejercicios: hecho.ejercicios.filter((e) => !soloHoy.puesto.includes(e.ejercicio)) },
+    antesHoy: [...antesHoy, ...soloHoy.sacado.map((ejercicio) => ({ ejercicio, series: 0 }))],
+  };
+}
+
 /** Lo que se elige en la ventana del final. */
 export type EleccionDeLaVentana = 'reemplazar' | 'nueva' | 'olvidar';
 

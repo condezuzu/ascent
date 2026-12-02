@@ -44,6 +44,7 @@ export function Seccion({ children, arriba = 32, style, derecha }: { children: R
 /** Lo secundario: texto subrayado. Sobre el motor lleva halo; en una hoja, `enHoja`. */
 export function Fantasma({
   texto,
+  dato,
   alTocar,
   enHoja,
   alinear = 'center',
@@ -53,6 +54,8 @@ export function Fantasma({
   accesibilidad,
 }: {
   texto: string;
+  /** Un número al lado, con la letra de los datos: «Lista de hoy 2 de 6». */
+  dato?: string;
   alTocar: () => void;
   enHoja?: boolean;
   alinear?: 'center' | 'flex-start' | 'flex-end';
@@ -73,7 +76,10 @@ export function Fantasma({
       style={[estilos.fantasma, { alignSelf: alinear }, estilo]}
     >
       <View style={[estilos.fantasmaLinea, { borderBottomColor: conAlfa(color, 0.45) }, !enHoja && estilos.fantasmaPlaca]}>
-        <Text style={estiloTexto}>{texto}</Text>
+        <Text style={estiloTexto}>
+          {texto}
+          {!!dato && <Text style={estilos.fantasmaDato}>{`  ${dato}`}</Text>}
+        </Text>
       </View>
     </Tocable>
   );
@@ -109,6 +115,7 @@ const estilos = conTema(() => StyleSheet.create({
   seccionTexto: { ...R.etiqueta },
   // El toque sigue siendo de 44 puntos aunque se vea chico.
   fantasma: { paddingVertical: 12, minHeight: 44, justifyContent: 'center' },
+  fantasmaDato: { fontFamily: L.dato, fontSize: 12.5 },
   fantasmaLinea: { paddingBottom: 3, borderBottomWidth: 1 },
   // En reposo el planeta le pasa por detrás, y el anillo del agujero negro no deja llegar al piso sin esto.
   fantasmaPlaca: { backgroundColor: C.placa, paddingHorizontal: 6 },

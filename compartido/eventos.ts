@@ -26,6 +26,9 @@ export const EJERCICIOS_CAMBIO = 'ascent:ejercicios-cambio';
 
 /** Se guardó, activó o borró una rutina: el renglón de Inicio ("Hoy: …") se vuelve a armar. */
 export const RUTINA_CAMBIO = 'ascent:rutina-cambio';
+// La lista de hoy cambió solo en el teléfono («Solo hoy», 1/12). Aparte de `RUTINA_CAMBIO`: ese hace pedir las rutinas
+// de nuevo a la base, y acá no hay nada nuevo que traer.
+export const LISTA_DE_HOY_CAMBIO = 'ascent:lista-de-hoy-cambio';
 
 export const eventos: Eventos = {
   emitir(nombre, dato) {
