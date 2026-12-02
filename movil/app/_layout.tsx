@@ -19,6 +19,7 @@ import Raiz from '../src/Raiz';
 import VigilanteDeGimnasio from '../src/VigilanteDeGimnasio';
 import HudDiagnostico from '../src/HudDiagnostico';
 import EntradaDeLaApp from '../src/EntradaDeLaApp';
+import { marcarEntradaTerminada } from '../src/anio/novedadDelAnio';
 import { olvidarLoLeido } from '../src/plataforma/salud';
 // SOLO POR EL EFECTO DE IMPORTARLO, y tiene que estar acá arriba. Es lo que
 // deja puesto el gancho que corre cuando el teléfono despierta a la app al
@@ -111,7 +112,10 @@ export default function Layout() {
     void cargarFuentes().then(() => setLetrasListas(true));
   }, []);
   const abrir = useCallback(() => setEntrada('abriendo'), []);
-  const terminarEntrada = useCallback(() => setEntrada('fin'), []);
+  const terminarEntrada = useCallback(() => {
+    setEntrada('fin');
+    marcarEntradaTerminada();
+  }, []);
 
   // Con marcas para la caja negra: si la app se queda en negro, dice si llegó
   // a preguntar la sesión y si la respuesta volvió.

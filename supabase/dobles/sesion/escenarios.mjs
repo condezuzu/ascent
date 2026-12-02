@@ -790,6 +790,7 @@ async function vueltaDos(caso) {
  *  - `porError`: la cinta se toca por error y a los 20 s se elige otro: no queda
  *    una vuelta de un minuto ni una serie de más.
  *  - `acortar`: un descanso de una hora se corrige a 90 s: la marca baja a su fin.
+ *  - `acortarConElReloj`: lo mismo, justo cuando el reloj está renovando la marca de una hora.
  *  - `pisada`: "Listo" sin señal y después una serie: la bajada no se pierde en la cola.
  *  - `tarde`: "Listo" sin señal; la señal vuelve 20 min después: la marca queda en
  *    la hora de Listo, no en la de la vuelta de la señal.
@@ -832,16 +833,33 @@ async function vueltaTres(caso) {
     await asentar();
     return { propone: inicio.r.estado.bloques.ejercicio };
   }
-  if (caso === 'acortar') {
+  if (caso === 'acortar' || caso === 'acortarConElReloj') {
     await inicio.r.elegirEjercicio('press_banca');
     await inicio.r.serieHecha();
     await asentar();
     inicio.r.reiniciarDescanso(cambiarDuracion(inicio.r.estado.descanso, 60 * 60));
     await asentar();
     const conHora = adelante();
-    inicio.r.reiniciarDescanso(cambiarDuracion(inicio.r.estado.descanso, 90));
+    const acortar = () => inicio.r.reiniciarDescanso(cambiarDuracion(inicio.r.estado.descanso, 90));
+    if (caso === 'acortar') {
+      acortar();
+    } else {
+      // Todo quieto: la próxima operación es la del reloj leyendo la caché para renovar.
+      await new Promise((listo, mal) => {
+        const tope = setTimeout(() => mal(new Error('el reloj no renovó')), 4000);
+        servidas.alServir = () => {
+          servidas.alServir = null;
+          clearTimeout(tope);
+          acortar();
+          listo();
+        };
+      });
+    }
     await asentar();
-    return { conHora, corregido: adelante() <= 2 };
+    if (caso === 'acortar') return { conHora, corregido: adelante() <= 2 };
+    const { refDe } = await import('@compartido/sesionViva');
+    const enMinutos = (iso) => Math.round((Date.parse(iso) - Date.now()) / 60000);
+    return { conHora, enLaBase: adelante() <= 2, enElTelefono: enMinutos(cache().ultimaActividad) <= 2, enMemoria: enMinutos(refDe('ultimaActividad').current) <= 2 };
   }
   if (caso === 'seguir') {
     await inicio.r.elegirEjercicio('press_banca');

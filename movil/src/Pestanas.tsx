@@ -21,6 +21,7 @@ import IconoDePestana from './IconoDePestana';
 import { ContextoVisible } from './pedidoDeFondo';
 import { deslizarPestanasBloqueado } from './gestoDePestanas';
 import CartelDeArriba from './CartelDeArriba';
+import AvisoDelAnio from './anio/AvisoDelAnio';
 import { C, conTema, conAlfa } from './colores';
 import { useTema } from './useTema';
 import { Text, TextoAnimado } from './Texto';
@@ -663,6 +664,7 @@ export default function Pestanas({
         })}
       </View>
 
+      <AvisoDelAnio enInicio={pestana === 'inicio'} />
       {/* Te quieren agregar / quieren unirse: encima de todo (14/10). */}
       <CartelDeArriba />
     </View>

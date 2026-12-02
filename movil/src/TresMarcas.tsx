@@ -77,7 +77,8 @@ const estilos = conTema(() => StyleSheet.create({
   fila: { flexDirection: 'row', gap: 8 },
   caja: { flex: 1, paddingVertical: 12, paddingHorizontal: 4, alignItems: 'center', gap: 3 },
   kg: { color: C.claro, fontSize: 14.5, letterSpacing: -0.4, fontFamily: L.dato },
-  kgFalta: { color: C.apagado },
+  // `sub` y no `apagado` (1/12): con una nube clara detrás de la tarjeta, el apagado bajaba a 4,4:1.
+  kgFalta: { color: C.sub },
   nombre: { color: C.sub, fontSize: 10.5 },
-  fecha: { color: C.apagado, fontSize: 9.5, fontFamily: L.dato },
+  fecha: { color: C.sub, fontSize: 9.5, fontFamily: L.dato },
 }));

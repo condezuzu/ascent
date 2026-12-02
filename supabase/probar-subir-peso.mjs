@@ -65,6 +65,8 @@ await page.route(
 );
 const dias = Array.from({ length: 7 }, () => ({ descanso: false, ejercicios: [{ ejercicio: 'press_banca', series: 3, reps: 8 }] }));
 await page.route((u) => u.pathname.endsWith('/rest/v1/rpc/mis_rutinas'), (route) => route.fulfill({ json: [{ id: '00000000-0000-0000-0000-000000000001', nombre: 'Prueba', activa: true, dias }] }));
+// La misma, también por donde la lee Inicio (30/11): salen de la misma tabla, y decían cosas distintas.
+await page.route((u) => u.pathname.endsWith('/rest/v1/rpc/rutina_activa_de'), (route) => route.fulfill({ json: { id: '00000000-0000-0000-0000-000000000001', nombre: 'Prueba', dias } }));
 
 async function entrar() {
   await texto(TX.inicio.iniciarEntrenamiento).click({ timeout: 120000 });
@@ -167,9 +169,10 @@ try {
   await page.waitForTimeout(2500);
 
   // EDITARLA DE VERDAD EN MEDIO DEL ENTRENAMIENTO: sin dobles, en un navegador limpio. La rutina real tiene sentadilla
-  // y press de banca todos los días; se empieza (propone la sentadilla), se quita la sentadilla de hoy desde la hoja y
-  // la sesión pasa a proponer el press. La base queda con el día cambiado.
-  const cadaDia = { descanso: false, ejercicios: [{ ejercicio: 'sentadilla', series: 3 }, { ejercicio: 'press_banca', series: 3 }] };
+  // en el medio, que es la fila que se levanta sola la primera vez, entre el press (ya se hizo hoy en la otra sesión: la
+  // lista no lo repite) y el remo. Se empieza (propone la sentadilla), se quita la de hoy desde la hoja y la sesión pasa
+  // a proponer el remo. La base queda con ese día cambiado.
+  const cadaDia = { descanso: false, ejercicios: ['press_banca', 'sentadilla', 'remo_barra'].map((ejercicio) => ({ ejercicio, series: 3 })) };
   const { error: eRutina } = await s.rpc('guardar_rutina', { p_id: null, p_nombre: 'Real', p_dias: Array.from({ length: 7 }, () => cadaDia) });
   limpia = await (await nav.newContext({ viewport: { width: 390, height: 900 }, locale: 'es-UY', timezoneId: 'America/Montevideo' })).newPage();
   limpia.on('pageerror', (e) => errores.push(String(e).slice(0, 160)));
@@ -189,7 +192,20 @@ try {
   await hoja.getByText(/^Sentadilla/).first().waitFor({ timeout: 20000 });
   const sigueAntes = await sigue();
   await hoja.getByTestId('editar-este-dia-abrir').click();
-  await hoja.getByLabel(TX.rutina.quitar).first().click({ timeout: 20000 });
+  // LA PRIMERA VEZ LA FILA SE LEVANTA SOLA Y VUELVE (30/11): bajaba debajo del dedo y la ✕ perdía el toque. Se aprieta con
+  // la fila arriba (un 2 % más grande) y se suelta a los 700 ms, cuando ya habría bajado.
+  const cruz = hoja.getByLabel(TX.rutina.quitar).nth(1);
+  await cruz.waitFor({ timeout: 20000 });
+  let caja = await cruz.boundingBox();
+  for (let i = 0; i < 160 && caja.width < 20.35; i++) {
+    await limpia.waitForTimeout(25);
+    caja = await cruz.boundingBox();
+  }
+  const filaArriba = caja.width >= 20.35;
+  await limpia.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  await limpia.mouse.down();
+  await limpia.waitForTimeout(700);
+  await limpia.mouse.up();
   await limpia.waitForTimeout(2500);
   await limpia.screenshot({ path: join(SALIDA, '5-editada.png') });
   await hoja.getByTestId('editar-este-dia-listo').click();
@@ -198,12 +214,13 @@ try {
   await limpia.screenshot({ path: join(SALIDA, '6-lista-despues.png') });
   await hoja.getByText(TX.sesion.listo, { exact: true }).first().click();
   await limpia.waitForTimeout(1200);
-  const despues = await propone('Press de banca');
+  const despues = await propone('Remo con barra');
   await limpia.screenshot({ path: join(SALIDA, '7-la-sesion-la-tomo.png') });
   const enLaBase = ((await s.rpc('mis_rutinas')).data ?? []).find((r) => r.activa)?.dias.map((d) => d.ejercicios.map((e) => e.ejercicio).join('+')) ?? [];
-  chequear('lo que sigue en la lista: antes los dos, y después de quitar la sentadilla, solo el press', [sigueAntes, sigueDespues], [['Sentadilla', 'Press de banca'], ['Press de banca']]);
-  chequear('con una rutina de verdad: se quita la sentadilla de hoy en medio de la sesión, y la sesión pasa a proponer el press', [!eRutina, alEmpezar, despues, await limpia.getByText(/^Sentadilla/).filter({ visible: true }).count()], [true, true, true, 0]);
-  chequear('y la base quedó con ese día cambiado, y solo ese', [enLaBase.filter((d) => d === 'press_banca').length, enLaBase.filter((d) => d === 'sentadilla+press_banca').length], [1, 6]);
+  chequear('la ✕ se apretó con la fila de la muestra levantada', filaArriba, true);
+  chequear('lo que sigue en la lista: los dos sin hacer, sin el press; y después de quitar la sentadilla, solo el remo', [sigueAntes, sigueDespues], [['Sentadilla', 'Remo con barra'], ['Remo con barra']]);
+  chequear('con una rutina de verdad: se quita la sentadilla de hoy en medio de la sesión, y la sesión pasa a proponer el remo', [!eRutina, alEmpezar, despues, await limpia.getByText(/^Sentadilla/).filter({ visible: true }).count()], [true, true, true, 0]);
+  chequear('y la base quedó con ese día cambiado, y solo ese', [enLaBase.filter((d) => d === 'press_banca+remo_barra').length, enLaBase.filter((d) => d === 'press_banca+sentadilla+remo_barra').length], [1, 6]);
   chequear('sin errores de la página', errores, []);
 } catch (e) {
   fallos++;

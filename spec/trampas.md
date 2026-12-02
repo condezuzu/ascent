@@ -1466,6 +1466,85 @@ mentira que contesta tarde, y `probar-lista-de-hoy`, con `mis_rutinas` a 4 s.
 **Sin tocar:** dos guardados seguidos de la misma rutina viajan a la vez y gana el último
 que llega al servidor, que casi siempre es el último que salió. No se vio fallar.
 
+## «No se pudo leer» no es «no hay ninguna» (lo contó el dueño, 30/11/2026)
+
+«Hoy me apareció una rutina cualquiera que nunca hice y nunca haría.» No se sabe por cuál camino le pasó; buscando,
+aparecieron seis por los que la app muestra una rutina que no toca, y uno por el que repite lo ya hecho:
+
+- **Copiar la de un amigo con la lectura de las tuyas caída** (el que más se parece a lo que contó): `copiarRutina`
+  tomaba el `null` de «no se pudo leer» como «no tienes ninguna activa», y la copia quedaba activa en lugar de la tuya.
+- **Lo pedido por una cuenta, guardado en otra** (dos caminos: la copia del teléfono y lo precargado): la respuesta
+  llegaba después de cambiar de cuenta y quedaba con el dueño nuevo.
+- **Un guardado que salía antes de activar otra** y llegaba después volvía a poner la anterior en el teléfono.
+- **«Editar este día» sin ninguna activa** abría la primera guardada, que podía ser la del amigo.
+- **Inicio miraba la base y la lista la copia del teléfono**: con la activa cambiada en otro aparato decían distinto.
+- **En la segunda sesión del día** la lista volvía a poner lo hecho en la primera (el bloque ya no lo proponía). Saca
+  solo lo que se hizo de verdad: ver «La regla del bloque no es la de la lista».
+
+**Regla:** un `null` de «no se pudo» corta y lo dice; nunca se toma como «vacío» para decidir. Lo que se escribe en el
+teléfono lleva la cuenta que lo PIDIÓ, no la que está cuando llega. Dos pantallas que muestran lo mismo leen lo mismo
+o la que lee la base actualiza la copia. Sección 350 de `test:db`, `probar-rutina-activa` (copia de verdad, contra la
+base real) y `probar-sesion-siguiente`.
+**Sin tocar:** si un guardado falla, `MiRutina` vuelve a la lista entera de antes; borrar la activa no activa otra (la
+próxima que se cree o se copie queda activa); «Usar esta» no pregunta; y la lista no mira `seVe` como el bloque.
+
+## Una prueba que falla a veces puede tener razón (30/11/2026)
+
+La del descanso de una hora corregido a 90 s (sección 237) falló una vez en `test:db`, con la computadora cargada, y
+otra en 30 repeticiones; después, ninguna en 120. Parecía la prueba mirando antes de tiempo. Provocando el cruce se
+vio que no: `marcar` leía la caché, elegía «la más reciente» y recién después la escribía. Si el reloj estaba
+renovando la marca de una hora y en el medio se acortaba el descanso, esa hora volvía a quedar en el teléfono y en la
+base: la sesión dejada sin Terminar se guardaba con hasta una hora de más.
+
+**Regla:** lo que se decide mirando lo guardado se decide EN EL TURNO que lo escribe (`actualizarSesionCache` acepta
+una función). Y una falla que va y viene se provoca a propósito antes de culpar a la carga: `acortarConElReloj`.
+
+La segunda del mismo día, en `test:real`: se tocó la ✕ de un ejercicio y no se quitó, sin ningún aviso. Pasaba una vez
+de cada tantas. Anotando los eventos se vio que el dedo bajaba en la ✕ y se levantaba afuera, en el mismo punto: la
+fila que enseña a arrastrar (una vez por instalación) volvía a su lugar, 14 puntos, y la ✕ mide 19. Apretando con la
+fila arriba, 4 de 4 perdidos; sin la animación, 4 de 4 bien. Es de la vista web: en el iPhone no se probó.
+**Regla:** nada que se pueda tocar se mueve solo con el dedo apoyado (`FilasArrastrables`).
+
+## La regla del bloque no es la de la lista (30/11/2026)
+
+El primer arreglo de la lista en la segunda sesión usaba `pendientesDeHoy`, la regla con la que el bloque elige qué
+proponer: un ejercicio de afuera cubre el primero del día sin hacer. Para proponer está bien; en la lista escondía un
+ejercicio que no se había hecho. Y la prueba lo daba por bueno: en su primera sesión se hace X en lugar de A, y yo
+esperaba que A no estuviera. Lo encontró `probar-subir-peso`, que iba por otra cosa. Nunca se publicó.
+
+**Regla:** lo que se muestra como pendiente es lo que no se hizo, por su id. Y lo que espera una prueba nueva se deriva
+de lo que hizo la persona en el guion, no de lo que devuelve el código que se acaba de escribir.
+
+## El fondo cambia en cada arranque (1/12/2026)
+
+`probar-contraste` fallaba algunas veces, la primera el 28/11, y parecía la carga de la computadora. No lo era: el
+polvo del rango 1 se arma con `Math.random` en cada arranque (`crearPolvo`), y la prueba medía un solo cielo. Con la
+parte clara detrás, la «›» de Inicio bajaba hasta 2,4:1. No se sabe si la del 28/11 fue esta: no quedaron las fotos.
+
+La flecha lleva el color del texto y una sombra suave atrás: 6,2 en el peor de los 13 cielos mirados, y sin
+cualquiera de las dos cosas la prueba falla. La sombra de las letras (`HALO`) sola no alcanzaba. La primera sombra
+pasaba con 9,3, pero se veía como una mancha: se miró la captura y se suavizó. El «—» y la fecha de las tres marcas
+pasaron de `apagado` a `sub`. El «—» bajó una vez a 4,4, y ninguno de 40 cielos lo repite: eso no lo cuida la prueba.
+
+**Regla:** lo que se dibuja al azar se prueba con varios casos fijos y con el peor que se conozca (`__cielo`), no con
+el que toque. Y pasar el piso no alcanza para lo visual: se mira la captura.
+
+## Una lámina sin datos se saltea después de calcularla (1/12/2026)
+
+«Mi año» decía «No se pudo traer tu año» a quien registra el día y no anota ninguna serie: `porcientos` repartía el
+100 % entre cero grupos y se cortaba. La lámina del favorito se salteaba bien, pero el cálculo corre antes, para todos.
+Las dos pruebas del resumen usaban cuentas con sesiones. Lo encontró `probar-novedad-anio`, con 12 días y nada más.
+
+**Regla:** lo que se arma con muchos datos opcionales se prueba también con el mínimo que deja entrar. Sección 349.
+
+## Un loop que en la vista web corre una sola vez (1/12/2026)
+
+La luz de la tarjeta parecía clavada en una esquina. En react-native-web, `Animated.loop` de una sola animación con
+`useNativeDriver` cree que la repite el motor nativo (`_startNativeLoop`) y la corre una vez; el final de la luz es donde
+empieza. Con un `Animated.sequence` adentro sí se repite. En el teléfono lo repite el motor nativo: no se cambió la app
+para la vista web. **Regla:** que algo se mueve se mide en la primera vuelta, con posiciones y no con una captura; y que
+se repite es del teléfono y la vista web no lo prueba.
+
 ## Tests / proceso
 
 **La consulta que se le pasa al humano se corre antes de pasarla.** El 7/10 se

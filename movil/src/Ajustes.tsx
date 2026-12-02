@@ -29,6 +29,8 @@ import Sugerencias from './ajustes/Sugerencias';
 import Cuenta from './ajustes/Cuenta';
 import Bloqueados from './ajustes/Bloqueados';
 import Diagnostico from './ajustes/Diagnostico';
+import TarjetaDelAnio from './anio/TarjetaDelAnio';
+import { prenderAdelanto } from './anio/novedadDelAnio';
 import Interruptor from './Interruptor';
 import { useArriba } from './zonaSegura';
 import { C, conTema } from './colores';
@@ -36,6 +38,8 @@ import { useTema } from './useTema';
 import { Text } from './Texto';
 import { R } from './roles';
 import Tocable from './Tocable';
+import { irAPestana } from './irAPestana';
+import { plataforma } from '@plataforma';
 import AjusteQueSeMuestra from './AjusteQueSeMuestra';
 
 /**
@@ -173,7 +177,22 @@ export default function Ajustes({
         en esta misma pantalla. */}
     <ScrollView ref={desplazable} style={estilos.scroll} contentContainerStyle={[estilos.pantalla, { paddingTop: arriba }]} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
 
-      <Text style={estilos.titulo}>{T.ajustes.titulo}</Text>
+      {/* EL ADELANTO ESCONDIDO DEL RESUMEN DEL AÑO (30/11): mantener apretado el título. Se saca con las notas del dueño. */}
+      <Tocable
+        testID="ajustes-titulo"
+        hundir={1}
+        accessibilityRole="header"
+        delayLongPress={1500}
+        onLongPress={() => {
+          plataforma.haptica.pulso();
+          prenderAdelanto();
+          irAPestana('inicio');
+        }}
+      >
+        <Text style={estilos.titulo}>{T.ajustes.titulo}</Text>
+      </Tocable>
+
+      <TarjetaDelAnio alEncender={() => desplazable.current?.scrollTo({ y: 0, animated: true })} />
 
       {/* EN TRES GRUPOS (21/10, a pedido): lo de entrenar, lo tuyo y lo general. Cada
           cosa quedó como estaba; solo cambió de lugar. */}

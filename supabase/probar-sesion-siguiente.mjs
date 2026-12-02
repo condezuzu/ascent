@@ -85,6 +85,17 @@ try {
   const propone = (await ejercicio()).split(' · ')[0];
   await page.screenshot({ path: join(SALIDA, 'segunda.png') });
   chequear('la segunda sesión del mismo día propone B (sentadilla), no A', propone, 'Sentadilla');
+  // LA LISTA NO ESCONDE LO QUE NO SE HIZO (30/11): el bloque da por cubierto A, porque se hizo X en su lugar, pero A sigue
+  // sin hacerse. Que lo hecho de verdad no se repite, en `probar-subir-peso`.
+  await page.getByTestId('lista-de-hoy').first().click();
+  const loQueSigue = page.getByTestId('lo-que-sigue').filter({ visible: true }).first();
+  await loQueSigue.waitFor({ timeout: 20000 });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: join(SALIDA, 'segunda-lista.png') });
+  const lista = await loQueSigue.innerText();
+  chequear('y «Lo que sigue» tiene los tres, también A, que no se hizo', ['Press de banca', 'Sentadilla', 'Remo con barra'].filter((n) => lista.includes(n)), ['Press de banca', 'Sentadilla', 'Remo con barra']);
+  await page.getByTestId('lista-listo').filter({ visible: true }).first().click();
+  await page.waitForTimeout(1200);
   const { data: rutinas } = await s.rpc('mis_rutinas');
   chequear('sin contestar la ventana, la rutina guardada quedó igual', (rutinas ?? []).map((r) => (r.dias?.[hoy]?.ejercicios ?? []).map((e) => e.ejercicio)), [['press_banca', 'sentadilla', 'remo_barra']]);
 

@@ -195,9 +195,10 @@ const mesDe = (p: Periodo, f: string) => (f.startsWith(`${p.anio}-`) ? Number(f.
 /** El mes con más; con empate, el primero. */
 const mejorDe = (porMes: number[]) => porMes.indexOf(Math.max(...porMes));
 
-/** Porcentajes enteros que suman 100 (el resto más grande se lleva lo que falta). */
+/** Porcentajes enteros que suman 100 (el resto más grande se lleva lo que falta). Sin nada que repartir, ceros. */
 function porcientos(valores: number[]): number[] {
   const total = valores.reduce((a, b) => a + b, 0);
+  if (total <= 0) return valores.map(() => 0);
   const crudos = valores.map((v) => (v * 100) / total);
   const salida = crudos.map(Math.floor);
   const orden = crudos.map((c, i) => [c - Math.floor(c), i] as const).sort((a, b) => b[0] - a[0]);
