@@ -107,7 +107,17 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   (lo de siempre, con sus correcciones) y **Lo que sigue** (lo de hoy en la rutina activa que falta), con una columna
   de puntos: lleno lo hecho, prendido lo que se hace, en aro lo que sigue. Tenía «Editar este día», que cambiaba la
   hoja por el editor de un día; se fue el 1/12 (la entrada que sigue). Sonda: `probar-subir-peso`. **Solo en la nativa.**
-- **El peso de Moss en Ascent** (2/12, pedido del dueño por la sesión de Moss; migración 105; **sin publicar**). Con
+- **Las medallas, primera tanda** (galerías 28 y 29, plan aprobado el 3/12: dos tandas y LA BASE decide; **sin
+  publicar**). Migración 106 (aplicada): `mis_logros` calcula con tus datos, guarda las que alcanzaste (no se pierden)
+  y dice cuánto falta; las del año se ganan al cerrar el año, con fecha del 25/12 y las reglas del resumen. En la app
+  (solo la nativa): el muro `/medallas` (arriba fijo tu nombre con tus tres, cuántas tienes y la que tocaste con sus
+  tres lugares; abajo la lista por familias y tres filtros), tus tres al lado del nombre en tu perfil y en el de un
+  amigo (la de rango y las de marca bajan a su fila, elegido el 3/12), y la lámina «Tus medallas de…» en «Mi año». Los
+  nombres y dibujos son del chat de modelos (las de rango con los días de verdad: 6, 16, 31, 51, 76, 106). Faltan
+  «En alza» y «Siempre pierna» (se ganan igual con fecha del 25/12 cuando lleguen), las cuentas de Fundador y
+  Tripulación, y la segunda tanda. `test:db` 353; sonda `probar-medallas`.
+- **El peso de Moss en Ascent** (2/12, pedido del dueño por la sesión de Moss; migración 105, aplicada el 2/12;
+  publicado el 3/12: 29c6778, OTA a la 7 y a la 10). Con
   la cuenta vinculada, Stats › Peso (nativa y web), «Anotar peso» y las medallas leen `moss.pesos_compartidos`, que
   junta los de las dos apps (el mismo día, el de Ascent); sin vínculo da `[]` y queda `weights` (`pesosConMoss`). El
   DOTS sale de `peso_actual`, que con la 105 también mira el de Moss: vale el más nuevo. Un solo DOTS en todos lados,

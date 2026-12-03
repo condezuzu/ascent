@@ -32,3 +32,6 @@ export const DEL_ANIO = {
   plata: '#C9CED8',
   bronce: '#E08A3C',
 } as const;
+
+/** LOS MATERIALES DE LAS MEDALLAS (galería 29): el color de cada disco, el de la maqueta; no siguen al rango. */
+export const MATERIAL = { luna: '#C9CED8', planeta: '#6FA3F5', estrella: '#F2C230', galaxia: '#B58BFF', origen: '#6EE7CF' } as const;

@@ -21431,6 +21431,7 @@ console.log('\n321. El piso de 4,5:1 de la nativa: los colores y lo que los aten
     ['FilaRutina.tsx', 'el dedo encima: un instante'], ['GraficoPasos.tsx', 'la línea de la meta'],
     ['Ranking.tsx', 'el dedo encima: un instante'], ['RutinaDe.tsx', 'el dedo encima: un instante'],
     ['RutinaPlegada.tsx', 'el dedo encima: un instante'], ['StatsGeneral.tsx', 'la insignia de un rango y el día de descanso'],
+    ['DiscoDeLogro.tsx', 'el disco de una medalla que no tienes: su nombre va en otro color, no baja con él'],
   ]);
   const fuentes321 = dir321(join(raiz321, 'movil'), { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile() && /\.tsx$/.test(e.name) && !e.parentPath.includes('node_modules') && !e.parentPath.includes('targets'))
@@ -21515,8 +21516,8 @@ console.log('\n323. Una sola paleta para toda la nativa (30/10)');
     .filter((e) => e.isFile() && /\.tsx?$/.test(e.name) && !e.parentPath.includes('node_modules'))
     .map((e) => join(e.parentPath, e.name)));
   const FUERA323 = /[\\/](colores\.ts|coloresFijos\.ts|coloresDeMoss\.ts|Minimo\.tsx|Raiz\.tsx|HudDiagnostico\.tsx|useTema\.ts)$|bienvenida[\\/]/;
-  // El logo y la estrella de las vidas son dibujos con sus colores, iguales en todos los rangos.
-  const CON_COLOR323 = /(EntradaDeLaApp\.tsx|Estrella\.tsx)$/;
+  // El logo, la estrella de las vidas y las medallas son dibujos con sus colores, iguales en todos los rangos.
+  const CON_COLOR323 = /(EntradaDeLaApp\.tsx|Estrella\.tsx|logros[\\/]dibujos\.ts)$/;
   const TENIDO323 = /(?<![A-Za-z0-9_])C\.(fondo|claro|principal|linea|lineaFuerte|diaLleno|diaVacio|bordeChip|bordeMeta|fondoMeta|bordeSerie|bordeOcto|cuadro|celdaVacia|barra[A-Z]\w*)(?![A-Za-z0-9_])/;
   const sinTema323 = [];
   const sinConTema323 = [];
@@ -23160,6 +23161,144 @@ console.log('\n352. El peso de Moss también en el DOTS (2/12, pedido del dueño
     /pesosConMoss\(supabase, user\.id\)/.test(deBug('src/app/stats', 'page.tsx')),
   ], [true, true, true, true]);
   chequear('y la prueba de pantalla está en test:real', /probar-peso-de-moss\.mjs/.test(deBug('supabase', 'pruebas-reales.mjs')), true);
+}
+
+// =====================================================================
+console.log('\n353. Las medallas: las decide la base (3/12, galería 29, migración 106)');
+{
+  // ---- 1. La base lee los bloques como el teléfono, también los raros ----
+  const { leerBloques, kilosDelBloque } = await import('../nucleo/volumen.ts');
+  const RAROS353 = [
+    { ejercicio: 'press_banca', series: 3, pesos: [80, 80, 77.5], carga: 'total' },
+    // Un peso de más (se ignora) y uno escrito como texto.
+    { ejercicio: 'curl_mancuerna', series: 2, pesos: [12.5, '15', 20], carga: 'par' },
+    { ejercicio: 'remo_mancuerna', series: 2, pesos: [30, null], carga: 'una' },
+    { ejercicio: 'dominadas', series: 3, pesos: [10, 10, 10], carga: 'corporal' },
+    { ejercicio: 'dominadas', series: 2, pesos: [20, 20], carga: 'lastre' },
+    { ejercicio: 'cinta', series: 1, pesos: [], minutos: 20 },
+    // Las series en texto, sin carga, y pesos que no valen.
+    { ejercicio: 'sentadilla', series: '4', pesos: [100, 100, 0, -5] },
+    { ejercicio: 'press_militar', series: 2.7, pesos: [40.333, 40.333, 40.333], carga: 'inventada' },
+    // Sin series o sin ejercicio: no cuentan.
+    { ejercicio: 'peso_muerto', series: 0, pesos: [50] },
+    { series: 3, pesos: [50] },
+  ];
+  const enLaBase353 = (await db.query('select ejercicio, series, kilos::float8 as kilos, cardio from bloques_leidos($1::jsonb)', [JSON.stringify(RAROS353)])).rows;
+  const enElTelefono353 = leerBloques(RAROS353).map((b) => ({ ejercicio: b.ejercicio, series: b.series, kilos: kilosDelBloque(b), cardio: b.minutos !== undefined }));
+  chequear('la base lee los bloques como el teléfono: los kilos, las series y el cardio, también los raros', enLaBase353, enElTelefono353);
+
+  // ---- 2. Las que se ganan con tus datos ----
+  const [yo353, amigo353, otro353, moss353] = [await nuevoUsuario(), await nuevoUsuario(), await nuevoUsuario(), await nuevoUsuario()];
+  await comoUsuario(yo353);
+  await rachaDe(yo353, 52, 1);
+  await db.query(`update profiles set sexo = 'm' where id = $1`, [yo353]);
+  for (const [ej, kg] of [['sentadilla', 140], ['press_banca', 100], ['peso_muerto', 180]]) {
+    await db.query(`insert into prs (user_id, ejercicio, peso, reps, es_real, fecha) values ($1, $2, $3, 1, true, mi_hoy() - 2)`, [yo353, ej, kg]);
+  }
+  await db.query(`insert into weights (user_id, fecha, valor) values ($1, mi_hoy() - 2, 80)`, [yo353]);
+  const log353 = (await db.query(`select id from logs where user_id = $1 order by fecha desc limit 1`, [yo353])).rows[0].id;
+  await db.query(
+    `insert into sesiones (user_id, log_id, inicio, fin, estado, bloques) values ($1, $2, now() - interval '3 days 2 hours', now() - interval '3 days', 'terminada', $3::jsonb)`,
+    [yo353, log353, JSON.stringify([{ ejercicio: 'press_banca', series: 3, pesos: [80, 80, 80] }])]
+  );
+  await db.query(`insert into friendships (solicitante, destinatario, estado) values ($1, $2, 'aceptada')`, [yo353, amigo353]);
+  await db.exec(`
+    create schema if not exists moss;
+    create table if not exists moss.vinculo (
+      moss uuid primary key references auth.users (id) on delete cascade,
+      ascent uuid not null unique references auth.users (id) on delete cascade
+    );
+  `);
+  await db.query('insert into moss.vinculo (moss, ascent) values ($1, $2)', [moss353, yo353]);
+  const logros353 = async (u) => {
+    await comoUsuario(u);
+    return (await db.query('select mis_logros() l')).rows[0].l;
+  };
+  const r353 = await logros353(yo353);
+  const ESPERADAS353 = ['amigo-1', 'banca-100', 'banca-60', 'banca-80', 'banca-tu-peso', 'dias-1', 'dias-50', 'marcas-1', 'moss', 'muerto-100', 'muerto-140',
+    'muerto-180', 'muerto-doble', 'racha-30', 'racha-7', 'rango-2', 'rango-3', 'rango-4', 'rango-5', 'sentadilla-1-5', 'sentadilla-100', 'sentadilla-140',
+    'sentadilla-80', 'total-300', 'total-400'];
+  chequear('con 52 días de racha, las tres marcas (420), 80 kg, un amigo y Moss: ganas estas y ninguna más', Object.keys(r353.ganadas).sort(), ESPERADAS353);
+  chequear('y lo que falta en otras: días, rango, la sesión de dos horas y sus 240 kg', [r353.progreso['dias-100'], r353.progreso['rango-6'], r353.progreso['horas-100'],
+    r353.progreso['toneladas-100'], r353.progreso['series-1000'], r353.progreso['sesiones-100']].map((x) => x.map(Number)), [[52, 100], [52, 76], [2, 100], [0.2, 100], [3, 1000], [1, 100]]);
+  // Un rango se gana el día en que arranca: el umbral de cada medalla es el de `rango_de_racha`.
+  const umbrales353 = [];
+  for (let n = 2; n <= 7; n++) {
+    const meta = Number(r353.progreso[`rango-${n}`][1]);
+    umbrales353.push((await db.query('select rango_de_racha($1) a, rango_de_racha($1 - 1) b', [meta])).rows[0]);
+  }
+  chequear('cada medalla de rango arranca el día que arranca su rango', umbrales353.map((x) => [x.a, x.b]), [2, 3, 4, 5, 6, 7].map((n) => [n, n - 1]));
+
+  // ---- 3. No se pierden ----
+  await db.query('delete from sesiones where user_id = $1', [yo353]);
+  await db.query('delete from logs where user_id = $1', [yo353]);
+  await db.query('delete from prs where user_id = $1', [yo353]);
+  const despues353 = await logros353(yo353);
+  chequear('borrados los días, las marcas y la sesión, lo ganado sigue ganado', Object.keys(despues353.ganadas).sort(), ESPERADAS353);
+
+  // ---- 4. Las especiales ----
+  await db.query(`update profiles set creado = '2026-10-20 12:00:00+00' where id = $1`, [otro353]);
+  await db.query(`insert into logros_especiales (user_id, id) values ($1, 'tripulacion')`, [otro353]);
+  const otro353l = await logros353(otro353);
+  chequear('Beta tester (antes del 3/11) y Tripulación, solo a quien le tocan', [!!otro353l.ganadas['beta-tester'], !!otro353l.ganadas.tripulacion, !!r353.ganadas['beta-tester'], !!r353.ganadas.tripulacion], [true, true, false, false]);
+
+  // ---- 5. Las tres elegidas ----
+  const como353 = async (u, sql, params = []) => {
+    await comoUsuario(u);
+    await db.exec('set role authenticated');
+    try {
+      return await db.query(sql, params).then((x) => x.rows, (e) => (/permission denied|no es tuya|row-level/.test(e.message) ? 'no' : e.message));
+    } finally {
+      await db.exec('reset role');
+    }
+  };
+  await como353(yo353, `select poner_logro(1, 'dias-50')`);
+  await como353(yo353, `select poner_logro(2, 'rango-5')`);
+  await como353(yo353, `select poner_logro(3, 'dias-50')`);
+  const ajena353 = await como353(yo353, `select poner_logro(1, 'dias-1000')`);
+  const puestas353 = (await logros353(yo353)).puestas;
+  chequear('pones una en cada lugar; si va a otro, deja el de antes; una que no es tuya, no', [puestas353, ajena353], [[null, 'rango-5', 'dias-50'], 'no']);
+  const vistas353 = async (u) => {
+    const x = await como353(u, 'select lugar, id from logros_puestos where user_id = $1 order by lugar', [yo353]);
+    return Array.isArray(x) ? x.map((f) => f.id) : x;
+  };
+  chequear('tus tres las ve un amigo; alguien que no lo es, no', [await vistas353(amigo353), await vistas353(otro353)], [['rango-5', 'dias-50'], []]);
+  chequear('una medalla no se escribe desde la app: solo la base la da', await como353(yo353, `insert into logros (user_id, id, ganada) values ($1, 'dias-1000', current_date)`, [yo353]), 'no');
+
+  // ---- 6. Las del año: 2025, ya cerrado, para que no dependa del día en que se corre ----
+  // Una rutina de lunes desde antes del período; fue a todos menos uno de cada diez (90,4 %: no pasa «más del 90»).
+  const { diasQueTocaban } = await import('../nucleo/faltados.ts');
+  const anio353 = await nuevoUsuario();
+  await db.query(`update profiles set creado = '2024-12-01 12:00:00+00', zona = 'America/Montevideo' where id = $1`, [anio353]);
+  const semanas353 = [{ desde: '2024-12-02', entrena: [1] }];
+  for (const s of semanas353) await db.query('insert into rutina_semanas (user_id, desde, entrena) values ($1, $2, $3)', [anio353, s.desde, s.entrena]);
+  const tocaban353 = diasQueTocaban(semanas353, [], '2024-12-25', '2025-12-25');
+  const fue353 = tocaban353.filter((_, i) => i % 10 !== 9);
+  for (const f of fue353) await db.query('insert into logs (user_id, fecha) values ($1, $2)', [anio353, f]);
+  for (let i = 0; i < 10; i++) {
+    await db.query(`insert into prs (user_id, ejercicio, peso, reps, es_real, fecha) values ($1, 'press_banca', $2, 1, true, $3)`, [anio353, 60 + i, fue353[i * 3]]);
+  }
+  const anioL353 = await logros353(anio353);
+  const pct353 = Math.round((fue353.length / tocaban353.length) * 100);
+  const deAnio353 = Object.entries(anioL353.ganadas).filter(([id]) => id.startsWith('2025-') && !/racha/.test(id)).sort();
+  chequear('2025 cerrado: el % es el del resumen y gana «más del»; los doce meses y diez marcas; con la fecha del 25/12', [pct353, deAnio353], [
+    90, ['2025-asistencia-50', '2025-asistencia-80', '2025-doce-meses', '2025-marcas-10'].map((id) => [id, '2025-12-25']),
+  ]);
+  chequear('el año abierto (2026) no se gana: dice cuánto falta', [anioL353.ganadas['2026-marcas-10'] ?? null, (anioL353.progreso['2026-marcas-10'] ?? []).map(Number)], [null, [0, 10]]);
+
+  // ---- 7. Lo que da la base, el teléfono lo sabe nombrar y dibujar ----
+  const { DE_VIDA, DEL_ANIO, idEnLaBase } = await import('../nucleo/logros.ts');
+  const { TEXTOS_ES: TX353 } = await import('../nucleo/textos.ts');
+  const { DIBUJOS } = await import('../movil/src/logros/dibujos.ts');
+  const catalogo353 = new Set([...DE_VIDA.map((l) => idEnLaBase(l, 2025)), ...DEL_ANIO.map((l) => idEnLaBase(l, 2025))]);
+  const deLaBase353 = [...new Set([...Object.keys(r353.progreso), ...Object.keys(anioL353.progreso), ...Object.keys(otro353l.ganadas)].map((id) => id.replace(/^\d{4}-/, '2025-')))];
+  chequear('toda medalla que da la base está en el catálogo', deLaBase353.filter((id) => !catalogo353.has(id)), []);
+  const sinNada353 = [...DE_VIDA, ...DEL_ANIO].filter((l) => {
+    const t = (l.familia === 'delAnio' ? TX353.logros.delAnio : TX353.logros.deVida)[l.id];
+    return !t?.nombre || !t?.como || !DIBUJOS[l.familia === 'delAnio' ? `anio:${l.id}` : l.id];
+  });
+  chequear('y cada una del catálogo tiene nombre, cómo y dibujo', sinNada353.map((l) => l.id), []);
+  chequear('las medallas están en test:real', /probar-medallas\.mjs/.test(deBug('supabase', 'pruebas-reales.mjs')), true);
 }
 console.log(`\n${ok} pasaron, ${fallos.length} fallaron`);
 if (rojos.length) console.log(`${rojos.length} rojos conocidos, esperando su arreglo: ${rojos.join(' | ')}`);
