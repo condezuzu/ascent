@@ -2209,8 +2209,8 @@ const ES = {
     tuAnioEnAscent: 'Tu año en Ascent',
     // La tarjeta de Novedades y el aviso (galerías 30 y 33).
     novedad: 'Novedad',
-    novedadFecha: '25·12',
-    novedadDesde: '25 de diciembre',
+    novedadFecha: '1·12',
+    novedadDesde: '1 de diciembre',
     novedadBajada: (anio: number) => `Todo lo que entrenaste en ${anio}, lámina por lámina.`,
     miAnio: 'Mi año',
     queEs: 'Qué es',
@@ -2218,14 +2218,15 @@ const ES = {
     aviso: 'Encuentra tu resumen del año en Ajustes',
     novedadPasos: (anio: number) => [
       { que: 'Qué es', texto: `Tu ${anio} en láminas: los días que fuiste, los kilos que moviste, tus marcas y tus rachas.` },
-      { que: 'Dónde está', texto: 'Aquí, en Ajustes, en esta tarjeta. Desde el 25 de diciembre.' },
+      { que: 'Dónde está', texto: 'Aquí, en Ajustes, en esta tarjeta. Del 1 de diciembre al 8 de enero.' },
       { que: 'Cómo se ve', texto: 'Pasa solo. Toca a la derecha para seguir, a la izquierda para volver; mantén para pausar.' },
     ],
     novedadPaginas: ['Días', 'Kilos', 'Horas'],
     marca: 'Ascent',
     lema: 'Todo lo que hiciste este año.',
     desdeElAlta: (fecha: string) => ['', `Desde el ${fecha}`, ', cuando descargaste Ascent: todo se cuenta desde ese día.'],
-    desdeNavidad: () => ['', 'Desde el 25 de diciembre', ': un año entero, de Navidad a Navidad.'],
+    // Antes de Navidad el año todavía no terminó: cuenta hasta hoy (3/12, adelantado).
+    desdeNavidad: (completo: boolean) => ['', 'Desde el 25 de diciembre', completo ? ': un año entero, de Navidad a Navidad.' : ' del año pasado hasta hoy.'],
     tocaParaEmpezar: 'Toca para empezar',
     fuiste: 'Fuiste',
     deLosQueTocaban: (n: number) => `de los ${n} días que te tocaban`,

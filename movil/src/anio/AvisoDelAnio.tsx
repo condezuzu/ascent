@@ -40,7 +40,7 @@ function PortalDelAnio() {
     let reloj: ReturnType<typeof setTimeout> | undefined;
     const dejar = eventos.escuchar(ANIO_PORTAL, (dato) => {
       const p = dato as Portal;
-      const ir = () => router.push(p.antes ? '/mi-anio?antes=1' : '/mi-anio');
+      const ir = () => router.push('/mi-anio');
       void sinMovimiento().then((quieto) => {
         if (quieto || !(p.w > 0 && p.h > 0)) return ir();
         v.setValue(0);
@@ -85,7 +85,6 @@ export default function AvisoDelAnio({ enInicio }: { enInicio: boolean }) {
   const cartel = useCartelVisible();
   const [visible, setVisible] = useState(false);
   const mostrando = useRef(false);
-  const adelantoPendiente = useRef(false);
   const [punto, rollo, icono, texto, brillo, tiempo, sale] = useRef([0, 0, 0, 0, 0, 1, 1].map((x) => new Animated.Value(x))).current;
   const corriendo = useRef<Animated.CompositeAnimation | null>(null);
   const ahora = useRef({ enInicio, cartel: !!cartel });
@@ -97,21 +96,15 @@ export default function AvisoDelAnio({ enInicio }: { enInicio: boolean }) {
     const n = await novedadDelAnio().catch(() => null);
     if (!n) return;
     const clave = claveAvisoDelAnio(n.uid);
-    if (n.antes) {
-      // El adelanto: solo cuando se lo pide, y no deja nada anotado.
-      if (!adelantoPendiente.current) return;
-    } else {
-      const [abierto, ultimo] = await Promise.all([
-        plataforma.almacenamiento.leer(claveAnioAbierto(n.uid, n.anio)).catch(() => null),
-        plataforma.almacenamiento.leer(clave).catch(() => null),
-      ]);
-      if (!tocaElAviso(hoyISO(), !!abierto, ultimo)) return;
-    }
+    const [abierto, ultimo] = await Promise.all([
+      plataforma.almacenamiento.leer(claveAnioAbierto(n.uid, n.anio)).catch(() => null),
+      plataforma.almacenamiento.leer(clave).catch(() => null),
+    ]);
+    if (!tocaElAviso(hoyISO(), !!abierto, ultimo)) return;
     // Mientras se preguntaba pudo empezar un entrenamiento, llegar un pedido o cambiar de pestaña.
     if (!puede()) return;
     mostrando.current = true;
-    adelantoPendiente.current = false;
-    if (!n.antes) void plataforma.almacenamiento.guardar(clave, hoyISO()).catch(() => undefined);
+    void plataforma.almacenamiento.guardar(clave, hoyISO()).catch(() => undefined);
     setVisible(true);
   }, []);
 
@@ -119,10 +112,7 @@ export default function AvisoDelAnio({ enInicio }: { enInicio: boolean }) {
     if (enInicio && !cartel) void mirar();
   }, [enInicio, cartel, mirar]);
   useEffect(() => {
-    const alMirar = eventos.escuchar(ANIO_MIRAR, (dato) => {
-      if ((dato as { adelanto?: boolean } | undefined)?.adelanto) adelantoPendiente.current = true;
-      void mirar();
-    });
+    const alMirar = eventos.escuchar(ANIO_MIRAR, () => void mirar());
     const alVolver = plataforma.ciclo.alCambiar((si) => {
       if (si) void mirar();
     });

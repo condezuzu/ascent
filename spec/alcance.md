@@ -404,9 +404,12 @@ humano.
   - Decidido el 27/11 (galería 28 a 33, versión 45):
     - **Todos los años, solo, sin publicar nada** (pedido el 27/11): el año sale de la fecha, no se escribe a
       mano en ningún lado (textos, tarjeta de Novedades, aviso, la cinta de las medallas del año).
-    - **Aparece el 25/12 a las 00:00, hora del teléfono, y se va a los 15 días.** El primero cuenta desde que
-      se creó la cuenta; después, de Navidad a Navidad. Sin al menos 10 días entrenados no hay resumen, y una
-      lámina sin datos se saltea (pasos sin Apple Salud).
+    - ~~Aparece el 25/12 a las 00:00 y se va a los 15 días.~~ **Cambiado el 3/12 (a pedido, «ya empezaron a salir
+      todos los resúmenes»): se ve del 1/12 al 8/1, hora del teléfono, todos los años.** Antes de Navidad cuenta
+      hasta el día en que lo abres y se va sumando; desde el 25/12, el año entero. Las medallas del año se siguen
+      ganando el 25/12 (antes, la lámina muestra las ya alcanzadas). El primero cuenta desde que se creó la cuenta;
+      después, de Navidad a Navidad. Sin al menos 10 días entrenados no hay resumen, y una lámina sin datos se
+      saltea (pasos sin Apple Salud).
     - 13 láminas. El «%» de pierna es la encuesta de Tonal (2023, 52 %), con la fuente abajo; no hay estadística
       mundial seria de saltear pierna. Pasos sobre un mapa de la comparación (Tour de Francia, Camino…).
     - Una sola lámina de amigos (más de 3): podio de fuerza con el top 3, puntos DOTS por ejercicio, días y

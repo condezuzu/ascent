@@ -22716,9 +22716,12 @@ console.log('\n349. El resumen del año: cuándo se ve, qué cuenta y con qué s
 {
   const A = await import('../nucleo/resumenDelAnio.ts');
   const { restarDias } = await import('../nucleo/fechas.ts');
-  chequear('se ve del 25/12 a las 00:00 hasta 15 días después, con el año de la fecha', [
-    A.anioALaVista('2026-12-24'), A.anioALaVista('2026-12-25'), A.anioALaVista('2026-12-31'), A.anioALaVista('2027-01-08'), A.anioALaVista('2027-01-09'), A.anioALaVista('2027-06-01'), A.anioALaVista('2027-12-25'),
-  ], [null, 2026, 2026, 2026, null, null, 2027]);
+  chequear('se ve del 1/12 al 8/1 (adelantado el 3/12), con el año de la fecha', [
+    A.anioALaVista('2026-11-30'), A.anioALaVista('2026-12-01'), A.anioALaVista('2026-12-24'), A.anioALaVista('2026-12-25'), A.anioALaVista('2027-01-08'), A.anioALaVista('2027-01-09'), A.anioALaVista('2027-06-01'), A.anioALaVista('2027-12-01'),
+  ], [null, 2026, 2026, 2026, 2026, null, null, 2027]);
+  chequear('antes de Navidad cuenta hasta hoy; desde el 25/12, el año entero', [
+    A.hastaDelResumen(2026, '2026-12-03'), A.hastaDelResumen(2026, '2026-12-24'), A.hastaDelResumen(2026, '2026-12-25'), A.hastaDelResumen(2026, '2027-01-05'),
+  ], ['2026-12-03', '2026-12-24', '2026-12-24', '2026-12-24']);
   chequear('el primero cuenta desde el alta; los siguientes, de Navidad a Navidad; antes de tiempo, hasta hoy', [
     A.periodoDelAnio(2026, '2026-03-02'), A.periodoDelAnio(2027, '2026-03-02'), A.periodoDelAnio(2026, '2026-12-26'), A.periodoDelAnio(2026, '2026-03-02', '2026-11-28'),
   ], [
