@@ -6,6 +6,8 @@ import type { UsuarioPublico } from '@nucleo/tipos';
 import FotoGrande from './FotoGrande';
 import RutinaDe from './RutinaDe';
 import Medallas from './Medallas';
+import LogrosAlLado from './logros/LogrosAlLado';
+import { puestasDe } from './logros/usoDeLogros';
 import { aceptarAmistad, pedirAmistad } from '@compartido/ranking';
 import { useEnVuelo } from '@compartido/useEnVuelo';
 import { useRefrescoDeFirmadas } from '@compartido/useRefrescoDeFirmadas';
@@ -57,6 +59,7 @@ export default function PerfilDeAmigo() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [datos, setDatos] = useState<Datos | null>(null);
   const [dots, setDots] = useState<number | null>(null);
+  const [puestas, setPuestas] = useState<(string | null)[]>([null, null, null]);
   // Sus amigos (migración 78): null = no se dibuja la sección.
   const [amigosDe, setAmigosDe] = useState<UsuarioPublico[] | null>(null);
   const [yoId, setYoId] = useState('');
@@ -100,6 +103,7 @@ export default function PerfilDeAmigo() {
     // solo el número, que los amigos ya ven en el ranking (§16.7).
     if (d?.esAmigo) {
       void cargarAmigosDe(supabase, id).then(setAmigosDe).catch(() => undefined);
+      void puestasDe(id).then(setPuestas).catch(() => undefined);
       supabase.rpc('ranking_fuerza').then(({ data }) => {
         const fila = (data as { id: string; dots: number }[] | null)?.find((f) => f.id === id);
         setDots(fila && typeof fila.dots === 'number' ? fila.dots : null);
@@ -210,17 +214,18 @@ export default function PerfilDeAmigo() {
             <Avatar url={usuario.avatar_url} nombre={usuario.username} tam={52} />
           </Tocable>
           <View style={{ flex: 1 }}>
-            {/* SUS MEDALLAS, al lado de su nombre y del mismo alto, igual que
-                en tu perfil. Se pueden tocar: es la única forma de saber qué
-                son, y acá no hay ningún botón con el que competir. */}
-            <Medallas
-              medallas={datos.medallas}
-              tam={20}
-              nombre={<Text style={estilos.nombre}>{usuario.username}</Text>}
-            />
+            {/* AL LADO DE SU NOMBRE, SUS TRES MEDALLAS (3/12, igual que en tu perfil); las de marca bajan a su fila.
+                Se pueden tocar: es la única forma de saber qué son, y acá no hay ningún botón con el que competir. */}
+            <View style={estilos.nombreFila}>
+              <Text style={estilos.nombre}>{usuario.username}</Text>
+              <LogrosAlLado puestas={puestas} tam={20} />
+            </View>
             <View style={estilos.meta}>
               <Insignia rango={numeroDeRango(usuario.racha_actual)} tam={16} />
               <Text style={estilos.metaTexto}>{T.stats.rachaDe(enDias(usuario.racha_actual))}</Text>
+            </View>
+            <View style={estilos.medallasAbajo}>
+              <Medallas medallas={datos.medallas} tam={20} />
             </View>
             {esAmigo && dots !== null && (
               <Text style={estilos.dots}>
@@ -319,6 +324,8 @@ const estilos = conTema(() => StyleSheet.create({
   volverSuelto: { paddingTop: 60, paddingHorizontal: 24, paddingBottom: 10 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8, marginBottom: 22 },
   nombre: { color: C.tinta, fontSize: 18, fontWeight: '500' },
+  nombreFila: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  medallasAbajo: { marginTop: 8 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
   metaTexto: { color: C.sub, fontSize: 13 },
   dots: { color: C.sub, fontSize: 12, marginTop: 4, fontFamily: L.dato },

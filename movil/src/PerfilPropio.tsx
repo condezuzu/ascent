@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import RutinaDe from './RutinaDe';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { cargarMiPerfil, ultimoMiPerfil, type DatosDePerfil } from '@compartido/perfil';
 import FotoGrande from './FotoGrande';
 import { subirAvatar } from '@compartido/avatar';
@@ -18,6 +18,11 @@ import { miId } from '@compartido/quienSoy';
 import { prepararFoto } from './foto';
 import Avatar from './Avatar';
 import Medallas from './Medallas';
+import LogrosAlLado from './logros/LogrosAlLado';
+import { useMisLogros } from './logros/usoDeLogros';
+import { cuantas } from '@nucleo/logros';
+import { hoyISO } from '@nucleo/fechas';
+import { Fantasma } from './roles';
 import FondoEspacial from './FondoEspacial';
 import FotosQueVen from './FotosQueVen';
 import GloboPrimeraVez from './GloboPrimeraVez';
@@ -53,6 +58,18 @@ import Tocable from './Tocable';
  */
 export default function PerfilPropio() {
   const router = useRouter();
+  const { mis: logros, cargar: recargarLogros } = useMisLogros();
+  // Al volver del muro, tus tres pueden ser otras.
+  const yaTuvoFoco = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!yaTuvoFoco.current) {
+        yaTuvoFoco.current = true;
+        return;
+      }
+      void recargarLogros();
+    }, [recargarLogros])
+  );
   const arriba = useArriba(60);
   const [datos, setDatos] = useState<DatosDePerfil | null>(() => ultimoMiPerfil());
   const [dots, setDots] = useState<number | null>(null);
@@ -194,25 +211,35 @@ export default function PerfilPropio() {
             <Avatar url={perfil.avatar_url} nombre={perfil.username} tam={76} />
           </Tocable>
           <View style={estilos.identidad}>
-            {/* LAS MEDALLAS VAN EN LA MISMA FILA QUE EL NOMBRE y del alto del
-                nombre. Estuvieron debajo y chicas un rato, por miedo a que un
-                nombre largo las empujara afuera; el miedo estaba mal resuelto
-                —lo arregla `flexWrap`, no esconderlas—. */}
-            <Medallas
-              medallas={datos.medallas}
-              mejorRacha={perfil.mejor_racha}
-              nombre={<Text style={estilos.nombre}>{perfil.username}</Text>}
-            />
+            {/* AL LADO DEL NOMBRE, TUS TRES MEDALLAS (galería 29; decidido el 3/12): tocarlas abre el muro. La de rango
+                y las de marca bajan a su fila, debajo de la racha. `flexWrap` para un nombre largo. */}
+            <View style={estilos.nombreFila}>
+              <Text style={estilos.nombre}>{perfil.username}</Text>
+              {logros && <LogrosAlLado puestas={logros.puestas} alTocar={() => router.push('/medallas')} />}
+            </View>
             <View style={estilos.meta}>
               <Insignia rango={numeroDeRango(perfil.racha_actual)} tam={16} />
               <Text style={estilos.metaTexto}>
                 {subiendo ? T.yo.subiendoFoto : T.yo.deRacha(perfil.racha_actual)}
               </Text>
             </View>
+            {/* Un poco abajo: la cinta de la medalla de rango sube más que el disco y tapaba la racha. */}
+            <View style={estilos.medallasAbajo}>
+              <Medallas medallas={datos.medallas} mejorRacha={perfil.mejor_racha} />
+            </View>
             {dots !== null && (
               <Text style={estilos.dots}>
                 <Text style={estilos.dotsNumero}>{conComa(String(dots))}</Text> DOTS
               </Text>
+            )}
+            {logros && (
+              <Fantasma
+                testID="abrir-medallas"
+                texto={T.logros.titulo}
+                dato={T.logros.deCuantas(String(cuantas(logros, hoyISO()).tengo), String(cuantas(logros, hoyISO()).de))}
+                alTocar={() => router.push('/medallas')}
+                alinear="flex-start"
+              />
             )}
           </View>
         </View>
@@ -283,6 +310,8 @@ const estilos = StyleSheet.create({
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8, marginBottom: 26 },
   identidad: { flex: 1 },
   nombre: { color: C.tinta, fontSize: 22, fontWeight: '500' },
+  nombreFila: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  medallasAbajo: { marginTop: 10 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   metaTexto: { color: C.sub, fontSize: 13 },
   dots: { color: C.sub, fontSize: 12, marginTop: 4, fontFamily: L.dato },

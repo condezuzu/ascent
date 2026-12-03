@@ -124,6 +124,8 @@
 //      deshacer, «Solo hoy», «Hacer ahora», el interruptor con el guardado colgado y con señal, y lo de Stats (1/12).
 //  56. probar-peso-de-moss — con Moss vinculado, Stats › Peso dibuja los pesos de Moss, «Anotar peso» arranca del
 //      último y el DOTS sale con él; uno anotado hoy en Ascent manda (2/12, migración 105).
+//  57. probar-medallas — la base decide y la pantalla lo muestra igual: tu perfil y el muro cuentan lo mismo, cada
+//      filtro lo suyo, una que no tienes no se pone, y tus tres quedan en la base y las ve tu amigo (3/12, migración 106).
 //
 // NECESITA LOS DOS DEV SERVERS PRENDIDOS: la web en :3020 y la nativa en
 // :8090. No los levanta: compilar mientras otro dev server corre es justo lo
@@ -202,6 +204,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'la novedad del resumen del año, del 24/12 al 9/1', archivo: 'probar-novedad-anio.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'cambiar la lista de hoy ahí mismo', archivo: 'probar-cambiar-la-lista.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'el peso de Moss en Stats y en el DOTS', archivo: 'probar-peso-de-moss.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: 'las medallas: la base decide, la pantalla muestra', archivo: 'probar-medallas.mjs', args: [], navegador: true }]),
 ];
 
 if (!soloApi) {

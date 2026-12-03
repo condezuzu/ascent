@@ -19,6 +19,8 @@ import { LLEGA } from '../movimiento';
 import { Cuenta, E, entre, miles, Quieto, suave, useLatido, useReloj } from './Entra';
 import { MAPAS_DEL_ANIO } from './mapasDelAnio';
 import type { MiAnio } from './datosDelAnio';
+import { DEL_ANIO as LOGROS_DEL_ANIO, type Logro } from '@nucleo/logros';
+import DiscoDeLogro, { textosDe } from '../logros/DiscoDeLogro';
 
 /** Lo que cada lámina recibe: los datos, el color de su rango y cómo cambiar el cuerpo de fondo (la racha). */
 export type Contexto = { d: MiAnio; pal: Paleta; ponerRango: (r: number) => void; alCompartir: () => void; alDeNuevo: () => void };
@@ -757,6 +759,39 @@ function Celda({ titulo, valor, pie, d, palabra }: { titulo: string; valor: stri
   );
 }
 
+// ------------------------------------------------------------ las medallas del año (galería 28)
+const PESO_MATERIAL: Record<Logro['material'], number> = { origen: 0, galaxia: 1, estrella: 2, planeta: 3, luna: 4 };
+function MedallasDelAnio({ d, pal }: Contexto) {
+  // Las tres de más valor (por el material); si ganaste más, el número dice cuántas.
+  const tres = d.medallas
+    .map((id) => LOGROS_DEL_ANIO.find((l) => l.id === id))
+    .filter((l): l is Logro => !!l)
+    .sort((a, b) => PESO_MATERIAL[a.material] - PESO_MATERIAL[b.material])
+    .slice(0, 3);
+  return (
+    <View style={e.lamina}>
+      <Kicker texto={T.anio.tusMedallas(d.resumen.periodo.anio)} c={pal.claro} />
+      <E como="golpe" d={400}>
+        <Text style={[e.ganaste, sombra]}>{T.anio.ganaste(d.medallas.length)}</Text>
+      </E>
+      <View style={e.medio}>
+        {tres.map((l, i) => (
+          <E key={l.id} como="gira" d={1100 + i * 600} style={e.medalla}>
+            <DiscoDeLogro logro={l} tam={64} />
+            <View style={e.medallaTextos}>
+              <Text style={[e.medallaNombre, sombra]}>{textosDe(l).nombre}</Text>
+              <Text style={e.medallaComo}>{textosDe(l).como}</Text>
+            </View>
+          </E>
+        ))}
+      </View>
+      <E d={3300} style={e.pie}>
+        <Text style={e.medallaComo}>{T.anio.quedanEnTuPerfil}</Text>
+      </E>
+    </View>
+  );
+}
+
 function Cierre({ d, pal, alCompartir, alDeNuevo }: Contexto) {
   const r = d.resumen;
   const t = useReloj(2100);
@@ -827,6 +862,7 @@ export function laminasDe(d: MiAnio): Lamina[] {
     r.favorito && { id: 'favorito', ms: 8500, rango: 4, cuerpo: [175, -265, 0.75, 0.8], luz: [60, 180, 1.3], Contenido: Favorito },
     d.podio && { id: 'amigos', ms: 9500, rango: 6, cuerpo: [170, -300, 0.6, 0.55], luz: [0, 140, 1.2], Contenido: Amigos },
     r.racha && { id: 'racha', ms: 11500, rango: 1, cuerpo: [0, -146, 0.85, 1], luz: [0, -130, 1.25], Contenido: Racha },
+    d.medallas.length > 0 && { id: 'medallas', ms: 8000, rango: 5, cuerpo: [170, -270, 0.8, 0.75], luz: [0, 60, 1.3], Contenido: MedallasDelAnio },
     { id: 'cierre', ms: 0, rango: tuyo, cuerpo: [110, -236, 1.15, 1], luz: [80, -200, 1.4], Contenido: Cierre },
   ];
   return todas.filter((x): x is Lamina => !!x);
@@ -846,6 +882,11 @@ const e = StyleSheet.create({
   t: { fontSize: 16, lineHeight: 22, marginTop: 14, color: K.tinta, maxWidth: 260 },
   igual: { fontFamily: L.racha, fontWeight: '300', fontSize: 24, lineHeight: 28, color: K.tinta, maxWidth: 230 },
   medio: { marginVertical: 'auto', paddingVertical: 12 },
+  ganaste: { fontFamily: L.racha, fontWeight: '300', fontSize: 42, lineHeight: 46, marginTop: 10, color: K.tinta },
+  medalla: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 8 },
+  medallaTextos: { flex: 1, gap: 2 },
+  medallaNombre: { fontSize: 18, fontWeight: '600', color: K.tinta },
+  medallaComo: { fontSize: 13, lineHeight: 18, color: K.sub },
   pie: { marginTop: 'auto', paddingTop: 13, borderTopWidth: 1, borderTopColor: conAlfa(K.blanco, 0.16), flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 },
   pieTexto: { fontSize: 13, color: K.sub, flexShrink: 1 },
   pieDato: { fontFamily: L.dato, fontSize: 12.5, color: K.tinta },

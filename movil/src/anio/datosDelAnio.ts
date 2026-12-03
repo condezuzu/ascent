@@ -2,6 +2,7 @@ import { quienSoy } from '@compartido/quienSoy';
 import { cargarMisRutinas } from '@compartido/rutinas';
 import { versionDelEsquema } from '@compartido/esquema';
 import { disponible } from '@nucleo/esquema';
+import { DEL_ANIO, type MisLogros } from '@nucleo/logros';
 import { aISO, hoyISO } from '@nucleo/fechas';
 import { leerMeta, CLAVE_META_PASOS } from '@nucleo/pasos';
 import {
@@ -30,6 +31,8 @@ export type MiAnio = {
   racha: number;
   catalogo: Map<string, { nombre: string; grupo: string }>;
   podio: { gente: EnElPodio[]; puesto: number } | null;
+  /** Las medallas del año que ganaste (sin el año: `asistencia-80`), en el orden del catálogo. */
+  medallas: string[];
 };
 
 /**
@@ -118,6 +121,18 @@ export async function traerMiAnio(antes = false): Promise<MiAnio | null> {
           uid,
           amigos.count ?? 0,
         );
-  return { uid, resumen, alta: periodo.desde === alta ? alta : null, racha: perfil.racha_actual ?? 0, catalogo, podio };
+  // Las medallas del año: la base las da al cerrar el año (el 25/12); en el adelanto, las que ya alcanzaste.
+  let medallas: string[] = [];
+  if (disponible('logros', version)) {
+    const { data } = await supabase.rpc('mis_logros');
+    const mis = data as MisLogros | null;
+    if (mis) {
+      medallas = DEL_ANIO.map((l) => l.id).filter((id) => {
+        const p = mis.progreso[`${anio}-${id}`];
+        return !!mis.ganadas[`${anio}-${id}`] || (antes && !!p && Number(p[0]) >= Number(p[1]));
+      });
+    }
+  }
+  return { uid, resumen, alta: periodo.desde === alta ? alta : null, racha: perfil.racha_actual ?? 0, catalogo, podio, medallas };
 }
 

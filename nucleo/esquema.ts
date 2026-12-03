@@ -94,6 +94,8 @@ export const REQUIERE = {
   diaConLoDeLaRutina: 103,
   /** El resumen del año: los días y la constancia de los amigos (`anio_de_amigos`). */
   anioDeAmigos: 104,
+  /** Las medallas (galería 29): las calcula la base (`mis_logros`) y eliges tres (`poner_logro`). */
+  logros: 106,
 } as const;
 
 export type Funcion = keyof typeof REQUIERE;
