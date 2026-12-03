@@ -157,8 +157,12 @@ try {
   // ---- EL 2/12: SE TOCA Y SE ABRE ----
   chequear('el 2/12 vuelve a salir', await abrir(`${ANIO}-12-02T10:00:00-03:00`), true);
   await page.getByText(TX.anio.aviso, { exact: true }).first().waitFor({ timeout: 5000 });
-  // LO QUE SE MUEVE, SE MUEVE: en una captura sola, quieto no se nota. Se mide mientras se ve el aviso, que es la primera
-  // vuelta de la tarjeta (ya está montada en Ajustes): en la vista web, un loop de una sola animación con el motor nativo
+  // Se toca ya desplegado: tocado mientras se abre, el toque no lo agarra.
+  await page.waitForTimeout(900);
+  await tocarAviso();
+  await tarjeta().waitFor({ state: 'visible', timeout: 10000 });
+  // LO QUE SE MUEVE, SE MUEVE: en una captura sola, quieto no se nota. Se mide recién montada la tarjeta (la recarga del
+  // 2/12 desmonta Ajustes), en su primera vuelta: en la vista web, un loop de una sola animación con el motor nativo
   // corre una vez y queda ahí (`_startNativeLoop` de react-native-web). Que se repita es del teléfono: esto no lo prueba.
   const [luz, lamina] = await page.evaluate(async () => {
     const lugares = [new Set(), new Set()];
@@ -169,9 +173,6 @@ try {
     return lugares.map((l) => l.size);
   });
   chequear('la luz recorre el borde y la lámina flota', [luz >= 3 || `la luz, ${luz} lugares`, lamina >= 3 || `la lámina, ${lamina} lugares`], [true, true]);
-  await tocarAviso();
-  await tarjeta().waitFor({ state: 'visible', timeout: 10000 });
-  await page.waitForTimeout(600);
   await page.screenshot({ path: join(SALIDA, '2-tarjeta-encendida.png') });
   chequear('tocarlo lleva a la tarjeta, con el año de hoy', (await tarjeta().innerText()).includes(TX.anio.novedadBajada(ANIO)), true);
   await page.waitForTimeout(1600);
