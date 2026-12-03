@@ -18,6 +18,7 @@ import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './uti
 limiteDeSonda(10);
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const { restarDias, hoyISO } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'fechas.ts')).href);
+const { TEXTOS_ES: TX } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'textos.ts')).href);
 const SALIDA = join(AQUI, '..', 'capturas', 'mi-anio');
 mkdirSync(SALIDA, { recursive: true });
 
@@ -127,7 +128,10 @@ await page.route('**/rest/v1/friendships*', async (ruta) => {
   return ruta.fulfill({ response: r, headers: { ...r.headers(), 'content-range': '*/4', 'access-control-expose-headers': 'Content-Range' } });
 });
 
-const ESPERA = { portada: 4800, dias: 4200, kilos: 4200, horas: 4600, progreso: 5400, marcas: 4200, pierna: 4600, favorito: 4400, amigos: 4800, racha: 7600, cierre: 2600 };
+const ESPERA = { portada: 4800, dias: 4200, kilos: 4200, horas: 4600, progreso: 5400, marcas: 4200, pierna: 4600, favorito: 4400, amigos: 4800, racha: 7600, medallas: 4200, cierre: 2600 };
+// Las medallas del año (3/12): en el adelanto, las que ya alcanzaste; cuántas, lo dice la base.
+const misLogros = (await s.rpc('mis_logros')).data;
+const alcanzadas = Object.entries(misLogros?.progreso ?? {}).filter(([id, [v, m]]) => id.startsWith(`${hoy.slice(0, 4)}-`) && Number(v) >= Number(m)).length;
 try {
   await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 240000 });
   await pasarLaEntradaNativa(page);
@@ -151,6 +155,9 @@ try {
       const texto = await page.locator('[data-testid="anio-dias"]').innerText();
       chequear('«Fuiste» son los días sembrados', Number(texto.split('\n').map((l) => l.trim()).find((l) => /^\d+$/.test(l))), dias.length);
     }
+    if (lamina === 'medallas') {
+      chequear('las medallas del año: cuántas, como dice la base', (await page.locator('[data-testid="anio-medallas"]').innerText()).includes(TX.anio.ganaste(alcanzadas)), true);
+    }
     if (lamina === 'cierre') break;
     // Si ya pasó sola (con la compu cargada, la espera y la foto llegan a lo que dura), tocar se saltearía la siguiente:
     // así faltó «marcas» en test:real el 2/12; con 9 s de espera en progreso pasa siempre.
@@ -159,11 +166,13 @@ try {
     await page.waitForTimeout(300);
   }
   console.log(`  láminas: ${vistas.join(' · ')}`);
-  chequear('salen todas las que tienen datos, en orden (sin pasos: la web no tiene Salud)', vistas, ['portada', 'dias', 'kilos', 'horas', 'progreso', 'marcas', 'pierna', 'favorito', 'amigos', 'racha', 'cierre']);
+  chequear('salen todas las que tienen datos, en orden (sin pasos: la web no tiene Salud)', vistas, [
+    'portada', 'dias', 'kilos', 'horas', 'progreso', 'marcas', 'pierna', 'favorito', 'amigos', 'racha', ...(alcanzadas ? ['medallas'] : []), 'cierre',
+  ]);
   // Tocar a la izquierda vuelve.
   await page.mouse.click(40, 500);
   await page.waitForTimeout(400);
-  chequear('tocar a la izquierda vuelve a la anterior', await page.locator('[data-testid="anio-racha"]').count(), 1);
+  chequear('tocar a la izquierda vuelve a la anterior', await page.locator(`[data-testid="anio-${vistas[vistas.length - 2]}"]`).count(), 1);
   await page.locator('[data-testid="mi-anio-cerrar"]').first().click();
   await page.waitForTimeout(1200);
   chequear('cerrar se va', await page.locator('[data-testid="mi-anio"]').count(), 0);

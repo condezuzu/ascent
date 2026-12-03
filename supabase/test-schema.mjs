@@ -21215,6 +21215,7 @@ console.log('\n321. El piso de 4,5:1 de la nativa: los colores y lo que los aten
     ['FilaRutina.tsx', 'el dedo encima: un instante'], ['GraficoPasos.tsx', 'la línea de la meta'],
     ['Ranking.tsx', 'el dedo encima: un instante'], ['RutinaDe.tsx', 'el dedo encima: un instante'],
     ['RutinaPlegada.tsx', 'el dedo encima: un instante'], ['StatsGeneral.tsx', 'la insignia de un rango y el día de descanso'],
+    ['DiscoDeLogro.tsx', 'el disco de una medalla que no tienes: su nombre va en otro color, no baja con él'],
   ]);
   const fuentes321 = dir321(join(raiz321, 'movil'), { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile() && /\.tsx$/.test(e.name) && !e.parentPath.includes('node_modules') && !e.parentPath.includes('targets'))
@@ -21299,8 +21300,8 @@ console.log('\n323. Una sola paleta para toda la nativa (30/10)');
     .filter((e) => e.isFile() && /\.tsx?$/.test(e.name) && !e.parentPath.includes('node_modules'))
     .map((e) => join(e.parentPath, e.name)));
   const FUERA323 = /[\\/](colores\.ts|coloresFijos\.ts|coloresDeMoss\.ts|Minimo\.tsx|Raiz\.tsx|HudDiagnostico\.tsx|useTema\.ts)$|bienvenida[\\/]/;
-  // El logo y la estrella de las vidas son dibujos con sus colores, iguales en todos los rangos.
-  const CON_COLOR323 = /(EntradaDeLaApp\.tsx|Estrella\.tsx)$/;
+  // El logo, la estrella de las vidas y las medallas son dibujos con sus colores, iguales en todos los rangos.
+  const CON_COLOR323 = /(EntradaDeLaApp\.tsx|Estrella\.tsx|logros[\\/]dibujos\.ts)$/;
   const TENIDO323 = /(?<![A-Za-z0-9_])C\.(fondo|claro|principal|linea|lineaFuerte|diaLleno|diaVacio|bordeChip|bordeMeta|fondoMeta|bordeSerie|bordeOcto|cuadro|celdaVacia|barra[A-Z]\w*)(?![A-Za-z0-9_])/;
   const sinTema323 = [];
   const sinConTema323 = [];
@@ -23068,6 +23069,20 @@ console.log('\n353. Las medallas: las decide la base (3/12, galería 29, migraci
     90, ['2025-asistencia-50', '2025-asistencia-80', '2025-doce-meses', '2025-marcas-10'].map((id) => [id, '2025-12-25']),
   ]);
   chequear('el año abierto (2026) no se gana: dice cuánto falta', [anioL353.ganadas['2026-marcas-10'] ?? null, (anioL353.progreso['2026-marcas-10'] ?? []).map(Number)], [null, [0, 10]]);
+
+  // ---- 7. Lo que da la base, el teléfono lo sabe nombrar y dibujar ----
+  const { DE_VIDA, DEL_ANIO, idEnLaBase } = await import('../nucleo/logros.ts');
+  const { TEXTOS_ES: TX353 } = await import('../nucleo/textos.ts');
+  const { DIBUJOS } = await import('../movil/src/logros/dibujos.ts');
+  const catalogo353 = new Set([...DE_VIDA.map((l) => idEnLaBase(l, 2025)), ...DEL_ANIO.map((l) => idEnLaBase(l, 2025))]);
+  const deLaBase353 = [...new Set([...Object.keys(r353.progreso), ...Object.keys(anioL353.progreso), ...Object.keys(otro353l.ganadas)].map((id) => id.replace(/^\d{4}-/, '2025-')))];
+  chequear('toda medalla que da la base está en el catálogo', deLaBase353.filter((id) => !catalogo353.has(id)), []);
+  const sinNada353 = [...DE_VIDA, ...DEL_ANIO].filter((l) => {
+    const t = (l.familia === 'delAnio' ? TX353.logros.delAnio : TX353.logros.deVida)[l.id];
+    return !t?.nombre || !t?.como || !DIBUJOS[l.familia === 'delAnio' ? `anio:${l.id}` : l.id];
+  });
+  chequear('y cada una del catálogo tiene nombre, cómo y dibujo', sinNada353.map((l) => l.id), []);
+  chequear('las medallas están en test:real', /probar-medallas\.mjs/.test(deBug('supabase', 'pruebas-reales.mjs')), true);
 }
 console.log(`\n${ok} pasaron, ${fallos.length} fallaron`);
 if (rojos.length) console.log(`${rojos.length} rojos conocidos, esperando su arreglo: ${rojos.join(' | ')}`);
