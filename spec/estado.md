@@ -107,7 +107,8 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   (lo de siempre, con sus correcciones) y **Lo que sigue** (lo de hoy en la rutina activa que falta), con una columna
   de puntos: lleno lo hecho, prendido lo que se hace, en aro lo que sigue. Tenía «Editar este día», que cambiaba la
   hoja por el editor de un día; se fue el 1/12 (la entrada que sigue). Sonda: `probar-subir-peso`. **Solo en la nativa.**
-- **El peso de Moss en Ascent** (2/12, pedido del dueño por la sesión de Moss; migración 105; **sin publicar**). Con
+- **El peso de Moss en Ascent** (2/12, pedido del dueño por la sesión de Moss; migración 105, aplicada el 2/12;
+  publicado el 3/12: 29c6778, OTA a la 7 y a la 10). Con
   la cuenta vinculada, Stats › Peso (nativa y web), «Anotar peso» y las medallas leen `moss.pesos_compartidos`, que
   junta los de las dos apps (el mismo día, el de Ascent); sin vínculo da `[]` y queda `weights` (`pesosConMoss`). El
   DOTS sale de `peso_actual`, que con la 105 también mira el de Moss: vale el más nuevo. Un solo DOTS en todos lados,
