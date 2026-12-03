@@ -21,6 +21,7 @@ import ListaDePesos from '@/components/ListaDePesos';
 import CalendarioDias from '@/components/CalendarioDias';
 import SeccionVolumen from '@/components/SeccionVolumen';
 import { T } from '@nucleo/textos';
+import { pesosConMoss, type PesoCompartido } from '@compartido/perfil';
 
 export default function Estadisticas() {
   const [supabase] = useState(() => crearCliente());
@@ -32,6 +33,8 @@ export default function Estadisticas() {
     falta: number | null;
   } | null>(null);
   const [pesos, setPesos] = useState<Peso[]>([]);
+  // Para ver: con Moss vinculado, también sus pesos (2/12). `pesos`, los de acá, son los que se corrigen.
+  const [juntos, setJuntos] = useState<PesoCompartido[]>([]);
   const [racha, setRacha] = useState(0);
   const [mejor, setMejor] = useState(0);
   const [unidad, setUnidad] = useState<Unidad>('kg');
@@ -72,13 +75,14 @@ export default function Estadisticas() {
     {
       const user = await miUsuario(supabase);
       if (!user) return setCargado(true);
-      const [{ data: p }, { data: ls }, { data: ws }] = await Promise.all([
+      const [{ data: p }, { data: ls }, { data: ws }, pj] = await Promise.all([
         // select('*') y no la lista de columnas: si el código llega antes que
         // la migración, pedir una columna que todavía no existe rompe la
         // pantalla entera en vez de solo mostrar el peso en kilos.
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('logs').select('*').eq('user_id', user.id).order('fecha'),
         supabase.from('weights').select('id, fecha, valor').eq('user_id', user.id).order('fecha'),
+        pesosConMoss(supabase, user.id),
       ]);
       if (p) {
         setRacha(p.racha_actual);
@@ -106,7 +110,9 @@ export default function Estadisticas() {
         });
       // en la base el peso siempre está en kilos; acá se pasa a la unidad
       // que el usuario eligió, y recién entonces se suaviza y se dibuja
-      setPesos((ws ?? []).map((w) => ({ ...w, valor: Number(w.valor) })));
+      const propios = (ws ?? []).map((w) => ({ ...w, valor: Number(w.valor) }));
+      setPesos(propios);
+      setJuntos(pj ?? propios.map((w) => ({ fecha: w.fecha, valor: w.valor, de: 'ascent' as const })));
       setCargado(true);
     }
   }, [supabase]);
@@ -267,17 +273,17 @@ export default function Estadisticas() {
         {/* Las duraciones van acá, después del año y antes del peso (§17.7) */}
         <SeccionSesiones />
 
-        {pesos.length >= 2 ? (
+        {juntos.length >= 2 ? (
           <div className="seccion">
             <h3>{T.stats.pesoTendencia}</h3>
-            <GraficoPeso pesos={pesos} unidad={unidad} />
+            <GraficoPeso pesos={juntos} unidad={unidad} />
             {/* El peso se anota ACÁ, que es donde vive. Antes solo se podía
                 desde la hoja de registrar el día, y eso lo ataba a haber
                 entrenado: pesarse un domingo contaba como día de gimnasio. */}
             <AnotarPeso unidad={unidad} alGuardar={cargar} />
             <ListaDePesos pesos={pesos} unidad={unidad} alCambiar={cargar} />
           </div>
-        ) : pesos.length === 1 ? (
+        ) : juntos.length === 1 ? (
           // Con un solo dato no hay tendencia que dibujar, pero decirle
           // "anotá tu peso" a alguien que acaba de anotarlo parece un error.
           <div className="seccion">
@@ -287,7 +293,7 @@ export default function Estadisticas() {
                 muestra el número con la misma tipografía que el gráfico. */}
             <div className="peso-solo">
               <span className="hoy">
-                {conComa(deKilos(pesos[0].valor, unidad).toFixed(1))}
+                {conComa(deKilos(juntos[0].valor, unidad).toFixed(1))}
                 <em>{unidad}</em>
               </span>
             </div>
@@ -307,12 +313,12 @@ export default function Estadisticas() {
         {/* La fuerza convive con la racha, no la reemplaza (§16.1): va después
             del peso y antes de la escalera, que es el cierre de la pantalla. */}
         {/* El peso corporal va en KILOS, que es como está la tabla de
-            estándares; `unidad` es solo presentación. `pesos` ya viene
+            estándares; `unidad` es solo presentación. `juntos` ya viene
             ordenado por fecha, así que el último es el más reciente. */}
         <SeccionFuerza
           unidad={unidad}
           sexo={sexo}
-          pesoCorporal={pesos.length > 0 ? pesos[pesos.length - 1].valor : null}
+          pesoCorporal={juntos.length > 0 ? juntos[juntos.length - 1].valor : null}
         />
 
         {/* Único lugar de la app donde los ocho rangos se muestran con nombre */}

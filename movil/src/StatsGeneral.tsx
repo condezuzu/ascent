@@ -60,7 +60,7 @@ import PesoSinDatos from './PesoSinDatos';
  */
 
 export type Vidas = { quedan: number; total: number; tope?: number; vuelve: string | null; falta: number | null };
-export type PesoAnotado = { fecha: string; valor: number };
+export type PesoAnotado = { fecha: string; valor: number; de?: 'moss' | 'ascent' };
 
 export function LineaDeVidas({ vidas, logs, usadas: cubiertos }: { vidas: Vidas; logs: Log[]; usadas: string[] }) {
   useTema();
@@ -256,7 +256,8 @@ export default function StatsGeneral({
           alCambiar={setObjetivoPeso}
         />
       )}
-      <ListaDePesos pesos={pesos} unidad={unidad} objetivo={objetivoPeso} alCambiar={alCambiar} />
+      {/* Solo los de Ascent: se corrigen y se borran por día en `weights`, y los de Moss son de Moss (2/12). */}
+      <ListaDePesos pesos={pesos.filter((p) => p.de !== 'moss')} unidad={unidad} objetivo={objetivoPeso} alCambiar={alCambiar} />
 
       {/* LOS PASOS, si el teléfono los tiene. Con menos de dos días no hay
           tendencia que dibujar y no se pone nada: un gráfico de un punto es

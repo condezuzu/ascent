@@ -4,6 +4,8 @@ import { aKilos, conComa, type Unidad } from '@nucleo/peso';
 import { marcasDeRegla, pesoAcotado, pesoArrastrado, pesoInicial } from '@nucleo/reglaDePeso';
 import { fechaLinda } from '@nucleo/fechas';
 import { useEnVuelo } from '@compartido/useEnVuelo';
+import { pesosConMoss } from '@compartido/perfil';
+import { miId } from '@compartido/quienSoy';
 import { T } from '@nucleo/textos';
 import { supabase } from './supabase';
 import { FIJO } from './coloresFijos';
@@ -29,17 +31,15 @@ export default function AnotarPeso({ unidad, alGuardar }: { unidad: Unidad; alGu
 
   useEffect(() => {
     let vivo = true;
-    void supabase
-      .from('weights')
-      .select('fecha, valor')
-      .order('fecha', { ascending: false })
-      .limit(1)
-      .then(({ data }) => {
-        const u = data?.[0] as { fecha: string; valor: number } | undefined;
+    // El último, también si es de Moss (2/12).
+    void miId(supabase)
+      .then((yo) => (yo ? pesosConMoss(supabase, yo) : null))
+      .then((pesos) => {
+        const u = pesos?.at(-1);
         if (!vivo || !u) return;
-        setUltimo({ fecha: u.fecha, valor: Number(u.valor) });
+        setUltimo({ fecha: u.fecha, valor: u.valor });
         // Si ya lo empezó a mover, no se le cambia el número de abajo de los dedos.
-        if (!tocado.current) setValor(pesoInicial(Number(u.valor), unidad));
+        if (!tocado.current) setValor(pesoInicial(u.valor, unidad));
       });
     return () => {
       vivo = false;

@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View, Animated, type NativeS
 import { useRouter } from 'expo-router';
 import { supabase } from './supabase';
 import { quienSoy } from '@compartido/quienSoy';
+import { pesosConMoss } from '@compartido/perfil';
 import { aISO, deISO, fechaCorta, fechaLinda, hoyISO } from '@nucleo/fechas';
 import { deKilos, pesoCorto, type Unidad } from '@nucleo/peso';
 import { claveDeEtiqueta } from '@nucleo/carga';
@@ -176,14 +177,15 @@ export default function Stats({ alSalir }: { alSalir: () => void }) {
     const uid = yo.uid;
     // «Tu rutina» junto con lo demás (21/10): así Entrenamiento no la espera al abrirse.
     void precargarRutina(supabase);
-    const [{ data: perfil }, { data: logs }, { data: ses }, { data: cat }, { data: prs }, { data: ws }, vid] = await Promise.all([
+    const [{ data: perfil }, { data: logs }, { data: ses }, { data: cat }, { data: prs }, ws, vid] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', uid).single(),
       supabase.from('logs').select('*').eq('user_id', uid).order('fecha'),
       supabase.from('sesiones').select('id, bloques, copiada, logs(fecha)').eq('user_id', uid),
       supabase.from('ejercicios').select('*'),
       // Solo las mías: la RLS también deja leer las de los amigos.
       supabase.from('prs').select('ejercicio, peso, reps, fecha').eq('user_id', uid),
-      supabase.from('weights').select('fecha, valor').eq('user_id', uid).order('fecha'),
+      // Con Moss vinculado, también sus pesos (2/12).
+      pesosConMoss(supabase, uid),
       supabase.rpc('mis_impulsos'),
     ]);
     // Los días que cubrió una vida, para el mes de Stats (12/11). Las devueltas no cubren nada.
@@ -212,7 +214,7 @@ export default function Stats({ alSalir }: { alSalir: () => void }) {
       marcas: (prs ?? []) as MarcaParaMaximo[],
       // El rango y el planeta del fondo, los dos de la racha: ver `cuerpoDe`.
       ...cuerpoDe(perfil.racha_actual),
-      pesajes: (ws ?? []).map((w) => ({ fecha: w.fecha as string, valor: Number(w.valor) })),
+      pesajes: ws ?? [],
       // Igual que la web: si las vidas no llegan, la línea no se muestra.
       vidas:
         !vid.error && vid.data

@@ -51,6 +51,24 @@ export type DatosDePerfil = {
   medallas: Medalla[];
 };
 
+export type PesoCompartido = { fecha: string; valor: number; de: 'moss' | 'ascent' };
+
+/**
+ * TUS PESOS, TAMBIÉN LOS DE MOSS (2/12, pedido del dueño por la sesión de Moss). Con la cuenta vinculada,
+ * `moss.pesos_compartidos` junta los de las dos apps, uno por día (el mismo día, el de Ascent); sin vínculo da `[]`
+ * y quedan los de acá. En kilos y por fecha. `null`: no se pudo leer. Los de Moss no se corrigen desde Ascent.
+ */
+export async function pesosConMoss(supabase: Cliente, uid: string): Promise<PesoCompartido[] | null> {
+  const [juntos, propios] = await Promise.all([
+    (supabase as unknown as { schema: (nombre: string) => Pick<Cliente, 'rpc'> }).schema('moss').rpc('pesos_compartidos', { desde: '2000-01-01', app: 'ascent' }),
+    supabase.from('weights').select('fecha, valor').eq('user_id', uid).order('fecha'),
+  ]);
+  const deLasDos = !juntos.error && Array.isArray(juntos.data) ? (juntos.data as { fecha: string; kg: number; de: 'moss' | 'ascent' }[]) : [];
+  if (deLasDos.length) return deLasDos.map((p) => ({ fecha: p.fecha, valor: Number(p.kg), de: p.de }));
+  if (propios.error) return null;
+  return ((propios.data ?? []) as { fecha: string; valor: number }[]).map((w) => ({ fecha: w.fecha, valor: Number(w.valor), de: 'ascent' }));
+}
+
 /**
  * TUS MEDALLAS POR MARCA. Se piden aparte de `cargarMiPerfil` porque la web las
  * necesita sin el resto —su pantalla de perfil tiene sus propias consultas— y
@@ -62,9 +80,9 @@ export type DatosDePerfil = {
  * es por sexo y por peso corporal; sin esos dos el percentil no existe y
  * `medallasDe` devuelve una lista vacía, que es lo honesto.
  *
- * EL PESO SALE DE `weights` DIRECTO y no de una RPC nueva: la tabla ya tiene
- * grant de select para el dueño y es una consulta de una fila. Va en kilos,
- * que es como está la tabla de estándares.
+ * EL PESO ES EL MÁS RECIENTE DE `pesosConMoss`: con Moss vinculado, también el
+ * de Moss, como el DOTS (migración 105). Va en kilos, que es como está la tabla
+ * de estándares.
  *
  * NO SIRVE PARA UN AMIGO, y no por olvido: el peso corporal de otra persona no
  * se ve nunca, ni entre amigos (§16.7). Las medallas de un amigo tienen que
@@ -75,13 +93,13 @@ export async function cargarMisMedallas(
   uid: string,
   sexo: string | null
 ): Promise<Medalla[]> {
-  const [{ data: f }, { data: w }, guardadas] = await Promise.all([
+  const [{ data: f }, pesos, guardadas] = await Promise.all([
     supabase.rpc('mi_fuerza'),
-    supabase.from('weights').select('valor').eq('user_id', uid).order('fecha', { ascending: false }).limit(1),
+    pesosConMoss(supabase, uid),
     supabase.from('medallas').select('ejercicio, percentil').eq('user_id', uid),
   ]);
   const marcas = ((f as MiFuerza | null)?.marcas ?? []).map((m) => ({ ejercicio: m.ejercicio, kg: m.kg }));
-  const peso = ((w ?? []) as { valor: number }[])[0]?.valor ?? null;
+  const peso = pesos?.at(-1)?.valor ?? null;
   const hoy = medallasDe(sexo, peso, marcas);
 
   // EL MÁXIMO HISTÓRICO. El cálculo de arriba corre siempre y de cero, con el
