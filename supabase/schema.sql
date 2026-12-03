@@ -1872,9 +1872,29 @@ $$;
 -- privado de la app (§4). Existe porque el DOTS lo necesita, y las funciones
 -- que la usan devuelven el resultado sin devolver nunca el peso. No se otorga
 -- a nadie: si alguien se la otorga a `authenticated`, la regla se rompe.
+-- Con la cuenta vinculada a Moss también mira el peso de Moss: vale el más nuevo,
+-- y el mismo día el de Ascent (migración 105). En plpgsql: sin el esquema de Moss
+-- una función sql que lo nombra no se puede crear.
 create or replace function public.peso_actual(p_user uuid)
-returns numeric language sql stable security definer set search_path = public as $$
-  select valor from weights where user_id = p_user order by fecha desc limit 1;
+returns numeric language plpgsql stable security definer set search_path = public as $$
+declare
+  peso numeric;
+  dia date;
+  de_moss numeric;
+  dia_moss date;
+begin
+  select w.valor, w.fecha into peso, dia from weights w where w.user_id = p_user order by w.fecha desc limit 1;
+  if to_regclass('moss.pesos') is not null and to_regclass('moss.vinculo') is not null then
+    select p.kg, p.fecha into de_moss, dia_moss
+      from moss.pesos p join moss.vinculo v on v.moss = p.usuario
+     where v.ascent = p_user
+     order by p.fecha desc limit 1;
+    if dia_moss is not null and (dia is null or dia_moss > dia) then
+      return de_moss;
+    end if;
+  end if;
+  return peso;
+end;
 $$;
 
 -- El mejor 1RM por ejercicio: el máximo entre TODAS las marcas cargadas, con
@@ -5067,7 +5087,7 @@ revoke execute on function public.anio_de_amigos(int) from public, anon;
 grant execute on function public.anio_de_amigos(int) to authenticated;
 
 create or replace function public.version_del_esquema()
-returns int language sql immutable as $$ select 104; $$;
+returns int language sql immutable as $$ select 105; $$;
 
 revoke execute on function public.version_del_esquema() from public;
 grant execute on function public.version_del_esquema() to anon, authenticated;

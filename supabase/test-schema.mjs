@@ -5338,7 +5338,7 @@ console.log('\n71. Lo que el codigo nombra, existe');
   const funcionesQueNoEstan = new Set();
   // LAS DE MOSS (D27) viven en el esquema `moss`, que arma el repo de Moss: no están en este
   // schema.sql. Se llaman con `.schema('moss')` y solo las anotadas; una nueva obliga a decidir.
-  const DE_MOSS = ['estado_del_vinculo', 'desvincular', 'vincular_con_codigo', 'moss_hoy', 'moss_semanas', 'moss_objetivo', 'metas_de_fuerza', 'guardar_meta_de_fuerza', 'borrar_meta_de_fuerza'];
+  const DE_MOSS = ['estado_del_vinculo', 'desvincular', 'vincular_con_codigo', 'moss_hoy', 'moss_semanas', 'moss_objetivo', 'metas_de_fuerza', 'guardar_meta_de_fuerza', 'borrar_meta_de_fuerza', 'pesos_compartidos'];
   let textos = 0;
   let llamadas = 0;
   for (const a of archivos) {
@@ -23089,6 +23089,77 @@ console.log('\n349. El resumen del año: cuándo se ve, qué cuenta y con qué s
   chequear('el amigo, de Navidad a Navidad y sin nada configurado: todos los días tocaban', fila(amigo349), { id: amigo349, dias: 2, tocaban: 365, cumplidos: 2 });
   chequear('la regla suelta no se puede llamar: solo el año entero', deFuncion, 'no se puede');
   chequear('«Mi año» está en test:real', /probar-mi-anio\.mjs/.test(deBug('supabase', 'pruebas-reales.mjs')), true);
+}
+
+// =====================================================================
+console.log('\n352. El peso de Moss también en el DOTS (2/12, pedido del dueño por la sesión de Moss)');
+{
+  // Yo y un amigo, con las tres marcas (420) y 80 kg en Ascent hace 20 días; mi cuenta de Moss, aparte.
+  const [yo352, moss352, amigo352] = [await nuevoUsuario(), await nuevoUsuario(), await nuevoUsuario()];
+  for (const u of [yo352, amigo352]) {
+    await db.query(`update profiles set sexo = 'm' where id = $1`, [u]);
+    for (const [ej, kg] of [['sentadilla', 140], ['press_banca', 100], ['peso_muerto', 180]]) {
+      await db.query(`insert into prs (user_id, ejercicio, peso, reps, es_real, fecha) values ($1, $2, $3, 1, true, mi_hoy() - 3)`, [u, ej, kg]);
+    }
+    await db.query(`insert into weights (user_id, fecha, valor) values ($1, mi_hoy() - 20, 80)`, [u]);
+  }
+  await db.query(`insert into friendships (solicitante, destinatario, estado) values ($1, $2, 'aceptada')`, [yo352, amigo352]);
+  // Lo que se espera: el DOTS de 420 con el peso que tiene que ganar. Lo que se prueba es QUÉ peso gana.
+  const con352 = async (peso) => Number((await db.query(`select dots(420, $1, 'm') d`, [peso])).rows[0].d);
+  const mio352 = async () => {
+    await comoUsuario(yo352);
+    return Number((await db.query('select mi_fuerza() f')).rows[0].f.dots);
+  };
+  const loQueVeElAmigo352 = async () => {
+    await comoUsuario(amigo352);
+    await db.exec('set role authenticated');
+    const fila = (await db.query('select id, dots from ranking_fuerza()')).rows.find((x) => x.id === yo352);
+    await db.exec('reset role');
+    return fila ? Number(fila.dots) : null;
+  };
+  const ambos352 = async () => [await mio352(), await loQueVeElAmigo352()];
+
+  if ((await db.query(`select to_regclass('moss.pesos') is null n`)).rows[0].n) {
+    chequear('sin la tabla de pesos de Moss (una base sin Moss), el DOTS sale con el de Ascent', await ambos352(), [await con352(80), await con352(80)]);
+  }
+  await db.exec(`
+    create schema if not exists moss;
+    create table if not exists moss.vinculo (
+      moss uuid primary key references auth.users (id) on delete cascade,
+      ascent uuid not null unique references auth.users (id) on delete cascade
+    );
+    create table if not exists moss.pesos (
+      usuario uuid not null references auth.users (id) on delete cascade,
+      fecha date not null,
+      kg numeric(5, 2) not null,
+      primary key (usuario, fecha)
+    );
+  `);
+  const enMoss352 = (hace, kg) => db.query(`insert into moss.pesos (usuario, fecha, kg) values ($1, mi_hoy() - $2::int, $3)`, [moss352, hace, kg]);
+  await enMoss352(1, 90);
+  chequear('un peso de Moss más nuevo sin vínculo no cambia nada', await ambos352(), [await con352(80), await con352(80)]);
+  await db.query('insert into moss.vinculo (moss, ascent) values ($1, $2)', [moss352, yo352]);
+  chequear('vinculada, manda el de Moss más nuevo: en mi DOTS y en el que ve un amigo (uno solo)', await ambos352(), [await con352(90), await con352(90)]);
+  await db.query(`insert into weights (user_id, fecha, valor) values ($1, mi_hoy() - 1, 85)`, [yo352]);
+  chequear('el mismo día en las dos, el de Ascent', await ambos352(), [await con352(85), await con352(85)]);
+  await db.query(`delete from weights where user_id = $1 and fecha = mi_hoy() - 1`, [yo352]);
+  await db.query(`delete from moss.pesos where usuario = $1`, [moss352]);
+  await enMoss352(30, 70);
+  chequear('uno de Moss más viejo que el de Ascent no manda', await ambos352(), [await con352(80), await con352(80)]);
+  await db.query(`delete from weights where user_id = $1`, [yo352]);
+  chequear('sin ninguno en Ascent, el de Moss', await ambos352(), [await con352(70), await con352(70)]);
+  await comoUsuario(yo352);
+  await db.exec('set role authenticated');
+  const directo352 = await db.query('select peso_actual($1)', [yo352]).then(() => 'se pudo', (e) => (/permission denied/.test(e.message) ? 'no se puede' : e.message));
+  await db.exec('reset role');
+  chequear('el peso sigue sin pedirse directo: solo sale el DOTS', directo352, 'no se puede');
+  chequear('Stats, Anotar peso y las medallas leen con el de Moss (`pesosConMoss`)', [
+    /pesosConMoss\(supabase, uid\)/.test(deBug('movil/src', 'Stats.tsx')),
+    /pesosConMoss\(supabase, yo\)/.test(deBug('movil/src', 'AnotarPeso.tsx')),
+    /pesosConMoss\(supabase, uid\)/.test(deBug('compartido', 'perfil.ts')),
+    /pesosConMoss\(supabase, user\.id\)/.test(deBug('src/app/stats', 'page.tsx')),
+  ], [true, true, true, true]);
+  chequear('y la prueba de pantalla está en test:real', /probar-peso-de-moss\.mjs/.test(deBug('supabase', 'pruebas-reales.mjs')), true);
 }
 console.log(`\n${ok} pasaron, ${fallos.length} fallaron`);
 if (rojos.length) console.log(`${rojos.length} rojos conocidos, esperando su arreglo: ${rojos.join(' | ')}`);

@@ -107,7 +107,15 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   (lo de siempre, con sus correcciones) y **Lo que sigue** (lo de hoy en la rutina activa que falta), con una columna
   de puntos: lleno lo hecho, prendido lo que se hace, en aro lo que sigue. Tenía «Editar este día», que cambiaba la
   hoja por el editor de un día; se fue el 1/12 (la entrada que sigue). Sonda: `probar-subir-peso`. **Solo en la nativa.**
-- **Cambiar la lista ahí mismo, y Terminar** (G1 y D + B de la galería 35, elegidas el 30/11; **sin publicar**).
+- **El peso de Moss en Ascent** (2/12, pedido del dueño por la sesión de Moss; migración 105; **sin publicar**). Con
+  la cuenta vinculada, Stats › Peso (nativa y web), «Anotar peso» y las medallas leen `moss.pesos_compartidos`, que
+  junta los de las dos apps (el mismo día, el de Ascent); sin vínculo da `[]` y queda `weights` (`pesosConMoss`). El
+  DOTS sale de `peso_actual`, que con la 105 también mira el de Moss: vale el más nuevo. Un solo DOTS en todos lados,
+  también en el ranking (decidido por el dueño). Los de Moss no se corrigen desde Ascent: la lista de la web sigue con
+  los de acá. Sin marcar «de Moss» en el gráfico (sería visual: va a la galería si lo quiere). `test:db` 352; sonda
+  `probar-peso-de-moss`.
+- **Cambiar la lista ahí mismo, y Terminar** (G1 y D + B de la galería 35, elegidas el 30/11; publicado el 2/12 tarde:
+  67356e8, OTA a la 7 y a la 10).
   - **La lista:** cada ejercicio de «Lo que sigue» tiene ⋯ (Hacer ahora, Dejar para el final, Cambiar, Quitar), y
     abajo «+ Agregar ejercicio». Se arrastra solo desde los puntos, también en Stats. El último cambio se deshace.
   - **Solo hoy o todas las semanas:** cada cambio se guarda en el momento y **vale solo hoy** (`guardarSoloHoy`: en el
