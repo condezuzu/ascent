@@ -125,13 +125,13 @@ export default function TarjetaDelAnio({ alEncender }: { alEncender: () => void 
   );
 
   if (!novedad) return null;
-  const { anio, dias, antes } = novedad;
+  const { anio, dias } = novedad;
   const abrir = (en: View) =>
     en.measureInWindow((x, y, w, h) => {
       setHoja(false);
       // Desde la hoja, el botón que se agranda es el de la tarjeta: la hoja es otra ventana y lo taparía.
-      if (en === boton.current || !boton.current) return eventos.emitir(ANIO_PORTAL, { x, y, w, h, antes });
-      boton.current.measureInWindow((bx, by, bw, bh) => setTimeout(() => eventos.emitir(ANIO_PORTAL, { x: bx, y: by, w: bw, h: bh, antes }), MS.sale));
+      if (en === boton.current || !boton.current) return eventos.emitir(ANIO_PORTAL, { x, y, w, h });
+      boton.current.measureInWindow((bx, by, bw, bh) => setTimeout(() => eventos.emitir(ANIO_PORTAL, { x: bx, y: by, w: bw, h: bh }), MS.sale));
     });
 
   return (

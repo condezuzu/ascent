@@ -141,7 +141,11 @@ function Portada({ d, pal }: Contexto) {
         <Text style={[e.lema, sombra]}>{T.anio.lema}</Text>
       </E>
       <E d={3300} style={e.desde}>
-        <Resaltado partes={d.alta ? T.anio.desdeElAlta(fechaLarga(d.alta)) : T.anio.desdeNavidad()} style={e.desdeTexto} fuerte={{ color: K.tinta, fontWeight: '500' }} />
+        <Resaltado
+          partes={d.alta ? T.anio.desdeElAlta(fechaLarga(d.alta)) : T.anio.desdeNavidad(d.resumen.periodo.hasta === `${d.resumen.periodo.anio}-12-24`)}
+          style={e.desdeTexto}
+          fuerte={{ color: K.tinta, fontWeight: '500' }}
+        />
       </E>
       <E como="aparece" d={4300} style={e.toca}>
         <Animated.View style={{ opacity: latido }}>

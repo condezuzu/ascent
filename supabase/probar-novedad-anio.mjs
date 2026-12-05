@@ -1,10 +1,11 @@
-// LA TARJETA DE NOVEDADES Y EL AVISO DEL RESUMEN DEL AÑO (galerías 30 y 33, 30/11), por los días que importan: el 24/12
-// no hay nada; el 25 a las 00 sale el aviso, se cierra solo y no vuelve ese día; el 26 vuelve, se toca y lleva a la
-// tarjeta, que abre «Mi año»; después de abrirlo no sale más; el 8/1 la tarjeta sigue y el 9/1 no hay nada ni se pide
-// nada. Con 9 días entrenados, tampoco. Y el adelanto escondido: mantener apretado el título de Ajustes.
+// LA TARJETA DE NOVEDADES Y EL AVISO DEL RESUMEN DEL AÑO (galerías 30 y 33; adelantado el 3/12: del 1/12 al 8/1), por
+// los días que importan: el 30/11 no hay nada; el 1/12 a las 00 sale el aviso, se cierra solo y no vuelve ese día; el 2
+// vuelve, se toca y lleva a la tarjeta, que abre «Mi año»; después de abrirlo no sale más; el 8/1 la tarjeta sigue y el
+// 9/1 no hay nada ni se pide nada. Con 9 días entrenados, tampoco. Entrenando, el aviso no se pone encima.
 //
-// Vista web de la nativa (:8090), cuenta descartable con sus días en la base real. De mentira: la fecha del teléfono
-// (la sesión no vence por adelantarla), el alta en marzo (la base no deja cambiarla) y la cuenta de 9 días.
+// Vista web de la nativa (:8090), cuenta descartable con sus días en la base real (todos antes del 1/12, corra el día
+// que corra). De mentira: la fecha del teléfono (la sesión no vence por adelantarla), el alta en marzo (la base no deja
+// cambiarla) y la cuenta de 9 días.
 //
 //   node --env-file=.env.local supabase/probar-novedad-anio.mjs
 import { chromium } from 'playwright';
@@ -32,7 +33,7 @@ const sello = Date.now().toString(36);
 const correo = `agusconde20+ascent-na-${sello}@gmail.com`;
 const clave = `Na-${sello}-Kp3`;
 const s = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
-console.log('La novedad del resumen del año: la tarjeta, el aviso y el adelanto');
+console.log('La novedad del resumen del año: la tarjeta y el aviso');
 const { error: eAlta } = await s.auth.signUp({ email: correo, password: clave });
 if (eAlta) {
   console.log('No se pudo crear la cuenta:', eAlta.message);
@@ -43,11 +44,12 @@ await s.from('profiles').update({ username: `na_${sello.slice(-6)}` }).eq('id', 
 const hoy = hoyISO();
 const ANIO = Number(hoy.slice(0, 4));
 const ALTA = `${ANIO}-03-02`;
-// Doce días entrenados. Un descanso y un día de antes del alta, que no cuentan.
-const DIAS = Array.from({ length: 12 }, (_, i) => restarDias(hoy, 2 + i * 3));
+// Doce días entrenados, todos antes del 1/12 (y del día de hoy). Un descanso y un día de antes del alta, que no cuentan.
+const tope = hoy < `${ANIO}-12-01` ? hoy : `${ANIO}-11-30`;
+const DIAS = Array.from({ length: 12 }, (_, i) => restarDias(tope, 2 + i * 3));
 const { error: eDias } = await s.from('logs').insert([
   ...DIAS.map((fecha) => ({ user_id: uid, fecha, es_descanso: false })),
-  { user_id: uid, fecha: restarDias(hoy, 3), es_descanso: true },
+  { user_id: uid, fecha: restarDias(tope, 3), es_descanso: true },
   { user_id: uid, fecha: restarDias(ALTA, 10), es_descanso: false },
 ]);
 const enLaBase = (await s.from('logs').select('fecha').eq('user_id', uid).eq('es_descanso', false).gte('fecha', ALTA)).data?.length;
@@ -114,12 +116,14 @@ const irA = async (p) => {
   await page.waitForTimeout(1500);
 };
 const enInicio = () => page.getByText(TX.inicio.iniciarEntrenamiento, { exact: true }).last().waitFor({ timeout: 120000 });
+const olvidarLoVisto = () =>
+  page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('anio-abierto') || k.includes('anio-aviso')).forEach((k) => localStorage.removeItem(k)));
 // Abre la app ese día. Devuelve si salió el aviso en los primeros segundos.
-async function abrir(fecha) {
+async function abrir(fecha, esperar = enInicio) {
   await page.evaluate((f) => (f ? localStorage.setItem('__fecha', f) : localStorage.removeItem('__fecha')), fecha);
   pedidos = 0;
   await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await enInicio();
+  await esperar();
   return aviso().waitFor({ state: 'visible', timeout: 9000 }).then(() => true, () => false);
 }
 const hayTarjeta = async () => {
@@ -128,6 +132,7 @@ const hayTarjeta = async () => {
 };
 
 try {
+  await page.evaluate(([f]) => localStorage.setItem('__fecha', f), [`${ANIO}-11-30T23:30:00-03:00`]).catch(() => undefined);
   await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 240000 });
   await pasarLaEntradaNativa(page);
   await page.locator('input[type=email], input[inputmode=email]').first().fill(correo, { timeout: 90000 });
@@ -136,21 +141,29 @@ try {
   await enInicio();
   await page.evaluate(([u]) => localStorage.setItem(`ascent:guia:${u}`, JSON.stringify({ uid: u, recorrido: true, paso: 0, globos: [] })), [uid]);
 
-  // ---- ANTES DEL 25: nada, y ni se pide ----
-  chequear('hoy no hay aviso ni tarjeta, y no se pide nada', [await abrir(null), await hayTarjeta(), pedidos], [false, false, 0]);
+  // ---- EL 30/11: nada, y ni se pide ----
+  chequear('el 30/11 a las 23:30 no hay aviso ni tarjeta, y no se pide nada', [await abrir(`${ANIO}-11-30T23:30:00-03:00`), await hayTarjeta(), pedidos], [false, false, 0]);
 
-  // ---- EL ADELANTO ESCONDIDO ----
-  const titulo = await page.getByTestId('ajustes-titulo').first().boundingBox();
-  await page.mouse.move(titulo.x + 30, titulo.y + titulo.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(1900);
-  await page.mouse.up();
-  chequear('manteniendo el título de Ajustes, sale el aviso en Inicio', await aviso().waitFor({ state: 'visible', timeout: 9000 }).then(() => true, () => false), true);
+  // ---- EL 1/12 ----
+  const salio = await abrir(`${ANIO}-12-01T00:05:00-03:00`);
+  const t0 = Date.now();
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: join(SALIDA, '1-aviso.png') });
+  const seFue = salio && (await aviso().waitFor({ state: 'detached', timeout: 12000 }).then(() => true, () => false));
+  const duro = Date.now() - t0;
+  chequear('el 1/12 a las 00:05 sale el aviso y se va solo, después de unos 5,5 s en total', [salio, seFue, duro > 3800 && duro < 8500], [true, true, true]);
+  chequear('y ese día no vuelve a salir, pero la tarjeta está', [await abrir(`${ANIO}-12-01T18:00:00-03:00`), await hayTarjeta()], [false, true]);
+
+  // ---- EL 2/12: SE TOCA Y SE ABRE ----
+  chequear('el 2/12 vuelve a salir', await abrir(`${ANIO}-12-02T10:00:00-03:00`), true);
   await page.getByText(TX.anio.aviso, { exact: true }).first().waitFor({ timeout: 5000 });
-  // LO QUE SE MUEVE, SE MUEVE: en una captura sola, quieto no se nota. Se mide mientras se ve el aviso, que es la primera
-  // vuelta de la tarjeta (ya está montada en Ajustes): en la vista web, un loop de una sola animación con el motor nativo
+  // Se toca ya desplegado: tocado mientras se abre, el toque no lo agarra.
+  await page.waitForTimeout(900);
+  await tocarAviso();
+  await tarjeta().waitFor({ state: 'visible', timeout: 10000 });
+  // LO QUE SE MUEVE, SE MUEVE: en una captura sola, quieto no se nota. Se mide recién montada la tarjeta (la recarga del
+  // 2/12 desmonta Ajustes), en su primera vuelta: en la vista web, un loop de una sola animación con el motor nativo
   // corre una vez y queda ahí (`_startNativeLoop` de react-native-web). Que se repita es del teléfono: esto no lo prueba.
-  // Todo adentro de la página: yendo y viniendo, el aviso se cerraba antes de poder tocarlo.
   const [luz, lamina] = await page.evaluate(async () => {
     const lugares = [new Set(), new Set()];
     for (let i = 0; i < 7; i++) {
@@ -160,9 +173,6 @@ try {
     return lugares.map((l) => l.size);
   });
   chequear('la luz recorre el borde y la lámina flota', [luz >= 3 || `la luz, ${luz} lugares`, lamina >= 3 || `la lámina, ${lamina} lugares`], [true, true]);
-  await tocarAviso();
-  await tarjeta().waitFor({ state: 'visible', timeout: 10000 });
-  await page.waitForTimeout(600);
   await page.screenshot({ path: join(SALIDA, '2-tarjeta-encendida.png') });
   chequear('tocarlo lleva a la tarjeta, con el año de hoy', (await tarjeta().innerText()).includes(TX.anio.novedadBajada(ANIO)), true);
   await page.waitForTimeout(1600);
@@ -182,56 +192,32 @@ try {
   await page.waitForTimeout(330);
   await page.screenshot({ path: join(SALIDA, '5-portal.png') });
   await page.getByText(TX.anio.tocaParaEmpezar, { exact: true }).first().waitFor({ timeout: 30000 });
-  chequear('«Mi año» abre el adelanto', new URL(page.url()).pathname + new URL(page.url()).search, '/mi-anio?antes=1');
+  chequear('y la tarjeta abre «Mi año» de verdad', new URL(page.url()).pathname + new URL(page.url()).search, '/mi-anio');
   await page.screenshot({ path: join(SALIDA, '6-mi-anio.png') });
-
-  // ---- EL 24 Y EL 25 ----
-  chequear('el 24/12 a las 23:30 no hay aviso ni tarjeta, y no se pide nada', [await abrir(`${ANIO}-12-24T23:30:00-03:00`), await hayTarjeta(), pedidos], [false, false, 0]);
-  const salio = await abrir(`${ANIO}-12-25T00:05:00-03:00`);
-  const t0 = Date.now();
-  await page.waitForTimeout(2000);
-  await page.screenshot({ path: join(SALIDA, '1-aviso.png') });
-  const seFue = salio && (await aviso().waitFor({ state: 'detached', timeout: 12000 }).then(() => true, () => false));
-  const duro = Date.now() - t0;
-  chequear('el 25/12 a las 00:05 sale el aviso y se va solo, después de unos 5,5 s en total', [salio, seFue, duro > 3800 && duro < 8500], [true, true, true]);
-  chequear('y ese día no vuelve a salir, pero la tarjeta está', [await abrir(`${ANIO}-12-25T18:00:00-03:00`), await hayTarjeta()], [false, true]);
-
-  // ---- EL 26: SE TOCA Y SE ABRE ----
-  chequear('el 26/12 vuelve a salir', await abrir(`${ANIO}-12-26T10:00:00-03:00`), true);
-  await page.waitForTimeout(1800);
-  await tocarAviso();
-  await tarjeta().waitFor({ state: 'visible', timeout: 10000 });
   await page.waitForTimeout(800);
-  await page.getByTestId('novedad-anio-abrir').first().click();
-  await page.getByText(TX.anio.tocaParaEmpezar, { exact: true }).first().waitFor({ timeout: 30000 });
-  chequear('y la tarjeta abre «Mi año» de verdad, sin el adelanto', new URL(page.url()).pathname + new URL(page.url()).search, '/mi-anio');
-  await page.waitForTimeout(800);
-  chequear('el 27/12, ya abierto, el aviso no sale más y la tarjeta sigue', [await abrir(`${ANIO}-12-27T10:00:00-03:00`), await hayTarjeta()], [false, true]);
+  chequear('el 3/12, ya abierto, el aviso no sale más y la tarjeta sigue', [await abrir(`${ANIO}-12-03T10:00:00-03:00`), await hayTarjeta()], [false, true]);
 
-  // ---- EL FINAL DE LOS 15 DÍAS ----
+  // ---- EL FINAL: EL 8/1 ----
   await abrir(`${ANIO + 1}-01-08T23:30:00-03:00`);
   chequear('el 8/1 a las 23:30 la tarjeta sigue, con el año que terminó', (await hayTarjeta()) && (await tarjeta().innerText()).includes(TX.anio.novedadBajada(ANIO)), true);
   chequear('el 9/1 a las 00:05 no hay nada, y no se pide nada', [await abrir(`${ANIO + 1}-01-09T00:05:00-03:00`), await hayTarjeta(), pedidos], [false, false, 0]);
 
   // ---- CON 9 DÍAS ----
   nueve = true;
-  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('anio-abierto') || k.includes('anio-aviso')).forEach((k) => localStorage.removeItem(k)));
-  const conNueve = [await abrir(`${ANIO}-12-28T10:00:00-03:00`), await hayTarjeta()];
+  await olvidarLoVisto();
+  const conNueve = [await abrir(`${ANIO}-12-05T10:00:00-03:00`), await hayTarjeta()];
   chequear('con 9 días entrenados no hay aviso ni tarjeta, aunque se pregunte', [...conNueve, pedidos > 0], [false, false, true]);
   nueve = false;
 
-  // ---- ENTRENANDO ----
-  await abrir(null);
+  // ---- ENTRENANDO: con una sesión andando, aunque ese día no haya salido, el aviso no se pone encima ----
+  await olvidarLoVisto();
+  await abrir(`${ANIO}-12-06T09:00:00-03:00`);
+  await aviso().waitFor({ state: 'detached', timeout: 12000 }).catch(() => undefined);
   await page.getByText(TX.inicio.iniciarEntrenamiento, { exact: true }).last().click({ timeout: 60000 });
   await page.getByLabel(TX.inicio.sumarSerie).first().waitFor({ timeout: 90000 });
-  await irA('ajustes');
-  const otra = await page.getByTestId('ajustes-titulo').first().boundingBox();
-  await page.mouse.move(otra.x + 30, otra.y + otra.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(1900);
-  await page.mouse.up();
-  await page.getByLabel(TX.inicio.sumarSerie).first().waitFor({ state: 'visible', timeout: 10000 });
-  chequear('entrenando, el aviso no se pone encima', await aviso().waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false), false);
+  await olvidarLoVisto();
+  const entrenando = await abrir(`${ANIO}-12-06T09:30:00-03:00`, () => page.getByLabel(TX.inicio.sumarSerie).first().waitFor({ timeout: 120000 }));
+  chequear('entrenando, el aviso no se pone encima', entrenando, false);
   chequear('sin errores de la página', errores, []);
 } catch (e) {
   fallos++;

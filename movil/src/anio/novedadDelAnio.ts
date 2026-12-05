@@ -1,7 +1,7 @@
 import { quienSoy } from '@compartido/quienSoy';
 import { eventos } from '@compartido/eventos';
 import { aISO, hoyISO } from '@nucleo/fechas';
-import { anioALaVista, DIAS_MINIMOS, periodoDelAnio } from '@nucleo/resumenDelAnio';
+import { anioALaVista, DIAS_MINIMOS, hastaDelResumen, periodoDelAnio } from '@nucleo/resumenDelAnio';
 import { supabase } from '../supabase';
 
 /** Hay que volver a mirar si se muestra (el adelanto, o terminó la entrada). */
@@ -11,7 +11,7 @@ export const ANIO_ENCENDER = 'ascent:anio-encender';
 /** El botón se agranda hasta ser la pantalla y abre «Mi año». Lleva un `Portal`. */
 export const ANIO_PORTAL = 'ascent:anio-portal';
 
-export type Portal = { x: number; y: number; w: number; h: number; antes: boolean };
+export type Portal = { x: number; y: number; w: number; h: number };
 
 /** El último día en que salió el aviso (uno por cuenta). */
 export const claveAvisoDelAnio = (uid: string) => `ascent:anio-aviso:${uid}`;
@@ -24,31 +24,21 @@ export function marcarEntradaTerminada() {
   eventos.emitir(ANIO_MIRAR);
 }
 
-// EL ADELANTO ESCONDIDO (30/11, para que el dueño lo vea antes del 25/12; se saca después de sus notas): mantener
-// apretado el título de Ajustes. Vale hasta que se cierra la app.
-let adelanto = false;
-export function prenderAdelanto() {
-  adelanto = true;
-  eventos.emitir(ANIO_MIRAR, { adelanto: true });
-}
-
-export type NovedadDelAnio = { uid: string; anio: number; dias: number; antes: boolean };
+export type NovedadDelAnio = { uid: string; anio: number; dias: number };
 
 /**
  * ¿HAY UN RESUMEN PARA MOSTRAR HOY? Lo justo para la tarjeta de Ajustes y el aviso de Inicio, con la regla de
- * `resumenDelAnio` (los días entrenados del período, y el mínimo). Fuera de los 15 días no pide nada.
+ * `resumenDelAnio` (los días entrenados del período, y el mínimo). Fuera del 1/12 al 8/1 no pide nada.
  */
 export async function novedadDelAnio(): Promise<NovedadDelAnio | null> {
   const hoy = hoyISO();
-  const aLaVista = anioALaVista(hoy);
-  if (aLaVista === null && !adelanto) return null;
+  const anio = anioALaVista(hoy);
+  if (anio === null) return null;
   const yo = await quienSoy(supabase);
   if (yo.estado !== 'con') return null;
   const { data: perfil } = await supabase.from('profiles').select('creado').eq('id', yo.uid).single();
   if (!perfil) return null;
-  const antes = aLaVista === null;
-  const anio = aLaVista ?? Number(hoy.slice(0, 4));
-  const periodo = periodoDelAnio(anio, aISO(new Date(perfil.creado as string)), antes ? hoy : undefined);
+  const periodo = periodoDelAnio(anio, aISO(new Date(perfil.creado as string)), hastaDelResumen(anio, hoy));
   if (!periodo) return null;
   const { count, error } = await supabase
     .from('logs')
@@ -58,5 +48,5 @@ export async function novedadDelAnio(): Promise<NovedadDelAnio | null> {
     .gte('fecha', periodo.desde)
     .lte('fecha', periodo.hasta);
   if (error || count === null || count < DIAS_MINIMOS) return null;
-  return { uid: yo.uid, anio, dias: count, antes };
+  return { uid: yo.uid, anio, dias: count };
 }

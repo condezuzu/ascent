@@ -7,6 +7,7 @@ import { aISO, hoyISO } from '@nucleo/fechas';
 import { leerMeta, CLAVE_META_PASOS } from '@nucleo/pasos';
 import {
   anioALaVista,
+  hastaDelResumen,
   periodoDelAnio,
   podioDeAmigos,
   resumenDelAnio,
@@ -53,7 +54,7 @@ export async function traerMiAnio(antes = false): Promise<MiAnio | null> {
   const alta = aISO(new Date(perfil.creado as string));
   const anio = antes ? anioALaVista(hoy) ?? Number(hoy.slice(0, 4)) : anioALaVista(hoy);
   if (anio === null) return null;
-  const periodo: Periodo | null = antes && anioALaVista(hoy) === null ? periodoDelAnio(anio, alta, hoy) : periodoDelAnio(anio, alta);
+  const periodo: Periodo | null = periodoDelAnio(anio, alta, hastaDelResumen(anio, hoy));
   if (!periodo) return null;
 
   const version = await versionDelEsquema(supabase);
@@ -121,7 +122,8 @@ export async function traerMiAnio(antes = false): Promise<MiAnio | null> {
           uid,
           amigos.count ?? 0,
         );
-  // Las medallas del año: la base las da al cerrar el año (el 25/12); en el adelanto, las que ya alcanzaste.
+  // Las medallas del año: la base las da al cerrar el año (el 25/12); antes, las que ya alcanzaste.
+  const cerrado = hoy >= `${anio}-12-25`;
   let medallas: string[] = [];
   if (disponible('logros', version)) {
     const { data } = await supabase.rpc('mis_logros');
@@ -129,7 +131,7 @@ export async function traerMiAnio(antes = false): Promise<MiAnio | null> {
     if (mis) {
       medallas = DEL_ANIO.map((l) => l.id).filter((id) => {
         const p = mis.progreso[`${anio}-${id}`];
-        return !!mis.ganadas[`${anio}-${id}`] || (antes && !!p && Number(p[0]) >= Number(p[1]));
+        return !!mis.ganadas[`${anio}-${id}`] || (!cerrado && !!p && Number(p[0]) >= Number(p[1]));
       });
     }
   }
