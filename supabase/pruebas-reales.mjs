@@ -118,7 +118,7 @@
 //      con todo hecho, el Terminar grande que se mantiene (1/12).
 //  53. probar-rutina-activa — copiar la rutina de un amigo con la lectura de las tuyas caída no la deja activa,
 //      y sin ninguna activa la lista no deja cambiar la del amigo (30/11).
-//  54. probar-novedad-anio — la tarjeta de Novedades y el aviso del resumen, con la fecha del 24/12 al 9/1: cuándo
+//  54. probar-novedad-anio — la tarjeta de Novedades y el aviso del resumen, con la fecha del 1/12 al 8/1: cuándo
 //      salen, que llevan a «Mi año», que después no insisten, y que fuera de fecha no se pide nada (30/11).
 //  55. probar-cambiar-la-lista — cambiar la lista de hoy ahí mismo: arrastrar solo desde los puntos, ⋯, agregar,
 //      deshacer, «Solo hoy», «Hacer ahora», el interruptor con el guardado colgado y con señal, y lo de Stats (1/12).
@@ -201,7 +201,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'la rutina de un amigo no pasa a ser la tuya', archivo: 'probar-rutina-activa.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'la entrada: el cuerpo aterriza en su lugar de Inicio', archivo: 'probar-entrada-d.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: '«Mi año»: el resumen del año, lámina por lámina', archivo: 'probar-mi-anio.mjs', args: [], navegador: true }]),
-  ...(soloApi ? [] : [{ nombre: 'la novedad del resumen del año, del 24/12 al 9/1', archivo: 'probar-novedad-anio.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: 'la novedad del resumen del año, del 1/12 al 8/1', archivo: 'probar-novedad-anio.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'cambiar la lista de hoy ahí mismo', archivo: 'probar-cambiar-la-lista.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'el peso de Moss en Stats y en el DOTS', archivo: 'probar-peso-de-moss.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'las medallas: la base decide, la pantalla muestra', archivo: 'probar-medallas.mjs', args: [], navegador: true }]),

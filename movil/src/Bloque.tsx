@@ -303,6 +303,16 @@ export default function Bloque({
     if (estado.minutos === undefined) alElegirMinutos?.(minutos);
     alSumar({ sinDescanso: true });
   };
+  const cerrarBloque = (e?: GestureResponderEvent) => {
+    if (!cierraElBloque(horaDelToque(e))) return;
+    pesoSinConfirmar.current?.();
+    Keyboard.dismiss();
+    alSiguiente();
+    setLista(true);
+    // El + del bloque que sigue queda apagado ese segundo: es el que cae debajo del dedo.
+    setPausa(true);
+    setTimeout(() => setPausa(false), TOQUE_REPETIDO_MS);
+  };
   // EL CRONÓMETRO DEL CARDIO (15/10): mientras corre, el tiempo sale de restar
   // contra cuándo arrancó (como el de la sesión), y esto solo repinta.
   const corriendoCardio = esTiempo && estado.cardioDesde !== undefined;
@@ -711,7 +721,8 @@ export default function Bloque({
           Y EL − SE APAGA EN CERO en vez de desaparecer: un botón que aparece y
           se va mueve el + de lugar justo cuando se está tocando. */}
       {/* El cardio no tiene meta: su botón es el del cronómetro (Arrancar, Listo, Otra vuelta). */}
-      {cumplida && !esTiempo ? (
+      {/* LO ÚLTIMO DE LA LISTA, CON SU META (5/12): el grande es el de mantener, en Inicio; cerrar el bloque va de enlace, abajo. */}
+      {cumplida && !esTiempo && deHoy.completa ? null : cumplida && !esTiempo ? (
         <View ref={filaDelMas} style={estilos.filaBotones}>
           <Tocable
             style={[estilos.mas, estilos.menos, menosApagado && estilos.menosApagado]}
@@ -723,19 +734,7 @@ export default function Bloque({
             <FondoOctogonal relleno={FONDO_BOTON} superficie borde={C.bordeOcto} corte={CORTE} />
             <Text style={[estilos.masTexto, menosApagado && estilos.apagadoTexto]}>−</Text>
           </Tocable>
-          <Tocable
-            style={[estilos.mas, estilos.masCerrar]}
-            onPress={(e) => {
-              if (!cierraElBloque(horaDelToque(e))) return;
-              pesoSinConfirmar.current?.();
-              Keyboard.dismiss();
-              alSiguiente();
-              setLista(true);
-              // El + del bloque que sigue queda apagado ese segundo: es el que cae debajo del dedo.
-              setPausa(true);
-              setTimeout(() => setPausa(false), TOQUE_REPETIDO_MS);
-            }}
-          >
+          <Tocable style={[estilos.mas, estilos.masCerrar]} onPress={cerrarBloque}>
             <FondoOctogonal relleno={C.claro} luz={C.claro} corte={CORTE} />
             <Text style={estilos.cerrarTexto}>{T.sesion.terminarSerie}</Text>
           </Tocable>
@@ -801,6 +800,7 @@ export default function Bloque({
         <Fantasma testID="cardio-sin-cronometro" texto={T.sesion.cardioSinCronometro} alTocar={sumar} />
       )}
       {/* Una segunda vuelta de cardio en el mismo bloque no suma minutos: se corrigen arriba. */}
+      {cumplida && !esTiempo && deHoy.completa && <Fantasma texto={T.sesion.terminarSerie} alTocar={cerrarBloque} />}
       {cumplida && !esTiempo && (
         <Fantasma texto={T.sesion.sumarOtra} alTocar={sumar} />
       )}

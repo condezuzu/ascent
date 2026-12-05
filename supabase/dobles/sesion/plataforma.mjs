@@ -4,7 +4,8 @@
 // un refresco: en la web (`cfg.comoLaWeb`) todo resuelve en el mismo tick y ese
 // hueco no existe.
 // `demoraLeer`: clave -> ms que tarda en VOLVER una lectura ya hecha (sin frenar la fila).
-export const cfg = { comoLaWeb: false, demoraLeer: {} };
+// `fallaLeer`: clave -> true hace que su lectura falle, como un disco que tropieza.
+export const cfg = { comoLaWeb: false, demoraLeer: {}, fallaLeer: {} };
 export const datos = new Map();
 // Cuántas operaciones se atendieron, para que un escenario pueda soltar un toque
 // "N operaciones después de tal cosa" y dé siempre lo mismo.
@@ -29,6 +30,7 @@ function operacion(fn) {
 
 const almacenamiento = {
   leer: (clave) => {
+    if (cfg.fallaLeer[clave]) return Promise.reject(new Error('la lectura falló'));
     const tarda = cfg.demoraLeer[clave];
     const r = operacion(() => (datos.has(clave) ? datos.get(clave) : null));
     return tarda ? r.then((v) => new Promise((listo) => setTimeout(() => listo(v), tarda))) : r;
