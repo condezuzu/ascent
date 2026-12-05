@@ -8,6 +8,7 @@ import { crearCliente } from '@cliente';
 import { plataforma } from '@plataforma';
 import { T } from '@nucleo/textos';
 import { eventos } from '@compartido/eventos';
+import { leerRegistrarReps, REGISTRAR_REPS_CAMBIO } from '@compartido/registrarReps';
 import { cantidadesDeHoy, ejerciciosDeHoy, metaDeRutina } from '@nucleo/rutinas';
 import { cargarMisRutinas, rutinaActivaDelTelefono } from '@compartido/rutinas';
 import { objetivosDeRepeticiones } from '@nucleo/rutinas';
@@ -39,6 +40,7 @@ import {
   cambiarDistancia,
   cambiarPeso,
   cambiarReps,
+  repsEnGris,
   cambiarRir,
   corregirPeso,
   mudarEjercicio,
@@ -260,6 +262,17 @@ const desfasajeRef = refDe('desfasaje');
 // supo" (sin señal): ahí no se filtra.
 let visibles: Set<string> | null = null;
 const seVe = (id: string) => !visibles || visibles.has(id);
+// «Registrar repeticiones», de este aparato: con el ajuste prendido, el + cuenta las del cuadradito aunque estén en gris.
+const conRepsRef = { current: false };
+
+/** Las de la última vez para la serie que viene de ese ejercicio: ver `pistaDeReps`. */
+function pistaDeLaUltimaVez(id: string): number | null {
+  const u = ultimaVezDe(historialConPesosRef.current, id, hoyISO());
+  // Contando las de sus bloques ya cerrados: la última vez también están juntas.
+  const b = bloquesRef.current;
+  const serie = b.cerrados.filter((x) => x.ejercicio === id).reduce((t, x) => t + x.series, 0) + (b.ejercicio === id ? b.hechas : 0);
+  return u ? pistaDeReps(u, serie, repsDeLaSesion(marcasConRepsRef.current, id, u.fecha), b.ejercicio === id ? b.peso : null) : null;
+}
 // Y LOS QUE SE MIDEN EN MINUTOS (vuelta 8): una cinta que todavía no arrancó no tiene
 // cronómetro ni minutos, y el "+ Serie hecha" del descanso la contaba como serie.
 let porTiempo: Set<string> | null = null;
@@ -625,6 +638,11 @@ export function useSesion(
     // del lint del repo.
   }, [releerCache, confirmar, yo]);
 
+  useEffect(() => {
+    void leerRegistrarReps().then((si) => (conRepsRef.current = si));
+    return eventos.escuchar(REGISTRAR_REPS_CAMBIO, (si) => (conRepsRef.current = si === true));
+  }, []);
+
   // Solo repinta: el tiempo sale siempre de restar contra el inicio (§17.5).
   //
   // Se PARA con la app atrás. Un repintado por segundo durante una sesión de
@@ -718,10 +736,13 @@ export function useSesion(
         const yaEstaba = (data as { id?: string; yaEstaba?: boolean } | null)?.yaEstaba ? (data as { id?: string }).id : null;
         if (!error && (await quedaDeLaSesion(yaEstaba))) error = { message: 'quedan escrituras de la sesión en la cola' };
       }
+    } catch (e) {
+      // Un tropiezo acá dejaba el botón en «…» para siempre (5/12): es lo mismo que no tener señal.
+      error = e;
     } finally {
       operandoSesion.current = false;
+      setOcupado(false);
     }
-    setOcupado(false);
     // Devuelve si SALIÓ, porque el que llama por ubicación necesita saberlo:
     // un gimnasio en un subsuelo se queda sin señal, y si el arranque se diera
     // por hecho la sesión de ese día no existiría nunca.
@@ -869,24 +890,14 @@ export function useSesion(
     operandoSesion.current = true;
     setOcupado(true);
     setAviso('');
-    // LA HORA ES LA DEL PRIMER TOQUE (13/10). Si un "Terminar" anterior no salió
-    // —sin señal—, este reintento cierra a esa hora y no a la de ahora. Se lee
-    // antes de cerrar la vuelta de cardio, que marca actividad.
-    const hasta = opciones?.hasta ?? (await leerSesionCache())?.quisoTerminar ?? undefined;
-    // LA VUELTA DE CARDIO EN CURSO SE CIERRA ANTES (cacería del 15/10), y a la misma
-    // hora que la sesión: con la salida del gimnasio, la cinta no sigue hasta casa.
-    if (bloquesRef.current.cardioDesde !== undefined) await dejarElCardio(hasta ?? Date.now());
-    // LO DE ALLÁ, ANTES DE CERRAR (cacería del 15/10): con los bloques del otro aparato
-    // sin traer, lo anotado acá no subía nunca (subir espera a tenerlos).
-    if (idSesion && faltanBloques.current === idSesion) await recuperarBloques(idSesion);
     // Se anota lo que había ANTES de cerrar: abajo se pone todo en cero y el
-    // resumen se quedaría sin datos que mostrar. De los refs: la vuelta de arriba
-    // cambió el conteo después de este render.
+    // resumen se quedaría sin datos que mostrar.
     const arranco = inicio;
-    const seriesHechas = seriesRef.current;
     const eraPorUbicacion = porUbicacion;
     const desfase = desfasaje;
-    const bloquesHechos = paraGuardar(bloquesRef.current);
+    let hasta: number | undefined;
+    let seriesHechas = 0;
+    let bloquesHechos: ReturnType<typeof paraGuardar> = [];
     // PRIMERO LO PENDIENTE (bug del 15/9). La base decide el cierre con lo que
     // TIENE: si las series y la actividad de la sesión siguen en la cola —se
     // entrenó sin señal y la red volvió justo al tocar Terminar—, ve una sesión
@@ -897,23 +908,40 @@ export function useSesion(
     // Si después de intentarlo algo de ESTA sesión sigue esperando, no se
     // cierra: es lo mismo que no tener señal, y cerrar ahí es el bug.
     let data: unknown, error: unknown;
+    // TODO ADENTRO DEL try (5/12): un tropiezo antes de él dejaba el cerrojo puesto y el botón en «Guardando…»
+    // hasta reabrir la app; ni Terminar ni el chico volvían a servir.
     try {
+      // LA HORA ES LA DEL PRIMER TOQUE (13/10). Si un "Terminar" anterior no salió
+      // —sin señal—, este reintento cierra a esa hora y no a la de ahora. Se lee
+      // antes de cerrar la vuelta de cardio, que marca actividad.
+      hasta = opciones?.hasta ?? (await leerSesionCache())?.quisoTerminar ?? undefined;
+      // LA VUELTA DE CARDIO EN CURSO SE CIERRA ANTES (cacería del 15/10), y a la misma
+      // hora que la sesión: con la salida del gimnasio, la cinta no sigue hasta casa.
+      if (bloquesRef.current.cardioDesde !== undefined) await dejarElCardio(hasta ?? Date.now());
+      // LO DE ALLÁ, ANTES DE CERRAR (cacería del 15/10): con los bloques del otro aparato
+      // sin traer, lo anotado acá no subía nunca (subir espera a tenerlos).
+      if (idSesion && faltanBloques.current === idSesion) await recuperarBloques(idSesion);
+      // De los refs: la vuelta de arriba cambió el conteo después de este render.
+      seriesHechas = seriesRef.current;
+      bloquesHechos = paraGuardar(bloquesRef.current);
       await vaciar(supabase);
       // Sin poder traer lo de allá tampoco se cierra: lo de acá nunca se subió.
       ({ data, error } = (!!idSesion && faltanBloques.current === idSesion) || (await quedaDeLaSesion(idSesion))
         ? { data: null, error: { message: 'quedan escrituras de la sesión en la cola' } }
         : await cerrar(supabase, { hasta }));
+    } catch (e) {
+      error = e;
     } finally {
       operandoSesion.current = false;
+      setOcupado(false);
     }
-    setOcupado(false);
     // Lo mismo al revés: si el cierre no llegó, quien llama tiene que poder
     // volver a intentarlo con la hora de salida correcta.
     if (error) {
       // A mano se dice; el cierre por ubicación reintenta solo.
       if (opciones?.hasta === undefined) {
         setAviso(T.sesion.noTermino);
-        if (hasta === undefined) await actualizarSesionCache({ quisoTerminar: Date.now() }, yo);
+        if (hasta === undefined) await actualizarSesionCache({ quisoTerminar: Date.now() }, yo).catch(() => undefined);
       }
       return null;
     }
@@ -1052,7 +1080,13 @@ export function useSesion(
     // cualquier `await`: el descanso y la marca tardan, y el conteo no puede
     // esperarlos. `series` sigue siendo la única verdad del conteo —no se deriva
     // de los bloques (regla 3 de `bloques.ts`)—, solo se mueve al mismo tiempo.
-    const nc = sumarSerie({ series: seriesRef.current, bloques: bloquesRef.current });
+    // LO QUE ESTÁ EN GRIS CUENTA (5/12): sin nada escrito, el + anota las del cuadradito, también desde el descanso.
+    let aContar = bloquesRef.current;
+    if (conRepsRef.current && aContar.repsAhora === undefined && aContar.ejercicio) {
+      const gris = repsEnGris(aContar, pistaDeLaUltimaVez(aContar.ejercicio));
+      if (gris !== null) aContar = cambiarReps(aContar, gris);
+    }
+    const nc = sumarSerie({ series: seriesRef.current, bloques: aContar });
     seriesRef.current = nc.series;
     bloquesRef.current = nc.bloques;
     setSeries(nc.series);
@@ -1842,14 +1876,8 @@ export function useSesion(
     subirPesoDe: (id: string, grupo: string | null) =>
       subirHoy(historialConPesosRef.current, id, objetivosRef.current[id], grupo, hoyISO(), nocheCortaRef.current, CATALOGO_MUSCULAR),
     releerLaRutina,
-    /** La pista del cuadradito de repeticiones para la serie que viene de ese ejercicio: ver `pistaDeReps`. */
-    pistaDeRepsDe: (id: string) => {
-      const u = ultimaVezDe(historialConPesosRef.current, id, hoyISO());
-      // Contando las de sus bloques ya cerrados: la última vez también están juntas.
-      const b = bloquesRef.current;
-      const serie = b.cerrados.filter((x) => x.ejercicio === id).reduce((t, x) => t + x.series, 0) + (b.ejercicio === id ? b.hechas : 0);
-      return u ? pistaDeReps(u, serie, repsDeLaSesion(marcasConRepsRef.current, id, u.fecha), b.ejercicio === id ? b.peso : null) : null;
-    },
+    /** Lo que va en gris en el cuadradito de repeticiones de ese ejercicio, y que el + cuenta: ver `repsEnGris`. */
+    pistaDeRepsDe: (id: string) => (bloquesRef.current.ejercicio === id ? repsEnGris(bloquesRef.current, pistaDeLaUltimaVez(id)) : pistaDeLaUltimaVez(id)),
     elegirReps,
     elegirRir,
     tocarBloque,

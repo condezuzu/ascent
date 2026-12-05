@@ -8,9 +8,8 @@ import { L } from './fuentes';
 /**
  * LAS REPETICIONES DE LA PRÓXIMA SERIE (21/10): la caja de `CampoPeso`, sin los botones.
  *
- * A diferencia del peso, avisa a cada tecla. El + las anota y quedan escritas para la serie que sigue,
- * como el peso (26/11; antes el cuadradito volvía vacío). La pista en gris son las de la última vez; no se
- * anotan si no se escriben.
+ * A diferencia del peso, avisa a cada tecla. El + las anota y el cuadradito vuelve vacío, con ellas en gris
+ * (5/12, «como antes»); sin escribir nada, el + cuenta las grises (`repsEnGris`).
  */
 export default function CampoReps({
   reps,

@@ -1,10 +1,10 @@
 // LA MARCA, SIN PREGUNTAR A CUÁNTAS (6/11, a pedido). Con «Registrar repeticiones» las
 // repeticiones ya están en la serie, y preguntarlas otra vez "no tiene sentido". Ahora la serie
 // que supera la marca se guarda con las anotadas, sin botones; la que no la supera no dice nada;
-// y la que va sin repeticiones se pregunta como siempre.
+// sin escribir, cuentan las grises del cuadradito (5/12); y con el ajuste apagado se pregunta como siempre.
 //
 // En la vista web de la nativa (:8090), con una cuenta descartable que tiene una marca de banca
-// de 100 kg a una: se prende el ajuste, se pone el peso y se hacen tres series.
+// de 100 kg a una: se prende el ajuste, se pone el peso y se hacen tres series; después, una con el ajuste apagado.
 //
 //   node --env-file=.env.local supabase/probar-marca-sin-preguntar.mjs
 import { chromium } from 'playwright';
@@ -115,12 +115,24 @@ try {
   await page.screenshot({ path: join(SALIDA, 'sin-marca.png') });
   chequear('100 × 1 no supera los 100 × 5 de recién: ni pregunta ni guarda', [await pregunta().count(), await marcas()], [0, ['100×1', '100×5']]);
 
-  await ponerPeso(105);
-  // Las repes quedan escritas de la serie anterior (26/11): para que vaya sin repeticiones hay que borrarlas.
+  // EN GRIS (5/12): con otro peso y sin escribir, el cuadradito muestra las de la anterior (1) y el + las cuenta.
+  await ponerPeso(120);
   await serie('');
+  chequear('sin escribir, cuentan las grises: 120 × 1 supera la marca y se guarda sin preguntar', [await pregunta().count(), (await marcas()).sort()], [0, ['100×1', '100×5', '120×1']]);
+  await page.waitForTimeout(5500);
+
+  await texto('Ajustes').click({ timeout: 30000 });
+  await llave.scrollIntoViewIfNeeded({ timeout: 30000 });
+  await llave.click();
+  await page.waitForTimeout(800);
+  await texto('Inicio').click({ timeout: 30000 });
+  await ponerPeso(125);
+  // La meta del bloque era de tres: la cuarta va por «Sumar otra», que cuenta igual que el +.
+  await texto('Sumar otra').click({ timeout: 30000 });
+  await page.waitForTimeout(3500);
   await pregunta().first().waitFor({ timeout: 10000 }).catch(() => {});
   await page.screenshot({ path: join(SALIDA, 'pregunta.png') });
-  chequear('sin repeticiones anotadas, pregunta como siempre', await pregunta().count(), 1);
+  chequear('con el ajuste apagado, sin repeticiones: pregunta como siempre', [await cuadradito().count(), await pregunta().count()], [0, 1]);
   // El «No» de la pregunta, no otro: hay pantallas montadas atrás con el suyo.
   await pregunta().first().locator('xpath=..').getByText('No', { exact: true }).click({ timeout: 10000 });
   await page.waitForTimeout(600);

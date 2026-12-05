@@ -1582,15 +1582,16 @@ async function repsUltimaVez() {
 
 /**
  * `repsPorSerie` (21/10): con «Registrar repeticiones», las de cada serie. Ayer, press de
- * banca en dos bloques (10 y 9; después 8). Hoy: la pista de la serie que viene es la de esa
- * misma serie ayer; lo tecleado se anota con el + y queda escrito (26/11): una serie sin teclear
- * lleva las de la anterior. `sin`: nunca se teclea nada, y a la base no llega la llave.
+ * banca en dos bloques (10 y 9; después 8). Hoy: lo tecleado se anota con el + y el cuadradito vuelve
+ * vacío, con las de la anterior en gris; sin teclear, el + cuenta las grises (5/12). `gris`: nunca se
+ * teclea nada y cuentan las de ayer y después las de la anterior. `apagado`: sin el ajuste, a la base no
+ * llega la llave.
  */
 async function repsPorSerie(modo = 'con') {
   servidor.version = 94;
   const { leerRegistrarReps, guardarRegistrarReps } = await import('@compartido/registrarReps');
   const ajuste = [await leerRegistrarReps()];
-  await guardarRegistrarReps(true);
+  if (modo !== 'apagado') await guardarRegistrarReps(true);
   ajuste.push(await leerRegistrarReps());
   datos.set('ascent:perfil', JSON.stringify({ id: 'yo', username: 'yo', racha_actual: 1, unidad_peso: 'kg' }));
   const { hoyISO, restarDias } = await import('@nucleo/fechas');
@@ -1606,7 +1607,7 @@ async function repsPorSerie(modo = 'con') {
   await asentar();
   const pistas = [una.r.pistaDeRepsDe('press_banca')];
   const cuadradito = [];
-  for (const n of modo === 'sin' ? [null, null, null, null] : [12, null, 7, 6]) {
+  for (const n of modo === 'con' ? [12, null, 7, 6] : [null, null, null, null]) {
     if (n !== null) await una.r.elegirReps(n);
     await una.r.serieHecha({ sinDescanso: true });
     await asentar();
@@ -1894,7 +1895,27 @@ async function fantasma() {
   return { antes, despues: [inicio.r.estado.sugerido, cache()?.sugerido ?? null] };
 }
 
-const resultado = await { bloques, refresco, releer, eleccion, hoja, turno, senal, copia, cardio, yaCorria, viejas, dueno, cruce, releerVieja, fantasma, cronometro, cardioLargo, descansoLargo, vueltaDos, vueltaTres, vueltaCuatro, vueltaCinco, vueltaSeis, vueltaSiete, vueltaOcho, serieEnCinta, cantidades, rutinaDelDia, primerEjercicio, repsUltimaVez, segundaCambia, segundaRepite, repsPorSerie, subirElPeso, rutinaEnElMedio, quitarDeLaLista }[escenario](...argumentos);
+/**
+ * `cerrojo` (5/12): un tropiezo antes de cerrar (leer la copia de la sesión falla) no deja el botón en
+ * «Guardando…» ni el cerrojo puesto: ese intento no sale y el siguiente cierra.
+ */
+async function cerrojo() {
+  const una = montar(() => useSesion());
+  await asentar();
+  await una.r.empezar();
+  await asentar();
+  await una.r.serieHecha({ sinDescanso: true });
+  await asentar();
+  cfg.fallaLeer['ascent:sesion'] = true;
+  const primero = await una.r.terminar().then((c) => (c ? 'salió' : 'no salió'), (e) => `tiró: ${e?.message ?? e}`);
+  await dormir(100);
+  const ocupado = una.r.estado.ocupado;
+  cfg.fallaLeer = {};
+  const segundo = await una.r.terminar();
+  return { primero, ocupado, segundo: segundo ? 'salió' : 'no salió', base: servidor.sesiones.at(-1)?.estado ?? null };
+}
+
+const resultado = await { cerrojo, bloques, refresco, releer, eleccion, hoja, turno, senal, copia, cardio, yaCorria, viejas, dueno, cruce, releerVieja, fantasma, cronometro, cardioLargo, descansoLargo, vueltaDos, vueltaTres, vueltaCuatro, vueltaCinco, vueltaSeis, vueltaSiete, vueltaOcho, serieEnCinta, cantidades, rutinaDelDia, primerEjercicio, repsUltimaVez, segundaCambia, segundaRepite, repsPorSerie, subirElPeso, rutinaEnElMedio, quitarDeLaLista }[escenario](...argumentos);
 console.log(JSON.stringify(resultado));
 // El hook deja un intervalo andando mientras hay sesión: se corta acá.
 process.exit(0);

@@ -23,6 +23,7 @@ const LUZ = 60;
 export default function MantenerParaTerminar({ ocupado, alTerminar, alPreguntar }: { ocupado: boolean; alTerminar: () => Promise<void>; alPreguntar: () => void }) {
   useTema();
   const [avisa, setAvisa] = useState(false);
+  const [ancho, setAncho] = useState(0);
   const [crece, lleno, cambio, luz] = useRef([0, 0, 0, 0].map((x) => new Animated.Value(x))).current;
   const quieto = useRef(false);
   const listo = useRef(false);
@@ -56,6 +57,8 @@ export default function MantenerParaTerminar({ ocupado, alTerminar, alPreguntar 
     Animated.timing(lleno, { toValue: 1, duration: MANTENER_MS, easing: (x) => x, useNativeDriver: true }).start();
     relojes.current.fin = setTimeout(() => {
       listo.current = true;
+      // Vuelve el texto de abajo, que ahora dice «Guardando…»: con poca señal el cierre tarda (5/12).
+      textoA(0);
       plataforma.haptica.pulso();
       if (!quieto.current) Animated.timing(luz, { toValue: 1, duration: 900, easing: LLEGA, useNativeDriver: true }).start();
       // El destello se ve antes de que la pantalla pase al resumen.
@@ -74,7 +77,8 @@ export default function MantenerParaTerminar({ ocupado, alTerminar, alPreguntar 
 
   function soltar() {
     clearTimeout(relojes.current.fin);
-    if (listo.current || !avisa) return;
+    // Sin mirar `avisa`: en un toque muy corto el estado todavía no cambió y el llenado quedaba completo.
+    if (listo.current) return;
     Animated.timing(lleno, { toValue: 0, duration: 240, easing: SE_VA, useNativeDriver: true }).start();
     clearTimeout(relojes.current.aviso);
     relojes.current.aviso = setTimeout(() => {
@@ -114,12 +118,18 @@ export default function MantenerParaTerminar({ ocupado, alTerminar, alPreguntar 
         accessibilityActions={[{ name: 'activate' }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' && alPreguntar()}
         onAccessibilityTap={alPreguntar}
+        onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
       >
         <FondoOctogonal relleno={C.claro} luz={C.claro} corte={12} />
-        {/* El llenado no llega a las esquinas cortadas. */}
-        <View style={estilos.llenoCaja} pointerEvents="none">
-          <Animated.View testID="terminar-lleno" style={[estilos.lleno, { transform: [{ scaleX: lleno }] }]} />
-        </View>
+        {/* DE BORDE A BORDE, CON LAS ESQUINAS CORTADAS (5/12, «los lados no se llenan»): un octágono quieto que se
+            destapa de izquierda a derecha. La ventana avanza y su contenido retrocede lo mismo. */}
+        {ancho > 0 && (
+          <Animated.View testID="terminar-lleno" pointerEvents="none" style={[estilos.ventana, { transform: [{ translateX: lleno.interpolate({ inputRange: [0, 1], outputRange: [-ancho, 0] }) }] }]}>
+            <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: lleno.interpolate({ inputRange: [0, 1], outputRange: [ancho, 0] }) }] }]}>
+              <FondoOctogonal relleno={C.lineaFuerte} corte={12} />
+            </Animated.View>
+          </Animated.View>
+        )}
         <View style={estilos.textos}>
           <Animated.View style={{ opacity: cambio.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
             <Text style={estilos.texto}>{ocupado ? T.sesion.guardando : T.sesion.terminarEntrenamiento}</Text>
@@ -137,8 +147,7 @@ const estilos = conTema(() => StyleSheet.create({
   caja: { marginTop: 16 },
   luz: { position: 'absolute', left: '50%', top: '50%', width: LUZ, height: LUZ, marginLeft: -LUZ / 2, marginTop: -LUZ / 2 },
   boton: { minHeight: 60, alignItems: 'center', justifyContent: 'center' },
-  llenoCaja: { position: 'absolute', left: 12, right: 12, top: 0, bottom: 0, overflow: 'hidden' },
-  lleno: { flex: 1, backgroundColor: C.lineaFuerte, transformOrigin: 'left' },
+  ventana: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' },
   textos: { alignItems: 'center', justifyContent: 'center' },
   encima: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   texto: { color: C.fondo, fontSize: 17, fontWeight: '600' },
