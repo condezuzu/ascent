@@ -17126,6 +17126,8 @@ console.log('\n208. Señal mala: la base no juzga una sesión que tiene cosas si
   // "Terminar" sin señal, y el reintento cuando vuelve.
   chequear('Terminar que no salió y se reintenta más tarde cierra a la hora del PRIMER toque, no a la del reintento', await s208('terminar'), { primero: 'no salió', segundo: 'salió', delPrimerToque: true, atrasoMs: true, conHora: true, base: 'terminada' });
   chequear('salvo que después del toque fallido se haya seguido entrenando: ahí cierra a la hora de ahora', await s208('terminar-siguio'), { primero: 'no salió', segundo: 'salió', delPrimerToque: null, atrasoMs: null, conHora: false, base: 'terminada' });
+  // 5/12: el botón quedaba en «Guardando…» y ni Terminar ni el chico volvían a servir hasta reabrir la app.
+  chequear('un tropiezo antes de cerrar no deja el cerrojo puesto: ese intento no sale, «Guardando…» se va y el siguiente cierra', await escenarioDeSesion('cerrojo'), { primero: 'no salió', ocupado: false, segundo: 'salió', base: 'terminada' });
 
   // "+ Serie hecha" en la pantalla del descanso, con la sesión ya cerrada sola.
   chequear('sin sesión en el teléfono, "Serie hecha" no cuenta, no encola y no toca la base; y el descanso de esa sesión se fue con ella', await s208('sin-sesion'), {
@@ -20636,21 +20638,27 @@ console.log('\n300. Las repeticiones de cada serie, con «Registrar repeticiones
   const trasLaPrimera = [e.repsAhora ?? null, e.reps];
   e = B.sumar(e);
   e = B.sumar(B.cambiarReps(e, '8'));
-  // Desde el 26/11 quedan escritas para la que sigue, como el peso.
-  chequear('lo tecleado se anota con el + y queda escrito: la serie siguiente sin teclear lleva las mismas', [tecleado, trasLaPrimera, e.reps, e.repsAhora ?? null], [12, [12, [12]], [12, 12, 8], 8]);
+  // Desde el 5/12 el cuadradito vuelve vacío: las de la anterior van en gris (`repsEnGris`) y las cuenta el hook.
+  chequear('lo tecleado se anota con el + y el cuadradito vuelve vacío; en el núcleo, una serie sin teclear va sin repeticiones', [tecleado, trasLaPrimera, e.reps, e.repsAhora ?? null], [12, [null, [12]], [12, null, 8], null]);
   const cerrado = B.siguiente(B.cambiarReps(e, 5));
   chequear('el − se lleva las de la última; «Siguiente» las cierra con el bloque y el que sigue arranca con las escritas; otro ejercicio o «Terminar» las borran, como el peso', [
     B.restar(e).reps, cerrado.cerrados[0].reps, cerrado.reps ?? null, cerrado.repsAhora ?? null,
     B.cambiarEjercicio(e, 'remo').repsAhora ?? null, B.terminarBloque(e).repsAhora ?? null,
-  ], [[12, 12], [12, 12, 8], null, 5, null, null]);
-  chequear('viajan a la base con su bloque', B.paraGuardar(e), [{ ejercicio: 'press_banca', series: 3, pesos: [60, 60, 60], reps: [12, 12, 8] }]);
+  ], [[12, null], [12, null, 8], null, 5, null, null]);
+  chequear('viajan a la base con su bloque', B.paraGuardar(e), [{ ejercicio: 'press_banca', series: 3, pesos: [60, 60, 60], reps: [12, null, 8] }]);
+  // ---- EN GRIS (5/12) ----
+  const una = B.sumar(B.cambiarReps(B.cambiarPeso(B.bloquesVacios('press_banca'), 60), 12));
+  chequear('en gris: la primera, las de la última vez; después, las de la anterior con el mismo peso; con otro peso, las de la última vez con ese (si no hay, las de la anterior); una anterior sin repeticiones, las de la última vez', [
+    B.repsEnGris(B.cambiarPeso(B.bloquesVacios('press_banca'), 60), 10), B.repsEnGris(una, 9), B.repsEnGris(B.cambiarPeso(una, 70), 6), B.repsEnGris(B.cambiarPeso(una, 70), null),
+    B.repsEnGris(B.sumar(B.cambiarPeso(B.bloquesVacios('press_banca'), 60)), 9), B.repsEnGris(B.bloquesVacios('press_banca'), null),
+  ], [10, 12, 6, 12, 9, null]);
   const sin = B.siguiente(B.sumar(B.sumar(B.cambiarPeso(B.bloquesVacios('press_banca'), 60))));
   chequear('sin teclear nunca, ni una llave nueva: el estado y lo que se guarda son los de antes', [
     'reps' in sin, 'repsAhora' in sin, 'reps' in sin.cerrados[0], B.paraGuardar(sin),
   ], [false, false, false, [{ ejercicio: 'press_banca', series: 2, pesos: [60, 60] }]]);
   const vuelta = B.unirConGuardados([{ ejercicio: 'press_banca', series: 2, reps: [10, 9] }, { ejercicio: 'remo', series: 2, pesos: [50, 50], reps: [8, 'x'] }], B.bloquesVacios());
   chequear('vuelven de la base: las del cerrado y las del que queda en curso', [vuelta.cerrados[0].reps, vuelta.reps, vuelta.hechas], [[10, 9], [8, null], 2]);
-  chequear('una serie agregada desde la lista va sin repeticiones', B.corregirBloque(cerrado, 0, 1).estado.cerrados[0].reps, [12, 12, 8, null]);
+  chequear('una serie agregada desde la lista va sin repeticiones', B.corregirBloque(cerrado, 0, 1).estado.cerrados[0].reps, [12, null, 8, null]);
   chequear('solo enteros de 1 a 999', [B.repsValidas(0), B.repsValidas(8.5), B.repsValidas(1000), B.repsValidas('12'), B.repsValidas(999), B.repsValidas('')], [null, null, null, 12, 999, null]);
 
   // ---- LA PISTA: LA ÚLTIMA VEZ, SERIE POR SERIE ----
@@ -20667,11 +20675,13 @@ console.log('\n300. Las repeticiones de cada serie, con «Registrar repeticiones
   chequear('alineadas por serie: un bloque sin repeticiones ocupa sus lugares', hueco.reps, [10, 9, null, null, 6]);
   // ---- CON EL HOOK DE VERDAD ----
   const h = await escenarioDeSesion('repsPorSerie', 'con');
-  chequear('el ajuste viene apagado; con el hook: la pista serie por serie, lo escrito se queda después de cada +, y a la base llegan las de cada serie',
+  chequear('el ajuste viene apagado; con el hook: en gris las de ayer y después las de la anterior, el cuadradito vacío después de cada +, y lo gris que no se cambió cuenta',
     h.fallo ?? [h.ajuste, h.pistas, h.cuadradito, h.enCurso, h.enLaBase],
-    [[false, true], [10, 9, 8, 8, 8], [12, 12, 7, 6], [12, 12, 7, 6], [[12, 12, 7, 6]]]);
-  const h0 = await escenarioDeSesion('repsPorSerie', 'sin');
-  chequear('sin teclear nada, a la base no llega la llave', h0.fallo ?? [h0.enCurso, h0.enLaBase], [null, ['sin llave']]);
+    [[false, true], [10, 12, 12, 7, 6], [null, null, null, null], [12, 12, 7, 6], [[12, 12, 7, 6]]]);
+  const hg = await escenarioDeSesion('repsPorSerie', 'gris');
+  chequear('sin teclear nunca, el + cuenta las grises: las de ayer en la primera y después las de la anterior', hg.fallo ?? [hg.enCurso, hg.enLaBase], [[10, 10, 10, 10], [[10, 10, 10, 10]]]);
+  const h0 = await escenarioDeSesion('repsPorSerie', 'apagado');
+  chequear('con el ajuste apagado, a la base no llega la llave', h0.fallo ?? [h0.ajuste, h0.enCurso, h0.enLaBase], [[false, false], null, ['sin llave']]);
 
   // ---- LAS PANTALLAS ----
   // La prueba de verdad es la de test:real (probar-reps): apagado no hay cuadradito; prendido

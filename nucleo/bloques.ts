@@ -391,12 +391,26 @@ export function sumar(e: EstadoBloques): EstadoBloques {
   // bloque —lo escrito a mano no se pisa al cambiar de modo— y vuelve a valer si
   // se pasa a otro modo, pero mientras tanto no se anota.
   const pesos = [...pesosDe(e.pesos, e.hechas), llevaNumero(e.carga) ? pesoValido(e.peso) : null];
-  // Las repeticiones se anotan y QUEDAN ESCRITAS para la que sigue, como el peso (26/11, a pedido: antes el
-  // cuadradito volvía vacío y había que teclearlas en cada serie).
+  // El cuadradito vuelve vacío: lo de esta serie pasa a ser la pista en gris de la que sigue (`repsEnGris`, 5/12).
   const reps = [...repsDe(e.reps, e.hechas), repsValidas(e.repsAhora)];
   const rir = [...rirDe(e.rir, e.hechas), rirValido(e.rirAhora)];
   // Contar una serie con el peso propuesto lo CONFIRMA: deja de ser propuesto.
-  return conRir(conReps(conPesos({ ...(sinRirAhora(sinMarca(e)) as EstadoBloques), hechas: e.hechas + 1 }, pesos), reps), rir);
+  return conRir(conReps(conPesos({ ...(sinRepsAhora(sinRirAhora(sinMarca(e))) as EstadoBloques), hechas: e.hechas + 1 }, pesos), reps), rir);
+}
+
+/**
+ * LAS REPETICIONES EN GRIS DEL CUADRADITO, QUE EL + CUENTA SI NO SE ESCRIBE OTRA (5/12, a pedido: «en gris, como antes»,
+ * sin tener que volver a escribirlas). Las de la serie anterior si fue con el mismo peso; si no, las de la última vez con
+ * este peso (`pistaDeReps`); si tampoco hay, las de la anterior igual.
+ */
+export function repsEnGris(e: EstadoBloques, deLaUltimaVez: number | null): number | null {
+  if (e.hechas === 0) return deLaUltimaVez;
+  const previa = repsDe(e.reps, e.hechas)[e.hechas - 1];
+  if (previa === null) return deLaUltimaVez;
+  const antes = pesosDe(e.pesos, e.hechas)[e.hechas - 1];
+  const ahora = llevaNumero(e.carga) ? pesoValido(e.peso) : null;
+  const mismoPeso = antes === null || ahora === null ? antes === ahora : Math.abs(antes - ahora) < 0.01;
+  return mismoPeso ? previa : (deLaUltimaVez ?? previa);
 }
 
 /** Corregir de menos. Nunca baja de cero ni toca los bloques ya cerrados. */

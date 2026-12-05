@@ -107,8 +107,17 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   (lo de siempre, con sus correcciones) y **Lo que sigue** (lo de hoy en la rutina activa que falta), con una columna
   de puntos: lleno lo hecho, prendido lo que se hace, en aro lo que sigue. Tenía «Editar este día», que cambiaba la
   hoja por el editor de un día; se fue el 1/12 (la entrada que sigue). Sonda: `probar-subir-peso`. **Solo en la nativa.**
-- **El resumen del año, adelantado** (3/12, a pedido: «ya empezaron a salir todos los resúmenes del año»; **sin
-  publicar**). Se ve del 1/12 al 8/1 (`anioALaVista`); antes de Navidad cuenta hasta hoy (`hastaDelResumen`) y la
+- **Las repes en gris y el botón de mantener** (5/12, notas del gimnasio; **sin publicar**). Después del + el
+  cuadradito vuelve vacío con las de la serie anterior en gris (con otro peso, las de la última vez con ese), y sin
+  escribir el + cuenta las grises, también desde el descanso (`repsEnGris`; el hook las pone en `serieHecha` con el
+  ajuste prendido). El llenado de «Terminar entrenamiento» va de borde a borde, con las esquinas cortadas; al completarse
+  el segundo vuelve a decir «Guardando…». `empezar` y `terminar` sueltan el cerrojo y `ocupado` pase lo que pase: un
+  tropiezo antes del cierre dejaba el botón en «Guardando…» hasta reabrir la app (escenario `cerrojo`, sección 208).
+  Y el grande sale ya con la última serie de lo último contada (antes hacía falta «Terminar serie», que ahí queda de
+  enlace): en el gimnasio solo vio el «Terminar» chico (`completa` en `useListaDeHoy`).
+  Sondas: `probar-reps`, `probar-lista-de-hoy` (señal lenta: 6 s), `probar-marca-sin-preguntar` (las grises hacen marca).
+- **El resumen del año, adelantado** (3/12, a pedido: «ya empezaron a salir todos los resúmenes del año»;
+  **publicado el 5/12**: 3c18aea, OTA a la 7 y a la 10; test:real entero antes, todo bien). Se ve del 1/12 al 8/1 (`anioALaVista`); antes de Navidad cuenta hasta hoy (`hastaDelResumen`) y la
   portada lo dice; la tarjeta dice «1·12» y «Del 1 de diciembre al 8 de enero». Se fue el adelanto escondido de
   Ajustes (`?antes=1` queda para las pruebas). Sonda: `probar-novedad-anio`, con el 30/11, el 1, 2 y 3/12, el 8 y 9/1.
 - **Las medallas, primera tanda** (galerías 28 y 29, plan aprobado el 3/12: dos tandas y LA BASE decide;
