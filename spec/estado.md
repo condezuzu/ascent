@@ -107,8 +107,8 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   (lo de siempre, con sus correcciones) y **Lo que sigue** (lo de hoy en la rutina activa que falta), con una columna
   de puntos: lleno lo hecho, prendido lo que se hace, en aro lo que sigue. Tenía «Editar este día», que cambiaba la
   hoja por el editor de un día; se fue el 1/12 (la entrada que sigue). Sonda: `probar-subir-peso`. **Solo en la nativa.**
-- **El resumen del año, adelantado** (3/12, a pedido: «ya empezaron a salir todos los resúmenes del año»; **sin
-  publicar**). Se ve del 1/12 al 8/1 (`anioALaVista`); antes de Navidad cuenta hasta hoy (`hastaDelResumen`) y la
+- **El resumen del año, adelantado** (3/12, a pedido: «ya empezaron a salir todos los resúmenes del año»;
+  **publicado el 5/12**: 3c18aea, OTA a la 7 y a la 10; test:real entero antes, todo bien). Se ve del 1/12 al 8/1 (`anioALaVista`); antes de Navidad cuenta hasta hoy (`hastaDelResumen`) y la
   portada lo dice; la tarjeta dice «1·12» y «Del 1 de diciembre al 8 de enero». Se fue el adelanto escondido de
   Ajustes (`?antes=1` queda para las pruebas). Sonda: `probar-novedad-anio`, con el 30/11, el 1, 2 y 3/12, el 8 y 9/1.
 - **Las medallas, primera tanda** (galerías 28 y 29, plan aprobado el 3/12: dos tandas y LA BASE decide;
