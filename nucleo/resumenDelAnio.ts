@@ -14,18 +14,27 @@ import type { DiaDeSemana } from './rutinas.ts';
 import { kilosDelBloque, leerBloques, type Catalogo, type MarcaParaMaximo, type SesionConBloques } from './volumen.ts';
 
 /** Del 25/12 a las 00:00 (la fecha del teléfono), cuántos días se ve. */
-export const DIAS_A_LA_VISTA = 15;
+// Del 1/12 al 8/1 (adelantado el 3/12, a pedido: los resúmenes de Spotify y YouTube salen en diciembre).
+export const SE_VE_DESDE = '12-01';
+export const SE_VE_HASTA = '01-08';
 /** Con menos días entrenados no hay resumen. */
 export const DIAS_MINIMOS = 10;
 
 const navidad = (anio: number) => `${anio}-12-25`;
 
-/** El año cuyo resumen se ve hoy; fuera de esos 15 días, null. El año sale de la fecha: no se escribe en ningún lado. */
+/** El año cuyo resumen se ve hoy; fuera del 1/12 al 8/1, null. El año sale de la fecha: no se escribe en ningún lado. */
 export function anioALaVista(hoy: string): number | null {
   const a = Number(hoy.slice(0, 4));
-  if (hoy >= navidad(a)) return a;
-  return hoy < restarDias(navidad(a - 1), -DIAS_A_LA_VISTA) ? a - 1 : null;
+  const dia = hoy.slice(5);
+  if (dia >= SE_VE_DESDE) return a;
+  return dia <= SE_VE_HASTA ? a - 1 : null;
 }
+
+/** Hasta dónde cuenta: hoy, mientras no termine el año (se va sumando); desde el 25/12, el 24/12. */
+export const hastaDelResumen = (anio: number, hoy: string) => {
+  const fin = restarDias(navidad(anio), 1);
+  return hoy < fin ? hoy : fin;
+};
 
 export type Periodo = { anio: number; desde: string; hasta: string };
 
