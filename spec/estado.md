@@ -113,6 +113,8 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   ajuste prendido). El llenado de «Terminar entrenamiento» va de borde a borde, con las esquinas cortadas; al completarse
   el segundo vuelve a decir «Guardando…». `empezar` y `terminar` sueltan el cerrojo y `ocupado` pase lo que pase: un
   tropiezo antes del cierre dejaba el botón en «Guardando…» hasta reabrir la app (escenario `cerrojo`, sección 208).
+  Y el grande sale ya con la última serie de lo último contada (antes hacía falta «Terminar serie», que ahí queda de
+  enlace): en el gimnasio solo vio el «Terminar» chico (`completa` en `useListaDeHoy`).
   Sondas: `probar-reps`, `probar-lista-de-hoy` (señal lenta: 6 s), `probar-marca-sin-preguntar` (las grises hacen marca).
 - **El resumen del año, adelantado** (3/12, a pedido: «ya empezaron a salir todos los resúmenes del año»;
   **publicado el 5/12**: 3c18aea, OTA a la 7 y a la 10; test:real entero antes, todo bien). Se ve del 1/12 al 8/1 (`anioALaVista`); antes de Navidad cuenta hasta hoy (`hastaDelResumen`) y la

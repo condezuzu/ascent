@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { EstadoBloques } from '@nucleo/bloques';
+import { metaCumplida, type EstadoBloques } from '@nucleo/bloques';
 import { listaDeHoy, type EjercicioDelDia } from '@nucleo/rutinas';
 import { hoyISO } from '@nucleo/fechas';
 import { rutinaActivaDelTelefono } from '@compartido/rutinas';
@@ -42,9 +42,9 @@ export function useListaDeHoy(estado: EstadoBloques, activa: boolean) {
     pendientes,
     hechos,
     /**
-     * Se hizo todo y el último bloque ya está cerrado. Con la última serie recién contada todavía falta «Terminar
-     * serie»: dos botones grandes juntos confunden.
+     * Se hizo todo: el último bloque cerrado, o con su meta cumplida (5/12, «no me apareció la opción de mantener»: con
+     * la última serie contada hacía falta «Terminar serie» primero). Ahí «Terminar serie» pasa a enlace, en `Bloque`.
      */
-    completa: dia.todos.length > 0 && pendientes.length === 0 && estado.hechas === 0 && cerrados > 0,
+    completa: dia.todos.length > 0 && pendientes.length === 0 && (estado.hechas === 0 ? cerrados > 0 : metaCumplida(estado)),
   };
 }

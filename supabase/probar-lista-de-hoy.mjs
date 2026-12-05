@@ -7,7 +7,7 @@
 //    `mis_rutinas` tarda 4 s en llegar. (Cambiar la lista misma: `probar-cambiar-la-lista`.)
 // 2. Al tocar «Terminar serie» se abre la lista: el ejercicio recién hecho tiene que quedar en el medio, y «Listo»,
 //    siempre abajo y a la vista, sin desplazar.
-// 3. Con todo lo de la lista hecho y el último bloque cerrado, «Terminar» crece; tocarlo avisa «Mantén para terminar» y
+// 3. Con todo lo de la lista hecho (desde el 5/12, también con la última serie contada sin cerrar), «Terminar» crece; tocarlo avisa «Mantén para terminar» y
 //    el aviso sigue después de soltar; mantenerlo un segundo termina. Sin señal no termina, y se puede volver a intentar;
 //    con la señal lenta dice «Guardando…» hasta que cierra (5/12). El llenado va de borde a borde.
 //
@@ -200,12 +200,11 @@ try {
   const conUnoSinHacer = await cuales();
   await page.getByLabel(TX.inicio.sumarSerie).first().click({ timeout: 30000 });
   await page.waitForTimeout(900);
-  const sinCerrar = await cuales();
-  await page.getByText(TX.sesion.terminarSerie, { exact: true }).filter({ visible: true }).first().click({ timeout: 20000 });
-  await hoja.getByTestId('lo-que-sigue').waitFor({ timeout: 20000 });
-  await page.waitForTimeout(800);
-  await cerrarLista();
-  chequear('«Terminar» es el chico con algo sin hacer y con el último sin cerrar; cerrado el último, es el grande', [conUnoSinHacer, sinCerrar, await cuales()], [[true, 0], [true, 0], [false, 1]]);
+  // 5/12: con la última serie de lo último contada ya es el grande, sin «Terminar serie» antes; ese queda de enlace.
+  const terminarSerie = page.getByText(TX.sesion.terminarSerie, { exact: true }).filter({ visible: true });
+  // Enlace: uno solo, y sin la fila grande del − y «Terminar serie».
+  const enlace = (await terminarSerie.count()) === 1 && (await page.getByLabel(TX.inicio.sacarSerie).filter({ visible: true }).count()) === 0;
+  chequear('«Terminar» es el chico con algo sin hacer; con la última serie contada ya es el grande, y «Terminar serie» queda de enlace', [conUnoSinHacer, await cuales(), enlace], [[true, 0], [false, 1], true]);
   await grande.scrollIntoViewIfNeeded();
   await page.waitForTimeout(900);
   await page.screenshot({ path: join(SALIDA, '5-terminar-grande.png') });
@@ -222,7 +221,8 @@ try {
     return Date.now() - t0;
   };
   const avisa = () => page.getByTestId('terminar-avisa').filter({ visible: true }).count();
-  const sigueEntrenando = () => page.getByLabel(TX.inicio.sumarSerie).first().isVisible();
+  // «Lista de hoy» solo está con la sesión corriendo; el + no, con lo último de la lista en su meta.
+  const sigueEntrenando = async () => (await page.getByTestId('lista-de-hoy').filter({ visible: true }).count()) > 0;
   let lleno = 0;
   let bordes = null;
   const apretado = await apretar(600, async () => {
@@ -269,8 +269,8 @@ try {
   const termino = await page.getByText(TX.sesion.resumenTitulo, { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 30000 }).then(() => true, () => false);
   await page.waitForTimeout(800);
   await page.screenshot({ path: join(SALIDA, '9-terminado.png') });
-  const { data: ultimas } = await s.from('sesiones').select('estado').order('inicio', { ascending: false }).limit(1);
-  chequear('mantenido un segundo: sin señal no termina y se puede reintentar; con señal termina, también en la base', [trasFallar, termino, ultimas?.[0]?.estado ?? null], [[true, 1], true, 'terminada']);
+  const { data: ultimas } = await s.from('sesiones').select('estado, bloques').order('inicio', { ascending: false }).limit(1);
+  chequear('mantenido un segundo: sin señal no termina y se puede reintentar; con señal termina, también en la base, con el último ejercicio sin cerrar', [trasFallar, termino, ultimas?.[0]?.estado ?? null, (ultimas?.[0]?.bloques ?? []).at(-1)?.ejercicio ?? null], [[true, 1], true, 'terminada', IDS.at(-1)]);
   chequear('sin errores de la página', errores, []);
 } catch (e) {
   fallos++;
