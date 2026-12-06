@@ -23038,6 +23038,21 @@ console.log('\n353. Las medallas: las decide la base (3/12, galería 29, migraci
   await db.query(`insert into logros_especiales (user_id, id) values ($1, 'tripulacion')`, [otro353]);
   const otro353l = await logros353(otro353);
   chequear('Beta tester (antes del 3/11) y Tripulación, solo a quien le tocan', [!!otro353l.ganadas['beta-tester'], !!otro353l.ganadas.tripulacion, !!r353.ganadas['beta-tester'], !!r353.ganadas.tripulacion], [true, true, false, false]);
+  // La CEO (5/12, migración 107): la base acepta todas las especiales del catálogo (se le pregunta al check), y la 107,
+  // corrida tal cual, se la da al dueño aunque su usuario tenga mayúsculas; si su usuario no está, falla.
+  const { DE_VIDA: DE_VIDA353 } = await import('../nucleo/logros.ts');
+  const prueba353 = await nuevoUsuario();
+  const aceptadas353 = [];
+  for (const l of DE_VIDA353.filter((x) => x.familia === 'especiales' && x.id !== 'beta-tester')) {
+    aceptadas353.push(await db.query('insert into logros_especiales (user_id, id) values ($1, $2)', [prueba353, l.id]).then(() => l.id, () => 'no: ' + l.id));
+  }
+  await db.query('delete from logros_especiales where user_id = $1', [prueba353]);
+  const mig107 = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'migracion-107-medalla-ceo.sql'), 'utf8');
+  const sinDuenio107 = await db.exec(mig107).then(() => 'se aplicó', (e) => e.message);
+  await db.query('update profiles set username = $1 where id = $2', ['CondeCEOAsc', prueba353]);
+  await db.exec(mig107).catch(() => {});
+  const duenio353 = await logros353(prueba353);
+  chequear('la CEO: la base acepta las especiales del catálogo, y la 107 se la da solo al dueño', [aceptadas353.includes('ceo') && aceptadas353.every((x) => !x.startsWith('no')), /CondeCEOAsc/.test(sinDuenio107), !!duenio353.ganadas.ceo, !!otro353l.ganadas.ceo], [true, true, true, false]);
 
   // ---- 5. Las tres elegidas ----
   const como353 = async (u, sql, params = []) => {

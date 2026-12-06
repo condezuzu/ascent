@@ -1360,6 +1360,7 @@ export const EN: Textos = {
       'fundador': { nombre: 'Founder', como: 'The person who made Ascent' },
       'beta-tester': { nombre: 'Beta tester', como: 'Using Ascent before the big visual update of 11/3/2026' },
       'tripulacion': { nombre: 'Crew', como: 'Helping test Ascent before it came out' },
+      'ceo': { nombre: 'Ascent CEO', como: 'The person who runs Ascent' },
       'dias-1': { nombre: 'First day', como: 'Logging your first day' },
       'dias-50': { nombre: '50 days', como: 'Training 50 days' },
       'dias-100': { nombre: '100 days', como: 'Training 100 days' },

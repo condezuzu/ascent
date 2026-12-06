@@ -2099,6 +2099,7 @@ const ES = {
       'fundador': { nombre: 'Fundador', como: 'La persona que hizo Ascent' },
       'beta-tester': { nombre: 'Beta tester', como: 'Usar Ascent antes de la gran vuelta visual del 3/11/2026' },
       'tripulacion': { nombre: 'Tripulación', como: 'Ayudar a probar Ascent antes de que saliera' },
+      'ceo': { nombre: 'CEO de Ascent', como: 'La persona que dirige Ascent' },
       'dias-1': { nombre: 'Primer día', como: 'Registrar tu primer día' },
       'dias-50': { nombre: '50 días', como: 'Entrenar 50 días' },
       'dias-100': { nombre: '100 días', como: 'Entrenar 100 días' },
