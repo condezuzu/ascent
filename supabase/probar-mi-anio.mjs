@@ -10,7 +10,7 @@
 //   node --env-file=.env.local supabase/probar-mi-anio.mjs
 import { chromium } from 'playwright';
 import { createClient } from '@supabase/supabase-js';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './utiles.mjs';
@@ -19,6 +19,8 @@ limiteDeSonda(10);
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const { restarDias, hoyISO } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'fechas.ts')).href);
 const { TEXTOS_ES: TX } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'textos.ts')).href);
+const { SITIO } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'enlace.ts')).href);
+const { DEL_ANIO } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'logros.ts')).href);
 const SALIDA = join(AQUI, '..', 'capturas', 'mi-anio');
 mkdirSync(SALIDA, { recursive: true });
 
@@ -91,6 +93,13 @@ const AMIGOS = [
 
 const nav = await chromium.launch();
 const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-UY', timezoneId: 'America/Montevideo' });
+// Lo que se manda al compartir: Chromium no tiene la hoja de compartir, se anota lo que le llega.
+await ctx.addInitScript(() => {
+  navigator.share = (d) => {
+    window.__compartido = d;
+    return Promise.resolve();
+  };
+});
 const page = await ctx.newPage();
 const errores = [];
 page.on('console', async (m) => {
@@ -130,7 +139,11 @@ await page.route('**/rest/v1/friendships*', async (ruta) => {
 
 const ESPERA = { portada: 4800, dias: 4200, kilos: 4200, horas: 4600, progreso: 5400, marcas: 4200, pierna: 4600, favorito: 4400, amigos: 4800, racha: 7600, medallas: 4200, cierre: 2600 };
 // Las medallas del año (3/12): en el adelanto, las que ya alcanzaste; cuántas, lo dice la base.
-const misLogros = (await s.rpc('mis_logros')).data;
+// Sustituto (5/12): la cuenta nueva alcanza una sola, y con 3 o menos «todas» no se distingue de «las 3 primeras».
+const MAS_DEL_ANIO = ['marcas-10', 'marcas-25', 'toneladas-100', 'doce-meses', 'asistencia-50', 'progreso-20'];
+const conMas = (x) => (x?.progreso ? { ...x, progreso: { ...x.progreso, ...Object.fromEntries(MAS_DEL_ANIO.map((id) => [`${hoy.slice(0, 4)}-${id}`, [1, 1]])) } } : x);
+await conRespuesta('**/rest/v1/rpc/mis_logros*', conMas);
+const misLogros = conMas((await s.rpc('mis_logros')).data);
 const alcanzadas = Object.entries(misLogros?.progreso ?? {}).filter(([id, [v, m]]) => id.startsWith(`${hoy.slice(0, 4)}-`) && Number(v) >= Number(m)).length;
 try {
   await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 240000 });
@@ -157,8 +170,61 @@ try {
     }
     if (lamina === 'medallas') {
       chequear('las medallas del año: cuántas, como dice la base', (await page.locator('[data-testid="anio-medallas"]').innerText()).includes(TX.anio.ganaste(alcanzadas)), true);
+      // TODAS (5/12): una fila por medalla, y desplazando se llega a la última.
+      const lista = page.locator('[data-testid="anio-medallas-lista"]').first();
+      const [filas, ultimaALaVista] = await lista.evaluate((n) => {
+        n.scrollTop = n.scrollHeight;
+        const u = n.firstElementChild.lastElementChild.getBoundingClientRect(), v = n.getBoundingClientRect();
+        return [n.firstElementChild.children.length, u.bottom <= v.bottom + 1 && u.top >= v.top - 1];
+      });
+      console.log(`  (la cuenta alcanzó ${alcanzadas})`);
+      chequear('todas las del año, una fila por medalla, y desplazando se ve la última', [filas, ultimaALaVista], [alcanzadas, true]);
     }
-    if (lamina === 'cierre') break;
+    if (lamina === 'cierre') {
+      // Compartir (5/12): manda la imagen que dibuja la web, con lo que dice esta lámina y las medallas colgadas. La vista
+      // web manda el enlace; el teléfono lo baja y manda el archivo (eso no se ve acá).
+      // Antes, las prendidas: sin tapar las celdas ni el botón ni salirse, también en un teléfono chico (SE).
+      const tapa = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+      const medir = async () => {
+        await page.waitForTimeout(700);
+        const cajas = async (sel) => Promise.all((await page.locator(sel).all()).map((l) => l.boundingBox()));
+        const prendidas = await cajas('[data-testid^="anio-prendida-"]');
+        const [celdas] = await cajas('[data-testid="anio-celdas"]');
+        const [boton] = await cajas('[data-testid="anio-compartir"]');
+        const { width } = page.viewportSize();
+        return { cuantas: prendidas.length, tapan: prendidas.filter((c) => tapa(c, celdas) || tapa(c, boton) || c.x < 0 || c.x + c.width > width).length };
+      };
+      await page.locator('[data-testid="anio-prendida-0"]').waitFor({ timeout: 8000 });
+      const grande = await medir();
+      // El brillo pasa cada 4 s: fotos de la primera cada medio segundo, alguna tiene que ser distinta.
+      const fotos = new Set();
+      for (let i = 0; i < 9; i++) {
+        fotos.add((await page.locator('[data-testid="anio-prendida-0"]').screenshot()).toString('base64'));
+        await page.waitForTimeout(500);
+      }
+      await page.setViewportSize({ width: 375, height: 667 });
+      const chico = await medir();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(700);
+      await page.locator('[data-testid="anio-compartir"]').first().click();
+      await page.waitForTimeout(800);
+      const mandado = await page.evaluate(() => window.__compartido ?? null);
+      const enlace = mandado?.url ? new URL(mandado.url) : null;
+      const datos = enlace ? JSON.parse(enlace.searchParams.get('d')) : null;
+      const pantalla = (await page.locator('[data-testid="anio-cierre"]').innerText()).split('\n').map((l) => l.trim()).filter(Boolean);
+      // La ruta es la de este código: se le pide al servidor local, no a producción.
+      const local = enlace ? await fetch(`http://localhost:3020${enlace.pathname}${enlace.search}`) : null;
+      const PESO = { origen: 0, galaxia: 1, estrella: 2, planeta: 3, luna: 4 };
+      const esperadas = DEL_ANIO.filter((l) => misLogros.progreso[`${hoy.slice(0, 4)}-${l.id}`]?.[0] >= misLogros.progreso[`${hoy.slice(0, 4)}-${l.id}`]?.[1])
+        .sort((a, b) => PESO[a.material] - PESO[b.material]).slice(0, 5).map((l) => `${hoy.slice(0, 4)}-${l.id}`);
+      chequear('Compartir manda la imagen de la web, con lo que dice el cierre y las de más valor colgadas', [
+        enlace && `${enlace.origin}${enlace.pathname}`, local?.status, local?.headers.get('content-type'), !!mandado?.text,
+        pantalla.includes(datos?.dias), !!datos?.celdas.length && datos.celdas.every((c) => pantalla.includes(c.valor)), datos?.medallas,
+      ], [`${SITIO}/compartir/anio`, 200, 'image/png', true, true, true, esperadas]);
+      chequear(`Las medallas prendidas del cierre son las que se mandan, brillan y no tapan nada (en el SE salen ${chico.cuantas})`, [grande.cuantas, grande.tapan, chico.tapan, fotos.size > 1], [datos?.medallas.length, 0, 0, true]);
+      if (local?.ok) writeFileSync(join(SALIDA, '13-imagen-compartida.png'), Buffer.from(await local.arrayBuffer()));
+      break;
+    }
     // Si ya pasó sola (con la compu cargada, la espera y la foto llegan a lo que dura), tocar se saltearía la siguiente:
     // así faltó «marcas» en test:real el 2/12; con 9 s de espera en progreso pasa siempre.
     const ahora = (await page.locator('[data-testid^="anio-"]').first().getAttribute('data-testid'))?.replace(/^anio-/, '');

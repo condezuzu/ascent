@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Image, Pressable, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Platform, Pressable, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { T } from '@nucleo/textos';
 import { paletaDe } from '@nucleo/paletas';
+import { numeroDeRango } from '@nucleo/reglas';
+import { SITIO } from '@nucleo/enlace';
+import { enlaceDeImagenDelAnio } from '@nucleo/imagenDelAnio';
 import { plataforma } from '@plataforma';
 import { DEL_ANIO as K } from '../coloresFijos';
 import { conAlfa } from '../colores';
@@ -12,7 +15,7 @@ import Tocable from '../Tocable';
 import { LLEGA, sinMovimiento } from '../movimiento';
 import { cuerpoDeEntrada } from '../cuerposDeEntrada';
 import { Quieto } from './Entra';
-import { laminasDe, planetaDel4 } from './LaminasDelAnio';
+import { celdasDelCierre, laminasDe, medallasParaCompartir, planetaDel4 } from './LaminasDelAnio';
 import { claveAnioAbierto, traerMiAnio, type MiAnio as Datos } from './datosDelAnio';
 
 /**
@@ -199,6 +202,11 @@ function Pase({ datos, alCerrar }: { datos: Datos; alCerrar: () => void }) {
       barra.stopAnimation((v) => avanzar(v));
     }
   };
+  // La lámina deja de correr hasta el próximo toque (la lista de medallas, al desplazarla).
+  const pausar = () => {
+    pausado.current = true;
+    corriendo.current?.stop();
+  };
   const alTocar = (x: number) => {
     if (mantuvo.current) return;
     if (x < W * 0.32) ir(actual - 1);
@@ -206,8 +214,7 @@ function Pase({ datos, alCerrar }: { datos: Datos; alCerrar: () => void }) {
   };
 
   const r = datos.resumen;
-  const compartir = () =>
-    void Share.share({ message: T.anio.mensaje(r.periodo.anio, r.dias.fue, r.kilos ? Math.round(r.kilos.total / 1000) : null, r.horas?.total ?? null) }).catch(() => {});
+  const compartir = () => void compartirElAnio(datos).catch(() => {});
 
   const Contenido = lamina.Contenido;
   const TAM = 460 * k;
@@ -261,7 +268,7 @@ function Pase({ datos, alCerrar }: { datos: Datos; alCerrar: () => void }) {
       <Pressable style={StyleSheet.absoluteFill} onPressIn={alApretar} onPressOut={alSoltar} onPress={(ev) => alTocar(ev.nativeEvent.pageX)} testID="mi-anio-tocar">
         <View key={`${actual}-${vuelta}`} style={[StyleSheet.absoluteFill, { paddingTop: ins.top + 78, paddingBottom: ins.bottom }]} testID={`anio-${lamina.id}`}>
           <View style={{ flex: 1 }}>
-            <Contenido d={datos} pal={pal} ponerRango={ponerRango} alCompartir={compartir} alDeNuevo={() => (actual === 0 ? setVuelta((v) => v + 1) : setActual(0))} />
+            <Contenido d={datos} pal={pal} ponerRango={ponerRango} alCompartir={compartir} alDeNuevo={() => (actual === 0 ? setVuelta((v) => v + 1) : setActual(0))} pausar={pausar} />
           </View>
         </View>
       </Pressable>
@@ -288,6 +295,37 @@ function Pase({ datos, alCerrar }: { datos: Datos; alCerrar: () => void }) {
       <Cerrar alCerrar={alCerrar} />
     </View>
   );
+}
+
+/**
+ * LA IMAGEN DE TU AÑO (5/12: «que mande la última captura»). La dibuja la web —el cierre, con tus medallas colgadas del
+ * marco— y se manda junto al texto. Sin señal, el texto solo, como antes.
+ */
+async function compartirElAnio(d: Datos) {
+  const r = d.resumen;
+  const message = T.anio.mensaje(r.periodo.anio, r.dias.fue, r.kilos ? Math.round(r.kilos.total / 1000) : null, r.horas?.total ?? null);
+  const rango = numeroDeRango(d.racha);
+  const enlace = enlaceDeImagenDelAnio(SITIO, {
+    rango,
+    planeta: rango === 4 ? planetaDel4(d.racha) : null,
+    kicker: T.anio.tuAnio(r.periodo.anio),
+    porciento: r.dias.porciento,
+    dias: String(r.dias.fue),
+    deLos: T.anio.diasDeLosQueTocaban(r.dias.tocaban),
+    celdas: celdasDelCierre(d),
+    medallas: medallasParaCompartir(d),
+  });
+  // En la vista web no hay archivos: va el enlace de la imagen.
+  if (Platform.OS === 'web') return Share.share({ url: enlace, message });
+  const imagen = await bajarImagen(enlace, r.periodo.anio).catch(() => null);
+  return Share.share(imagen ? { url: imagen, message } : { message });
+}
+
+async function bajarImagen(enlace: string, anio: number): Promise<string> {
+  const FS = await import('expo-file-system/legacy');
+  const bajada = await FS.downloadAsync(enlace, `${FS.cacheDirectory}mi-anio-${anio}.png`);
+  if (bajada.status !== 200) throw new Error(`la imagen dio ${bajada.status}`);
+  return bajada.uri;
 }
 
 function CuerpoDelRango({ n, visible, opacidad, planeta }: { n: number; visible: boolean; opacidad: number; planeta: string }) {

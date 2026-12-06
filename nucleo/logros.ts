@@ -14,6 +14,7 @@ export const DE_VIDA: readonly Logro[] = [
   { id: 'fundador', familia: 'especiales', material: 'origen' },
   { id: 'beta-tester', familia: 'especiales', material: 'galaxia' },
   { id: 'tripulacion', familia: 'especiales', material: 'estrella' },
+  { id: 'ceo', familia: 'especiales', material: 'origen' },
   { id: 'dias-1', familia: 'constancia', material: 'luna' },
   { id: 'dias-50', familia: 'constancia', material: 'luna' },
   { id: 'dias-100', familia: 'constancia', material: 'planeta' },

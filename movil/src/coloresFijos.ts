@@ -31,6 +31,9 @@ export const DEL_ANIO = {
   oro: '#F2C230',
   plata: '#C9CED8',
   bronce: '#E08A3C',
+  // La cinta de las medallas prendidas del cierre (5/12: «un lazo rojo, como las de los militares»).
+  lazo: '#B3242C',
+  rayaDelLazo: '#F1E3C2',
 } as const;
 
 /** LOS MATERIALES DE LAS MEDALLAS (galería 29): el color de cada disco, el de la maqueta; no siguen al rango. */

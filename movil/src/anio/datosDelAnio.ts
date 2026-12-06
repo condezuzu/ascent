@@ -34,6 +34,8 @@ export type MiAnio = {
   podio: { gente: EnElPodio[]; puesto: number } | null;
   /** Las medallas del año que ganaste (sin el año: `asistencia-80`), en el orden del catálogo. */
   medallas: string[];
+  /** Las de siempre que ganaste, las que tienes puestas primero: completan las tres de la imagen para compartir. */
+  deVida: string[];
 };
 
 /**
@@ -125,6 +127,7 @@ export async function traerMiAnio(antes = false): Promise<MiAnio | null> {
   // Las medallas del año: la base las da al cerrar el año (el 25/12); antes, las que ya alcanzaste.
   const cerrado = hoy >= `${anio}-12-25`;
   let medallas: string[] = [];
+  let deVida: string[] = [];
   if (disponible('logros', version)) {
     const { data } = await supabase.rpc('mis_logros');
     const mis = data as MisLogros | null;
@@ -133,8 +136,10 @@ export async function traerMiAnio(antes = false): Promise<MiAnio | null> {
         const p = mis.progreso[`${anio}-${id}`];
         return !!mis.ganadas[`${anio}-${id}`] || (!cerrado && !!p && Number(p[0]) >= Number(p[1]));
       });
+      const deSiempre = (id: string | null): id is string => !!id && !/^[0-9]{4}-/.test(id) && !!mis.ganadas[id];
+      deVida = [...new Set([...mis.puestas.filter(deSiempre), ...Object.keys(mis.ganadas).filter(deSiempre)])];
     }
   }
-  return { uid, resumen, alta: periodo.desde === alta ? alta : null, racha: perfil.racha_actual ?? 0, catalogo, podio, medallas };
+  return { uid, resumen, alta: periodo.desde === alta ? alta : null, racha: perfil.racha_actual ?? 0, catalogo, podio, medallas, deVida };
 }
 
