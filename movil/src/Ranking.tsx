@@ -32,9 +32,9 @@ import { numeroDeRango } from '@nucleo/rangos';
 import Medallas from './Medallas';
 import FondoEspacial from './FondoEspacial';
 import GloboPrimeraVez from './GloboPrimeraVez';
-import { cargarMedallasDeMuchos } from '@compartido/perfil';
+import LogrosAlLado from './logros/LogrosAlLado';
+import { puestasDeMuchos } from './logros/usoDeLogros';
 import { leerPerfilCache } from '@compartido/cache';
-import type { Medalla } from '@nucleo/medallas';
 import { C, conTema } from './colores';
 import { useTema } from './useTema';
 import { useRecargarAlVolver } from './irAPestana';
@@ -90,10 +90,9 @@ export default function Ranking({ alSalir }: { alSalir: () => void }) {
   const [pedirFoco, setPedirFoco] = useState(0);
   const [resultados, setResultados] = useState<UsuarioPublico[]>([]);
   const [mandados, setMandados] = useState<Set<string>>(new Set());
-  // Las medallas de cada amigo, para mostrarlas en la fila. Se traen APARTE y
-  // en segundo plano (UNA sola consulta para todos, `medallas_de_muchos`) para
-  // no demorar la primera pintada: la lista aparece y las medallas caen encima.
-  const [medallas, setMedallas] = useState<Record<string, Medalla[]>>({});
+  // Las tres elegidas de cada uno, para mostrarlas al lado del nombre (6/12). Se traen APARTE y en segundo plano (UNA
+  // sola consulta para todos) para no demorar la primera pintada: la lista aparece y las medallas caen encima.
+  const [puestas, setPuestas] = useState<Record<string, (string | null)[]>>({});
   // AMIGOS ENTRENANDO AHORA (actividad en vivo). Se refresca con el ranking.
   // Si la migración de actividad no corrió, vuelve vacío y no se muestra nada.
   const [entrenando, setEntrenando] = useState<{ id: string; username: string; avatar_url: string | null }[]>([]);
@@ -194,17 +193,16 @@ export default function Ranking({ alSalir }: { alSalir: () => void }) {
     };
   }, []);
 
-  // LAS MEDALLAS DE LOS AMIGOS, en segundo plano y en UNA sola consulta
-  // (`medallas_de_muchos`), disparada solo cuando cambia la lista de amigos —no
-  // en cada carga—: la lista del ranking se pinta ya y las medallas caen encima.
+  // LAS MEDALLAS DE LOS AMIGOS, en segundo plano y en UNA sola consulta, disparada solo cuando cambia la lista de
+  // amigos —no en cada carga—: la lista del ranking se pinta ya y las medallas caen encima.
   const idsAmigos = (datos?.amigos ?? []).map((a) => a.id).join(',');
   useEffect(() => {
     const ids = idsAmigos ? idsAmigos.split(',') : [];
     if (ids.length === 0) return;
     let vivo = true;
-    cargarMedallasDeMuchos(supabase, ids)
+    puestasDeMuchos(ids)
       .then((mapa) => {
-        if (vivo) setMedallas(mapa);
+        if (vivo) setPuestas(mapa);
       })
       .catch(() => {
         // Sin medallas la lista se dibuja igual: son un adorno, no un dato.
@@ -380,17 +378,20 @@ export default function Ranking({ alSalir }: { alSalir: () => void }) {
                   {/* LA CARA, no la insignia del rango de hoy (12/10): en una
                       lista de amigos se busca a la persona. */}
                   <Avatar url={a.avatar_url} nombre={a.username} tam={38} />
-                  {/* LAS MEDALLAS, al lado del nombre, igual que en el perfil.
-                      Caen en segundo plano (ver el efecto de arriba). */}
+                  {/* SUS TRES ELEGIDAS, al lado del nombre, igual que en el perfil (6/12: reemplazan a las de marca,
+                      que ahora son del muro). Caen en segundo plano (ver el efecto de arriba). */}
                   <View style={{ flex: 1 }}>
                     {/* LA DEL RANGO MÁS ALTO VA ACÁ, con las otras medallas (14/10): al lado
                         del número de la racha se confundía con la racha de hoy. */}
                     <Medallas
-                      medallas={medallas[a.id] ?? []}
+                      medallas={[]}
                       mejorRacha={Math.max(a.racha_actual, a.mejor_racha ?? 0)}
                       tam={20}
                       nombre={
-                        <Text style={estilos.nombre}>{a.id === miId ? T.social.yoEnLista(a.username) : a.username}</Text>
+                        <>
+                          <Text style={estilos.nombre}>{a.id === miId ? T.social.yoEnLista(a.username) : a.username}</Text>
+                          <LogrosAlLado puestas={puestas[a.id] ?? []} tam={20} />
+                        </>
                       }
                     />
                   </View>

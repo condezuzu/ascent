@@ -5,7 +5,6 @@ import { cargarAmigosDe, cargarPerfilDeAmigo, DIAS_VISIBLES, NO_SE_PUDO, type Pe
 import type { UsuarioPublico } from '@nucleo/tipos';
 import FotoGrande from './FotoGrande';
 import RutinaDe from './RutinaDe';
-import Medallas from './Medallas';
 import LogrosAlLado from './logros/LogrosAlLado';
 import { puestasDe } from './logros/usoDeLogros';
 import { aceptarAmistad, pedirAmistad } from '@compartido/ranking';
@@ -214,7 +213,7 @@ export default function PerfilDeAmigo() {
             <Avatar url={usuario.avatar_url} nombre={usuario.username} tam={52} />
           </Tocable>
           <View style={{ flex: 1 }}>
-            {/* AL LADO DE SU NOMBRE, SUS TRES MEDALLAS (3/12, igual que en tu perfil); las de marca bajan a su fila.
+            {/* AL LADO DE SU NOMBRE, SUS TRES MEDALLAS (3/12, igual que en tu perfil).
                 Se pueden tocar: es la única forma de saber qué son, y acá no hay ningún botón con el que competir. */}
             <View style={estilos.nombreFila}>
               <Text style={estilos.nombre}>{usuario.username}</Text>
@@ -223,9 +222,6 @@ export default function PerfilDeAmigo() {
             <View style={estilos.meta}>
               <Insignia rango={numeroDeRango(usuario.racha_actual)} tam={16} />
               <Text style={estilos.metaTexto}>{T.stats.rachaDe(enDias(usuario.racha_actual))}</Text>
-            </View>
-            <View style={estilos.medallasAbajo}>
-              <Medallas medallas={datos.medallas} tam={20} />
             </View>
             {esAmigo && dots !== null && (
               <Text style={estilos.dots}>
@@ -325,7 +321,6 @@ const estilos = conTema(() => StyleSheet.create({
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8, marginBottom: 22 },
   nombre: { color: C.tinta, fontSize: 18, fontWeight: '500' },
   nombreFila: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  medallasAbajo: { marginTop: 8 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
   metaTexto: { color: C.sub, fontSize: 13 },
   dots: { color: C.sub, fontSize: 12, marginTop: 4, fontFamily: L.dato },

@@ -5250,6 +5250,68 @@ begin
 end;
 $$;
 
+-- Las de marca por zona («Más que el X %», 108): el percentil lo escribe el teléfono en `medallas` (es el único que
+-- tiene tu peso y tu sexo) y acá se vuelve medalla con los cortes de nucleo/medallas.ts. Tus tres lugares, mientras no
+-- toques ninguno, son tus mejores de fuerza (`logros_elegidos` dice quién ya eligió).
+create table if not exists public.logros_elegidos (
+  user_id uuid primary key references public.profiles(id) on delete cascade
+);
+alter table public.logros_elegidos enable row level security;
+
+create or replace function public.fuerza_de(p_uid uuid)
+returns table (id text, valor numeric, meta numeric) language sql stable security definer set search_path = public as $$
+  with pct as (
+    select z.zona, z.orden, m.percentil::numeric as p
+      from (values ('pecho', 'press_banca', 1), ('espalda', 'peso_muerto', 2), ('piernas', 'sentadilla', 3),
+                   ('hombros', 'press_militar', 4), ('brazos', 'curl_barra', 5)) z(zona, ejercicio, orden)
+      left join medallas m on m.user_id = p_uid and m.ejercicio = z.ejercicio
+  )
+  -- Sin fila no se sabe (el teléfono guarda desde el 50): no se gana ni se dice cuánto falta.
+  select 'fuerza-' || pct.zona || '-' || c.material, coalesce(pct.p, 0), case when pct.p is not null then c.corte end
+    from pct cross join (values ('luna', 50::numeric), ('planeta', 80), ('estrella', 95)) c(material, corte)
+  union all
+  -- La galaxia: pecho, espalda y piernas en estrella a la vez, y se ganan las tres juntas.
+  select 'fuerza-' || pct.zona || '-galaxia', (select count(*) from pct x where x.orden <= 3 and x.p >= 95), 3
+    from pct where pct.orden <= 3
+$$;
+
+-- Gana las de fuerza que alcanzaste y, si no elegiste tus lugares, pone las mejores: una por zona, la de más valor
+-- primero y, empatadas, pecho, espalda, piernas, hombros, brazos.
+create or replace function public.fuerza_al_dia(p_uid uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  -- Una cuenta a medio crear: sin esto el insert falla y se lleva puesto el guardado del percentil.
+  if not exists (select 1 from profiles where id = p_uid) then return; end if;
+  insert into logros (user_id, id, ganada)
+  select p_uid, f.id, hoy_de(p_uid) from fuerza_de(p_uid) f where f.meta is not null and f.valor >= f.meta
+  on conflict do nothing;
+  if exists (select 1 from logros_elegidos where user_id = p_uid) then return; end if;
+  delete from logros_puestos where user_id = p_uid;
+  insert into logros_puestos (user_id, lugar, id)
+  select p_uid, row_number() over (order by m.valor desc, m.zona), m.id
+    from (select distinct on (2) l.id,
+                 array_position(array['pecho', 'espalda', 'piernas', 'hombros', 'brazos'], split_part(l.id, '-', 2)) as zona,
+                 array_position(array['luna', 'planeta', 'estrella', 'galaxia'], split_part(l.id, '-', 3)) as valor
+            from logros l
+           where l.user_id = p_uid and l.id ~ '^fuerza-[a-z]+-(luna|planeta|estrella|galaxia)$'
+           order by 2, 3 desc) m
+   order by m.valor desc, m.zona
+   limit 3;
+end;
+$$;
+
+create or replace function public.medallas_a_logros()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  perform fuerza_al_dia(new.user_id);
+  return null;
+end;
+$$;
+
+drop trigger if exists medallas_a_logros on public.medallas;
+create trigger medallas_a_logros after insert or update on public.medallas
+  for each row execute function public.medallas_a_logros();
+
 -- Tus medallas: calcula con tus datos, guarda las que alcanzaste (no se borran) y devuelve
 -- { ganadas: {id: fecha}, progreso: {id: [valor, meta]}, puestas: [id del 1, del 2, del 3] }.
 -- Los rangos salen de `rango_de_racha`: el umbral de cada uno es el día en que arranca.
@@ -5334,6 +5396,7 @@ begin
       ('ejercicios-30', ejercicios, 30), ('mismo-ejercicio-100', mismo, 100),
       ('amigo-1', amigos, 1), ('moss', case when moss then 1 else 0 end, 1),
       ('beta-tester', case when alta < date '2026-11-03' then 1 else 0 end, 1)
+    union all select f.id, f.valor, f.meta from fuerza_de(uid) f
   ),
   -- Un insert dentro de un with corre siempre, lo lea o no la consulta de afuera.
   nuevas as (
@@ -5383,6 +5446,8 @@ begin
   if p_id is not null and not exists (select 1 from logros where user_id = uid and id = p_id) then
     raise exception 'esa medalla no es tuya' using errcode = '42501';
   end if;
+  -- Desde que tocas un lugar, los tres son tuyos: ya no se llenan solos con las de fuerza.
+  insert into logros_elegidos (user_id) values (uid) on conflict do nothing;
   delete from logros_puestos where user_id = uid and (lugar = p_lugar or id = p_id);
   if p_id is not null then
     insert into logros_puestos (user_id, lugar, id) values (uid, p_lugar, p_id);
@@ -5393,9 +5458,10 @@ $$;
 revoke execute on function public.numero_json(jsonb), public.bloques_leidos(jsonb), public.logros_del_anio(int) from public, anon, authenticated;
 revoke execute on function public.mis_logros(), public.poner_logro(int, text) from public, anon;
 grant execute on function public.mis_logros(), public.poner_logro(int, text) to authenticated;
+revoke execute on function public.fuerza_de(uuid), public.fuerza_al_dia(uuid), public.medallas_a_logros() from public, anon, authenticated;
 
 create or replace function public.version_del_esquema()
-returns int language sql immutable as $$ select 107; $$;
+returns int language sql immutable as $$ select 108; $$;
 
 revoke execute on function public.version_del_esquema() from public;
 grant execute on function public.version_del_esquema() to anon, authenticated;

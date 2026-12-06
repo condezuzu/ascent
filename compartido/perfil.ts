@@ -177,41 +177,6 @@ export async function cargarMedallasDeAmigo(supabase: Cliente, uid: string): Pro
 }
 
 /**
- * LAS MEDALLAS DE VARIOS AMIGOS, EN UNA SOLA CONSULTA.
- *
- * El ranking mostraba una medalla por fila y las traía con UNA consulta POR
- * amigo, en paralelo: con diez amigos son diez idas al servidor para pintar una
- * lista. Esto las trae todas juntas con `medallas_de_muchos` (migración 52) y
- * devuelve un mapa `id → medallas` listo para la fila.
- *
- * MISMA SEGURIDAD QUE LA DE A UNA: la función es `security invoker` y la RLS de
- * `medallas` ya deja leer solo las propias y las de los amigos, así que pedir
- * por un ajeno no devuelve nada aunque su id vaya en la lista.
- *
- * SIN LA MIGRACIÓN devuelve un mapa vacío, igual que la de a una devolvía []:
- * el ranking se dibuja sin medallas, que es lo que se ve hoy.
- */
-export async function cargarMedallasDeMuchos(
-  supabase: Cliente,
-  uids: string[]
-): Promise<Record<string, Medalla[]>> {
-  if (uids.length === 0) return {};
-  if (!disponible('medallasDeMuchos', await versionDelEsquema(supabase))) return {};
-  const { data } = await supabase.rpc('medallas_de_muchos', { p_users: uids });
-  const filas = (data ?? []) as { user_id: string; ejercicio: string; percentil: number }[];
-  // Agrupar por usuario y derivar las medallas de cada uno con la misma regla.
-  const porUsuario = new Map<string, { ejercicio: string; percentil: number }[]>();
-  for (const f of filas) {
-    const lista = porUsuario.get(f.user_id) ?? [];
-    lista.push({ ejercicio: f.ejercicio, percentil: f.percentil });
-    porUsuario.set(f.user_id, lista);
-  }
-  const salida: Record<string, Medalla[]> = {};
-  for (const [id, lista] of porUsuario) salida[id] = medallasDePercentiles(lista);
-  return salida;
-}
-
-/**
  * LOS AMIGOS DE UN AMIGO (migración 78), para su perfil. `null` = no se pudo o
  * la base no la tiene: la sección no se dibuja.
  */
@@ -304,8 +269,6 @@ export type PerfilDeAmigo = {
   /** Su última semana. Vacío si no es amigo. */
   logs: LogDeAmigo[];
   fotos: FotoDePerfil[];
-  /** Sus medallas por marca. Vacío si no es amigo, o si falta la migración 46. */
-  medallas: Medalla[];
 };
 
 /**
@@ -393,12 +356,11 @@ export async function cargarPerfilDeAmigo(
     pedidoRecibido: rel?.estado === 'pendiente' && rel.solicitante === otro ? (rel.id as string) : null,
     logs: [] as LogDeAmigo[],
     fotos: [] as FotoDePerfil[],
-    medallas: [] as Medalla[],
   };
   if (!esAmigo) return base;
 
   const desde = restarDias(hoyISO(), DIAS_VISIBLES - 1);
-  const [{ data: ls }, { data: fs }, medallas] = await Promise.all([
+  const [{ data: ls }, { data: fs }] = await Promise.all([
     supabase.from(deAmigos).select('id, user_id, fecha, es_descanso, planeta_del_dia, racha_del_dia').eq('user_id', otro).gte('fecha', desde).order('fecha'),
     supabase
       .from('photos')
@@ -406,9 +368,6 @@ export async function cargarPerfilDeAmigo(
       .eq('user_id', otro)
       .order('creado', { ascending: false })
       .limit(FOTOS_VISIBLES),
-    // Las suyas, del número que él dejó escrito: su peso corporal no se ve
-    // nunca, ni entre amigos, así que calcularlas acá es imposible.
-    cargarMedallasDeAmigo(supabase, otro),
   ]);
 
   const lista = (fs ?? []) as { id: string; storage_path: string; log_id: string | null }[];
@@ -422,7 +381,6 @@ export async function cargarPerfilDeAmigo(
 
   return {
     ...base,
-    medallas,
     logs: (ls ?? []) as LogDeAmigo[],
     fotos: lista.map((f, i) => ({
       id: f.id,

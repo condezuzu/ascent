@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { BRILLO_DE_MEDALLA, cintaDeMedalla, leerImagenDelAnio, PRENDIDA, PRENDIDAS } from '@nucleo/imagenDelAnio';
-import { DEL_ANIO, DE_VIDA, type Logro } from '@nucleo/logros';
+import { claveDeDibujo, DEL_ANIO, DE_VIDA, type Logro } from '@nucleo/logros';
 import { paletaDe } from '@nucleo/paletas';
 import { arcoDelLogo, puntoDelLogo, LOGO } from '@nucleo/logo';
 // La web no compila `movil/`, pero estos dos son datos sueltos, sin React Native.
@@ -32,7 +32,7 @@ function logroDe(idBase: string): Logro | null {
   return (delAnio ? DEL_ANIO.find((l) => l.id === delAnio[1]) : DE_VIDA.find((l) => l.id === idBase)) ?? null;
 }
 function medalla(l: Logro): string | null {
-  const dibujo = DIBUJOS[l.familia === 'delAnio' ? `anio:${l.id}` : l.id];
+  const dibujo = DIBUJOS[claveDeDibujo(l)];
   return dibujo ? svg('0 0 64 64', dibujo.replaceAll('currentColor', MATERIAL[l.material])) : null;
 }
 

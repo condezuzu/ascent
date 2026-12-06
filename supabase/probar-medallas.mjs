@@ -2,6 +2,8 @@
 // base real, en la vista web de la nativa (:8090), con dos cuentas amigas: tu perfil dice cuántas tienes, el muro las
 // cuenta igual, cada filtro muestra lo suyo, una que no tienes dice cuánto falta y no se puede poner, y las que pones
 // en el 1, el 2 o el 3 quedan en la base, al lado de tu nombre y en tu perfil como lo ve tu amigo.
+// 6/12 (migración 108): mientras no elijas, tus tres son tus mejores de fuerza (las da la base con el percentil que deja
+// el teléfono al abrir la app), tu amigo las ve en el ranking, y la que sacas no vuelve.
 //
 //   node --env-file=.env.local supabase/probar-medallas.mjs
 import { chromium } from 'playwright';
@@ -51,8 +53,8 @@ await yo.s.rpc('anotar_peso', { p_valor: 80 });
 const { data: pedido } = await yo.s.from('friendships').insert({ solicitante: yo.id, destinatario: amigo.id }).select('id').single();
 await amigo.s.from('friendships').update({ estado: 'aceptada' }).eq('id', pedido.id);
 const enLaBase = async () => (await yo.s.rpc('mis_logros')).data;
-const mis = await enLaBase();
-const { tengo, de } = cuantas(mis, HOY);
+let mis = await enLaBase();
+let { tengo, de } = cuantas(mis, HOY);
 chequear('la base da las de los datos (días, marcas, kilos, total, las de tu peso, amigo)', ['dias-1', 'marcas-1', 'banca-100', 'total-400', 'muerto-doble', 'amigo-1'].map((id) => !!mis.ganadas[id]), [true, true, true, true, true, true]);
 
 const nav = await chromium.launch();
@@ -74,9 +76,21 @@ const entrar = async (quien) => {
 const visible = (page, id) => page.getByTestId(id).filter({ visible: true }).first();
 try {
   const page = await entrar(yo);
+  // Abrir la app deja tu percentil en `medallas`: con eso la base te da las de fuerza y te llena los tres lugares.
+  const guardado = async () => (await yo.s.from('medallas').select('actualizado').order('actualizado', { ascending: false }).limit(1)).data?.[0]?.actualizado ?? null;
+  const esperarGuardado = async (antes) => {
+    for (let i = 0; i < 40 && (await guardado()) === antes; i++) await page.waitForTimeout(500);
+  };
+  await esperarGuardado(null);
+  mis = await enLaBase();
+  ({ tengo, de } = cuantas(mis, HOY));
   await page.goto('http://localhost:8090/yo', { waitUntil: 'domcontentloaded', timeout: 120000 });
   await visible(page, 'abrir-medallas').waitFor({ timeout: 60000 });
+  await page.waitForTimeout(1500);
   await page.screenshot({ path: join(SALIDA, '1-perfil.png') });
+  const solas = (await enLaBase()).puestas;
+  const alLado = async (donde) => donde.locator('[data-testid="logros-al-lado"]').filter({ visible: true }).first().locator('svg').count();
+  chequear('sin elegir, al lado de tu nombre van tres de fuerza, que da la base', [solas.every((id) => /^fuerza-[a-z]+-(luna|planeta|estrella)$/.test(id ?? '')), await alLado(page)], [true, 3]);
   chequear('tu perfil dice cuántas tienes de las que hay', (await visible(page, 'abrir-medallas').innerText()).replace(/\s+/g, ' ').trim(), `${TX.logros.titulo} ${TX.logros.deCuantas(String(tengo), String(de))}`);
   await visible(page, 'abrir-medallas').click();
   await visible(page, 'logros-lista').waitFor({ timeout: 60000 });
@@ -107,7 +121,7 @@ try {
   const ficha = await visible(page, 'logros-ficha').innerText();
   chequear('una que no tienes dice cuánto falta y no se puede poner', [ficha.includes(TX.logros.deCuantas(String(mis.progreso['dias-1000'][0]), '1000')), await page.getByTestId('logros-lugar-1').filter({ visible: true }).count()], [true, 0]);
 
-  // Poner: banca 100 en el 1, después días 1 en el 1 (la banca sale), y la banca en el 2.
+  // Poner: banca 100 en el 1, después días 1 en el 1 (la banca sale), y la banca en el 2; la tercera de fuerza queda.
   const poner = async (id, n) => {
     await visible(page, `logro-${id}`).click();
     await page.waitForTimeout(300);
@@ -118,18 +132,26 @@ try {
   await poner('dias-1', 1);
   await poner('banca-100', 2);
   await page.screenshot({ path: join(SALIDA, '3-puestas.png') });
-  const discos = await page.locator('[data-testid="logros-al-lado"]').filter({ visible: true }).first().locator('svg').count();
-  chequear('lo que pones queda en la base y al lado de tu nombre', [(await enLaBase()).puestas, discos], [['dias-1', 'banca-100', null], 2]);
-  // Tocar el lugar de la que está ahí la saca.
+  chequear('lo que pones queda en la base y al lado de tu nombre', [(await enLaBase()).puestas, await alLado(page)], [['dias-1', 'banca-100', solas[2]], 3]);
+  // Tocar el lugar de la que está ahí la saca, también a la que vino sola.
   await poner('banca-100', 2);
-  chequear('tocar su lugar la saca', (await enLaBase()).puestas, ['dias-1', null, null]);
+  await poner(solas[2], 3);
+  chequear('tocar su lugar la saca, también a la de fuerza que vino sola', (await enLaBase()).puestas, ['dias-1', null, null]);
+  // Y no vuelve: abrir la app guarda tu percentil otra vez, y la base ya no toca tus lugares.
+  const antesDeVolver = await guardado();
+  await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await page.getByText(TX.inicio.iniciarEntrenamiento, { exact: true }).first().waitFor({ timeout: 120000 });
+  await esperarGuardado(antesDeVolver);
+  chequear('la que sacaste no vuelve aunque la app guarde tu percentil de nuevo', [(await guardado()) !== antesDeVolver, (await enLaBase()).puestas], [true, ['dias-1', null, null]]);
+  await page.goto('http://localhost:8090/medallas', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await visible(page, 'logros-lista').waitFor({ timeout: 60000 });
   await poner('banca-100', 2);
+  await page.goto('http://localhost:8090/yo', { waitUntil: 'domcontentloaded', timeout: 120000 });
 
-  await page.goBack();
   await visible(page, 'abrir-medallas').waitFor({ timeout: 60000 });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(SALIDA, '4-perfil-con-tres.png') });
-  chequear('al volver, tu perfil las muestra', await page.locator('[data-testid="logros-al-lado"]').filter({ visible: true }).first().locator('svg').count(), 2);
+  chequear('al volver, tu perfil las muestra', await alLado(page), 2);
 
   // Como lo ve tu amigo.
   const suya = await entrar(amigo);
@@ -137,7 +159,15 @@ try {
   await suya.getByText(yo.username, { exact: true }).first().waitFor({ timeout: 60000 });
   await suya.waitForTimeout(2500);
   await suya.screenshot({ path: join(SALIDA, '5-como-te-ve-tu-amigo.png') });
-  chequear('tu amigo ve tus dos al lado de tu nombre', await suya.locator('[data-testid="logros-al-lado"]').filter({ visible: true }).first().locator('svg').count(), 2);
+  chequear('tu amigo ve tus dos al lado de tu nombre', await alLado(suya), 2);
+  // Y en el ranking, en tu fila (las de marca ya no van ahí: son del muro).
+  await suya.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await suya.getByText(TX.nav.social, { exact: true }).last().click({ timeout: 60000 });
+  const tuFila = suya.getByTestId('ranking-fila').filter({ hasText: yo.username }).first();
+  await tuFila.waitFor({ timeout: 60000 });
+  await suya.waitForTimeout(2500);
+  await suya.screenshot({ path: join(SALIDA, '6-ranking-de-tu-amigo.png') });
+  chequear('tu amigo ve tus dos al lado de tu nombre en el ranking', await alLado(tuFila), 2);
   chequear('sin errores de la página', errores, []);
 } catch (e) {
   fallos++;
