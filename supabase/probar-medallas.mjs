@@ -82,6 +82,12 @@ try {
   await visible(page, 'logros-lista').waitFor({ timeout: 60000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: join(SALIDA, '2-muro.png') });
+  // 5/12: la ficha está desde el principio, y tocar una medalla no corre la lista (antes saltaba debajo del dedo).
+  const arribaDeLaLista = async () => Math.round((await visible(page, 'logros-lista').boundingBox()).y);
+  const antes = [await page.getByTestId('logros-ficha').filter({ visible: true }).count() > 0 && (await visible(page, 'logros-ficha').innerText()).includes(TX.logros.tocaUna), await arribaDeLaLista()];
+  await visible(page, 'logro-dias-1').click();
+  await page.waitForTimeout(400);
+  chequear('la ficha está antes de tocar, y tocar una no corre la lista', [antes[0], await arribaDeLaLista()], [true, antes[1]]);
   const enPantalla = async () => page.locator('[data-testid^="logro-"]').filter({ visible: true }).evaluateAll((ns) => ns.map((n) => n.dataset.testid.slice('logro-'.length)));
   const todas = await enPantalla();
   await visible(page, 'logros-tengo').click();
