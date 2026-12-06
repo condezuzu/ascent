@@ -33,7 +33,8 @@ function cuanto(idBase: string, mis: MisLogros): string | null {
 
 /**
  * EL MURO DE MEDALLAS (galería 29). Arriba, fijo: tu nombre con tus tres, cuántas tienes, y la que tocaste con sus tres
- * lugares (tocas el 1, el 2 o el 3 y va ahí; si tocas el suyo, se saca). Abajo solo se desplaza la lista, por familias:
+ * lugares (tocas el 1, el 2 o el 3 y va ahí; si tocas el suyo, se saca). La ficha está siempre, también sin nada tocado
+ * (5/12): antes aparecía al tocar y la lista saltaba debajo del dedo. Abajo solo se desplaza la lista, por familias:
  * primero las que tienes, después las que estás por ganar, con su barrita. Lo que dice si la tienes es de la base.
  */
 export default function MuroDeLogros() {
@@ -85,6 +86,7 @@ export default function MuroDeLogros() {
   const elegido = tocado ? todas.find((x) => x.base === tocado) ?? null : null;
   const estado = elegido ? estadoDe(elegido.base, mis) : 'no';
   const lugar = elegido ? mis.puestas.indexOf(elegido.base) : -1;
+  const sePuede = !!elegido && estado === 'tengo';
 
   async function tocarLugar(n: number) {
     if (!elegido) return;
@@ -107,47 +109,47 @@ export default function MuroDeLogros() {
           </View>
         </View>
 
-        {elegido && (
-          <View style={estilos.ficha} testID="logros-ficha">
-            <View style={estilos.fichaArriba}>
-              <DiscoDeLogro logro={elegido.logro} tam={72} apagado={estado !== 'tengo'} />
-              <View style={estilos.fichaTextos}>
-                <Text style={estilos.fichaNombre}>{textosDe(elegido.logro).nombre}</Text>
-                <Text style={estilos.sub}>{textosDe(elegido.logro).como}</Text>
-                {estado === 'tengo' ? (
+        <View style={estilos.ficha} testID="logros-ficha">
+          <View style={estilos.fichaArriba}>
+            {elegido ? <DiscoDeLogro logro={elegido.logro} tam={72} apagado={estado !== 'tengo'} /> : <View style={estilos.discoVacio} />}
+            <View style={estilos.fichaTextos}>
+              <Text style={estilos.fichaNombre}>{elegido ? textosDe(elegido.logro).nombre : T.logros.tocaUna}</Text>
+              <Text style={estilos.sub}>{elegido ? textosDe(elegido.logro).como : T.logros.tocaUnaComo}</Text>
+              {elegido &&
+                (estado === 'tengo' ? (
                   lugar >= 0 && <Text style={estilos.equipada}>{T.logros.equipada}</Text>
                 ) : (
                   <Text style={estilos.falta}>{cuanto(elegido.base, mis) ?? T.logros.sinGanar}</Text>
-                )}
-              </View>
+                ))}
             </View>
-            {estado === 'tengo' && (
-              <View style={estilos.lugares}>
-                <Text style={estilos.lugarTexto}>{lugar >= 0 ? T.logros.enElLugar(lugar + 1) : T.logros.eligeLugar}</Text>
-                {[1, 2, 3].map((n) => {
-                  const ahi = mis.puestas[n - 1];
-                  const l = ahi ? logroDe(ahi) : null;
-                  return (
-                    <Tocable
-                      key={n}
-                      testID={`logros-lugar-${n}`}
-                      onPress={() => void tocarLugar(n)}
-                      accessibilityRole="button"
-                      accessibilityLabel={T.logros.lugar(n)}
-                      style={estilos.lugar}
-                    >
-                      {l ? <DiscoDeLogro logro={l} tam={40} /> : <View style={estilos.vacio} />}
-                      <View style={[estilos.numero, ahi === elegido.base && estilos.numeroEste]}>
-                        <Text style={[estilos.numeroTexto, ahi === elegido.base && estilos.numeroTextoEste]}>{n}</Text>
-                      </View>
-                    </Tocable>
-                  );
-                })}
-              </View>
-            )}
-            {noSePudo && <Text style={estilos.error}>{T.logros.noSePudo}</Text>}
           </View>
-        )}
+          {/* Los tres lugares también, siempre: sin una tuya elegida se ven y no se tocan. */}
+          <View style={estilos.lugares}>
+            <Text style={estilos.lugarTexto}>{!sePuede ? T.logros.tusLugares : lugar >= 0 ? T.logros.enElLugar(lugar + 1) : T.logros.eligeLugar}</Text>
+            {[1, 2, 3].map((n) => {
+              const ahi = mis.puestas[n - 1];
+              const l = ahi ? logroDe(ahi) : null;
+              const este = !!elegido && ahi === elegido.base;
+              return (
+                <Tocable
+                  key={n}
+                  testID={sePuede ? `logros-lugar-${n}` : undefined}
+                  disabled={!sePuede}
+                  onPress={() => void tocarLugar(n)}
+                  accessibilityRole="button"
+                  accessibilityLabel={T.logros.lugar(n)}
+                  style={estilos.lugar}
+                >
+                  {l ? <DiscoDeLogro logro={l} tam={40} /> : <View style={estilos.vacio} />}
+                  <View style={[estilos.numero, este && estilos.numeroEste]}>
+                    <Text style={[estilos.numeroTexto, este && estilos.numeroTextoEste]}>{n}</Text>
+                  </View>
+                </Tocable>
+              );
+            })}
+          </View>
+          {noSePudo && <Text style={estilos.error}>{T.logros.noSePudo}</Text>}
+        </View>
 
         <Segmentado
           opciones={[
@@ -242,6 +244,7 @@ const estilos = conTema(() =>
     lugarTexto: { flex: 1, color: C.sub, fontSize: 13 },
     lugar: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
     vacio: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.lineaFuerte },
+    discoVacio: { width: 72, height: 72, borderRadius: 36, borderWidth: 1, borderStyle: 'dashed', borderColor: C.lineaFuerte },
     numero: { position: 'absolute', right: -2, bottom: -2, width: 18, height: 18, borderRadius: 9, backgroundColor: C.superficie, alignItems: 'center', justifyContent: 'center' },
     numeroEste: { backgroundColor: C.claro },
     numeroTexto: { color: C.tinta, fontSize: 11, fontWeight: '700' },

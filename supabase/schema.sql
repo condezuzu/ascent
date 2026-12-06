@@ -5125,7 +5125,7 @@ grant select on public.logros_puestos to authenticated;
 -- Sin políticas ni permisos: nadie la lee ni la escribe desde la app.
 create table if not exists public.logros_especiales (
   user_id uuid not null references public.profiles(id) on delete cascade,
-  id text not null check (id in ('fundador', 'tripulacion')),
+  id text not null check (id in ('fundador', 'tripulacion', 'ceo')),
   primary key (user_id, id)
 );
 alter table public.logros_especiales enable row level security;
@@ -5395,7 +5395,7 @@ revoke execute on function public.mis_logros(), public.poner_logro(int, text) fr
 grant execute on function public.mis_logros(), public.poner_logro(int, text) to authenticated;
 
 create or replace function public.version_del_esquema()
-returns int language sql immutable as $$ select 106; $$;
+returns int language sql immutable as $$ select 107; $$;
 
 revoke execute on function public.version_del_esquema() from public;
 grant execute on function public.version_del_esquema() to anon, authenticated;

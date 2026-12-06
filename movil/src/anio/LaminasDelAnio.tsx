@@ -1,6 +1,6 @@
-import { forwardRef, useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
-import { Animated, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Polygon, Rect, Stop, Text as TextoSvg } from 'react-native-svg';
+import { forwardRef, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Animated, Easing, ScrollView, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Polygon, Rect, Stop, SvgXml, Text as TextoSvg } from 'react-native-svg';
 import { T } from '@nucleo/textos';
 import { nombreDeGrupo } from '@nucleo/ejercicios';
 import { DESDE_RANGO, numeroDeRango } from '@nucleo/reglas';
@@ -9,7 +9,7 @@ import { arcoDelLogo, LOGO, puntoDelLogo } from '@nucleo/logo';
 import { LEVANTAMIENTOS, type ResumenDelAnio } from '@nucleo/resumenDelAnio';
 import { cuerpoDe } from '@nucleo/rangos';
 import type { Paleta } from '@nucleo/paletas';
-import { DEL_ANIO as K } from '../coloresFijos';
+import { DEL_ANIO as K, MATERIAL } from '../coloresFijos';
 import { conAlfa } from '../colores';
 import { Text } from '../Texto';
 import Tocable from '../Tocable';
@@ -20,10 +20,11 @@ import { Cuenta, E, entre, miles, Quieto, suave, useLatido, useReloj } from './E
 import { MAPAS_DEL_ANIO } from './mapasDelAnio';
 import type { MiAnio } from './datosDelAnio';
 import { DEL_ANIO as LOGROS_DEL_ANIO, type Logro } from '@nucleo/logros';
-import DiscoDeLogro, { textosDe } from '../logros/DiscoDeLogro';
+import DiscoDeLogro, { logroDe, textosDe } from '../logros/DiscoDeLogro';
+import { cintaDeMedalla, DESTELLO, PRENDIDA, PRENDIDAS } from '@nucleo/imagenDelAnio';
 
 /** Lo que cada lámina recibe: los datos, el color de su rango y cómo cambiar el cuerpo de fondo (la racha). */
-export type Contexto = { d: MiAnio; pal: Paleta; ponerRango: (r: number) => void; alCompartir: () => void; alDeNuevo: () => void };
+export type Contexto = { d: MiAnio; pal: Paleta; ponerRango: (r: number) => void; alCompartir: () => void; alDeNuevo: () => void; pausar: () => void };
 
 export type Lamina = {
   id: string;
@@ -765,22 +766,22 @@ function Celda({ titulo, valor, pie, d, palabra }: { titulo: string; valor: stri
 
 // ------------------------------------------------------------ las medallas del año (galería 28)
 const PESO_MATERIAL: Record<Logro['material'], number> = { origen: 0, galaxia: 1, estrella: 2, planeta: 3, luna: 4 };
-function MedallasDelAnio({ d, pal }: Contexto) {
-  // Las tres de más valor (por el material); si ganaste más, el número dice cuántas.
-  const tres = d.medallas
+function MedallasDelAnio({ d, pal, pausar }: Contexto) {
+  // TODAS, las de más valor primero (5/12: «dice que me gané 6 y me muestra 3»); si no entran, se desplazan.
+  const todas = d.medallas
     .map((id) => LOGROS_DEL_ANIO.find((l) => l.id === id))
     .filter((l): l is Logro => !!l)
-    .sort((a, b) => PESO_MATERIAL[a.material] - PESO_MATERIAL[b.material])
-    .slice(0, 3);
+    .sort((a, b) => PESO_MATERIAL[a.material] - PESO_MATERIAL[b.material]);
   return (
     <View style={e.lamina}>
       <Kicker texto={T.anio.tusMedallas(d.resumen.periodo.anio)} c={pal.claro} />
       <E como="golpe" d={400}>
         <Text style={[e.ganaste, sombra]}>{T.anio.ganaste(d.medallas.length)}</Text>
       </E>
-      <View style={e.medio}>
-        {tres.map((l, i) => (
-          <E key={l.id} como="gira" d={1100 + i * 600} style={e.medalla}>
+      {/* Quien se pone a recorrerlas no quiere que la lámina pase sola: espera al toque. */}
+      <ScrollView style={e.medallasLista} contentContainerStyle={e.medallasDentro} onScrollBeginDrag={pausar} showsVerticalScrollIndicator={false} testID="anio-medallas-lista">
+        {todas.map((l, i) => (
+          <E key={l.id} como="gira" d={1100 + Math.min(i, 4) * 500} style={e.medalla}>
             <DiscoDeLogro logro={l} tam={64} />
             <View style={e.medallaTextos}>
               <Text style={[e.medallaNombre, sombra]}>{textosDe(l).nombre}</Text>
@@ -788,7 +789,7 @@ function MedallasDelAnio({ d, pal }: Contexto) {
             </View>
           </E>
         ))}
-      </View>
+      </ScrollView>
       <E d={3300} style={e.pie}>
         <Text style={e.medallaComo}>{T.anio.quedanEnTuPerfil}</Text>
       </E>
@@ -796,20 +797,37 @@ function MedallasDelAnio({ d, pal }: Contexto) {
   );
 }
 
-function Cierre({ d, pal, alCompartir, alDeNuevo }: Contexto) {
+type CeldaDelCierre = { titulo: string; valor: string; pie: string; palabra?: boolean };
+/** Las celdas del cierre: las mismas en la lámina y en la imagen para compartir. */
+export function celdasDelCierre(d: MiAnio): CeldaDelCierre[] {
   const r = d.resumen;
-  const t = useReloj(2100);
-  const lleno = (r.dias.porciento / 100) * suave(entre((t - 500) / 1500));
-  const largo = 2 * Math.PI * 40;
   const nombre = (id: string) => d.catalogo.get(id)?.nombre ?? id;
-  const celdas = [
+  return [
     r.racha && { titulo: T.anio.mejorRacha, valor: String(r.racha.mejor), pie: T.anio.diasSeguidos },
     r.kilos && { titulo: T.anio.kilosMovidos, valor: miles(r.kilos.total / 1000), pie: T.anio.toneladas },
     r.horas && { titulo: T.anio.horasCelda, valor: String(r.horas.total), pie: T.anio.entrenando },
     r.marcas && { titulo: T.anio.marcasCelda, valor: String(r.marcas.cuantas), pie: T.anio.enElAnio },
     r.favorito && { titulo: T.anio.favorito, valor: nombreDeGrupo(r.favorito[0].grupo), pie: T.anio.delAnio(r.favorito[0].porciento), palabra: true },
     r.progreso && { titulo: T.anio.mayorProgreso, valor: T.anio.masPorciento(r.progreso.mayor.porciento), pie: nombre(r.progreso.mayor.ejercicio).toLowerCase() },
-  ].filter((x): x is { titulo: string; valor: string; pie: string; palabra?: boolean } => !!x);
+  ].filter((x): x is CeldaDelCierre => !!x);
+}
+
+/** Las que cuelgan de la imagen para compartir: las del año, las de más valor primero; si no llegan a 3, las de siempre. */
+export function medallasParaCompartir(d: MiAnio): string[] {
+  const delAnio = d.medallas
+    .map((id) => LOGROS_DEL_ANIO.find((l) => l.id === id))
+    .filter((l): l is Logro => !!l)
+    .sort((a, b) => PESO_MATERIAL[a.material] - PESO_MATERIAL[b.material])
+    .map((l) => `${d.resumen.periodo.anio}-${l.id}`);
+  return [...delAnio, ...d.deVida.slice(0, Math.max(0, 3 - delAnio.length))].slice(0, 5);
+}
+
+function Cierre({ d, pal, alCompartir, alDeNuevo }: Contexto) {
+  const r = d.resumen;
+  const t = useReloj(2100);
+  const lleno = (r.dias.porciento / 100) * suave(entre((t - 500) / 1500));
+  const largo = 2 * Math.PI * 40;
+  const celdas = celdasDelCierre(d);
   return (
     <View style={e.lamina}>
       <Kicker texto={T.anio.tuAnio(r.periodo.anio)} c={pal.claro} />
@@ -830,11 +848,12 @@ function Cierre({ d, pal, alCompartir, alDeNuevo }: Contexto) {
           <Text style={e.heroeDe}>{T.anio.diasDeLosQueTocaban(r.dias.tocaban)}</Text>
         </View>
       </E>
-      <View style={e.celdas}>
+      <View testID="anio-celdas" style={e.celdas}>
         {celdas.map((c, i) => (
           <Celda key={c.titulo} {...c} d={900 + i * 100} />
         ))}
       </View>
+      <Prendidas d={d} />
       <E d={2000} style={e.botones}>
         <Tocable testID="anio-compartir" onPress={alCompartir} style={e.solido}>
           <FondoOctogonal relleno={pal.claro} corte={10} />
@@ -846,6 +865,82 @@ function Cierre({ d, pal, alCompartir, alDeNuevo }: Contexto) {
       </E>
     </View>
   );
+}
+
+/**
+ * LAS PRENDIDAS (5/12): las mismas medallas de la imagen, en las esquinas de abajo, quietas, con un brillo que pasa.
+ * Se achican con el lugar que dejan las celdas y el botón; si no entran ni a la mitad, no salen.
+ */
+function Prendidas({ d }: { d: MiAnio }) {
+  const [lugar, setLugar] = useState(0);
+  const logros = medallasParaCompartir(d).map(logroDe).filter((l): l is Logro => !!l);
+  // Hasta 1,2: lo mismo que en la imagen.
+  const escala = Math.min(1.2, lugar / (PRENDIDA.cinta + PRENDIDA.disco + 16));
+  return (
+    <View style={e.prendidas} onLayout={(ev) => setLugar(ev.nativeEvent.layout.height)} pointerEvents="none">
+      {escala >= 0.5 && logros.map((l, i) => <Prendida key={l.id} logro={l} i={i} escala={escala} />)}
+    </View>
+  );
+}
+
+function Prendida({ logro, i, escala }: { logro: Logro; i: number; escala: number }) {
+  const lugar = PRENDIDAS[i];
+  const ancho = PRENDIDA.ancho * escala;
+  const disco = PRENDIDA.disco * escala;
+  // El brillo se recorta al disco dibujado (radio 29,5 de 64), no a la caja.
+  const borde = (disco * 2.5) / 64;
+  const brillo = useBrillo(2400 + i * 500);
+  const pasa = brillo.interpolate({ inputRange: [0, 1], outputRange: [-disco * 0.5, disco * 1.1] });
+  const destello = brillo.interpolate({ inputRange: [0, 0.45, 0.65, 1], outputRange: [0.3, 1, 1, 0.3] });
+  const lado = lugar.lado === 'izquierda' ? { left: lugar.x * escala - ancho / 2 } : { right: lugar.x * escala - ancho / 2 };
+  return (
+    <E como="aparece" d={1500 + i * 150} style={[{ position: 'absolute', bottom: lugar.alto * escala, width: ancho, transform: [{ rotate: `${lugar.giro}deg` }] }, lado]}>
+      <View testID={`anio-prendida-${i}`}>
+        <SvgXml
+          xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 46">${cintaDeMedalla({ lazo: K.lazo, raya: K.rayaDelLazo, metal: MATERIAL[logro.material] })}</svg>`}
+          width={ancho}
+          height={PRENDIDA.cinta * escala}
+        />
+        <View style={{ width: ancho, height: disco }}>
+          <DiscoDeLogro logro={logro} tam={disco} />
+          <View style={{ position: 'absolute', left: borde, top: borde, width: disco - 2 * borde, height: disco - 2 * borde, borderRadius: disco, overflow: 'hidden' }}>
+            <Animated.View style={{ position: 'absolute', top: -disco * 0.2, width: disco * 0.24, height: disco * 1.4, transform: [{ translateX: pasa }, { rotate: '28deg' }] }}>
+              <Svg width="100%" height="100%">
+                <Defs>
+                  <LinearGradient id="brillo-prendida" x1="0" x2="1" y1="0" y2="0">
+                    <Stop offset="0" stopColor={K.blanco} stopOpacity={0} />
+                    <Stop offset="0.5" stopColor={K.blanco} stopOpacity={0.5} />
+                    <Stop offset="1" stopColor={K.blanco} stopOpacity={0} />
+                  </LinearGradient>
+                </Defs>
+                <Rect width="100%" height="100%" fill="url(#brillo-prendida)" />
+              </Svg>
+            </Animated.View>
+          </View>
+          <Animated.View style={{ ...StyleSheet.absoluteFillObject, opacity: destello }}>
+            <SvgXml xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${DESTELLO}</svg>`} width={disco} height={disco} />
+          </Animated.View>
+        </View>
+      </View>
+    </E>
+  );
+}
+
+/** La franja de luz que cruza el disco cada tanto, de 0 a 1. Si la lámina no se mueve, queda en la mitad, como en la imagen. */
+function useBrillo(retraso: number) {
+  const v = useRef(new Animated.Value(Quieto.si ? 0.5 : 0)).current;
+  useEffect(() => {
+    if (Quieto.si) return;
+    const pasada = Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.delay(2800),
+      Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true }),
+    ]);
+    const a = Animated.sequence([Animated.delay(retraso), Animated.loop(pasada)]);
+    a.start();
+    return () => a.stop();
+  }, [v, retraso]);
+  return v;
 }
 
 // ------------------------------------------------------------ cuáles salen
@@ -866,7 +961,8 @@ export function laminasDe(d: MiAnio): Lamina[] {
     r.favorito && { id: 'favorito', ms: 8500, rango: 4, cuerpo: [175, -265, 0.75, 0.8], luz: [60, 180, 1.3], Contenido: Favorito },
     d.podio && { id: 'amigos', ms: 9500, rango: 6, cuerpo: [170, -300, 0.6, 0.55], luz: [0, 140, 1.2], Contenido: Amigos },
     r.racha && { id: 'racha', ms: 11500, rango: 1, cuerpo: [0, -146, 0.85, 1], luz: [0, -130, 1.25], Contenido: Racha },
-    d.medallas.length > 0 && { id: 'medallas', ms: 8000, rango: 5, cuerpo: [170, -270, 0.8, 0.75], luz: [0, 60, 1.3], Contenido: MedallasDelAnio },
+    // Más medallas, más tiempo para leerlas: medio segundo largo por cada una después de la tercera, hasta 14 s.
+    d.medallas.length > 0 && { id: 'medallas', ms: 8000 + Math.min(6000, Math.max(0, d.medallas.length - 3) * 700), rango: 5, cuerpo: [170, -270, 0.8, 0.75], luz: [0, 60, 1.3], Contenido: MedallasDelAnio },
     { id: 'cierre', ms: 0, rango: tuyo, cuerpo: [110, -236, 1.15, 1], luz: [80, -200, 1.4], Contenido: Cierre },
   ];
   return todas.filter((x): x is Lamina => !!x);
@@ -886,6 +982,8 @@ const e = StyleSheet.create({
   t: { fontSize: 16, lineHeight: 22, marginTop: 14, color: K.tinta, maxWidth: 260 },
   igual: { fontFamily: L.racha, fontWeight: '300', fontSize: 24, lineHeight: 28, color: K.tinta, maxWidth: 230 },
   medio: { marginVertical: 'auto', paddingVertical: 12 },
+  medallasLista: { flexGrow: 0, marginVertical: 'auto' },
+  medallasDentro: { paddingVertical: 12 },
   ganaste: { fontFamily: L.racha, fontWeight: '300', fontSize: 42, lineHeight: 46, marginTop: 10, color: K.tinta },
   medalla: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 8 },
   medallaTextos: { flex: 1, gap: 2 },
@@ -969,6 +1067,7 @@ const e = StyleSheet.create({
   celdaValor: { fontFamily: L.racha, fontWeight: '300', fontSize: 30, lineHeight: 32, color: K.tinta },
   celdaPie: { fontSize: 10.5, color: K.tenue },
   botones: { marginTop: 'auto', gap: 8, alignItems: 'center' },
+  prendidas: { flex: 1, marginTop: 12, marginBottom: 10 },
   solido: { alignSelf: 'stretch', paddingVertical: 13, alignItems: 'center' },
   solidoTexto: { fontSize: 15, fontWeight: '600', color: K.cielo },
   fantasma: { fontSize: 13.5, color: K.tinta, textDecorationLine: 'underline', paddingHorizontal: 8, paddingVertical: 2 },

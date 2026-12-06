@@ -6,6 +6,8 @@ const nextConfig = {
   // capturas` levanta su propio servidor, así que corre con su propia carpeta
   // y el dev server del humano puede quedar tranquilo donde está.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // La imagen de «Mi año» lee estos archivos en el servidor: sin esto Vercel no los sube con la función.
+  outputFileTracingIncludes: { '/compartir/anio': ['./movil/assets/fuentes/*.ttf', './src/app/compartir/anio/cuerpos/*.png'] },
   async headers() {
     return [
       {

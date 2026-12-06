@@ -107,7 +107,8 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   (lo de siempre, con sus correcciones) y **Lo que sigue** (lo de hoy en la rutina activa que falta), con una columna
   de puntos: lleno lo hecho, prendido lo que se hace, en aro lo que sigue. Tenía «Editar este día», que cambiaba la
   hoja por el editor de un día; se fue el 1/12 (la entrada que sigue). Sonda: `probar-subir-peso`. **Solo en la nativa.**
-- **Las repes en gris y el botón de mantener** (5/12, notas del gimnasio; **sin publicar**). Después del + el
+- **Las repes en gris y el botón de mantener** (5/12, notas del gimnasio; **publicado el 5/12**: 85db7b7, OTA a la
+  7 y a la 10; test:real entero antes en la copia sin Metas, 769 bien y una de tiempos que repetida pasó). Después del + el
   cuadradito vuelve vacío con las de la serie anterior en gris (con otro peso, las de la última vez con ese), y sin
   escribir el + cuenta las grises, también desde el descanso (`repsEnGris`; el hook las pone en `serieHecha` con el
   ajuste prendido). El llenado de «Terminar entrenamiento» va de borde a borde, con las esquinas cortadas; al completarse
