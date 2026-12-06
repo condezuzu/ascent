@@ -21,12 +21,14 @@ import { useMisLogros } from './usoDeLogros';
 type Filtro = 'todas' | 'tengo' | 'progreso';
 const POR_FILA = 5;
 
-/** Cuánto llevas, con las palabras de cada una: «Vas en 86 %» en las de asistencia, «17 de 25» en las demás. */
+/** Cuánto llevas, con las palabras de cada una: «Vas en 86 %» en las de asistencia, «Más que el 62 %» en las de fuerza por zona, «17 de 25» en las demás. */
 function cuanto(idBase: string, mis: MisLogros): string | null {
   const p = mis.progreso[idBase];
   if (!p) return null;
   const [v, m] = p.map(Number);
   if (/asistencia/.test(idBase)) return T.logros.vasEn(Math.round(v));
+  // Las de fuerza por zona llevan el percentil: «17 de 50» no se entiende.
+  if (/^fuerza-.+-(luna|planeta|estrella)$/.test(idBase)) return T.logros.masQue(Math.round(v));
   const num = (n: number) => conComa(String(Math.round(n * 10) / 10));
   return T.logros.deCuantas(num(v), num(m));
 }

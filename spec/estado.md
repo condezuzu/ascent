@@ -117,6 +117,18 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   Y el grande sale ya con la última serie de lo último contada (antes hacía falta «Terminar serie», que ahí queda de
   enlace): en el gimnasio solo vio el «Terminar» chico (`completa` en `useListaDeHoy`).
   Sondas: `probar-reps`, `probar-lista-de-hoy` (señal lenta: 6 s), `probar-marca-sin-preguntar` (las grises hacen marca).
+- **«Mi año»: todas las medallas, compartir la imagen y las medallas prendidas; la ficha del muro; la CEO** (5/12,
+  a pedido con una captura: «dice que me gané 6 pero me muestra 3»; **publicado el 5/12**: 52b316c, OTA a la 7
+  y a la 10; test:real entero antes en la copia sin Metas, todo bien). La lámina de medallas muestra todas las del año
+  y se desplaza. Compartir manda una imagen de 1080 × 1920 que dibuja la web (`/compartir/anio`, next/og; los datos
+  van en la URL, armados por la app con `nucleo/imagenDelAnio.ts`): el cierre con sus números y hasta cinco medallas
+  prendidas abajo en las esquinas, con cinta roja y bastoncito, torcidas y quietas (las de más valor; si hay menos de
+  3 del año, completan las de siempre). Las mismas van en la lámina de cierre, con un brillo que pasa cada 4 s,
+  achicadas al lugar libre (en un SE no entran y no salen). El teléfono baja el PNG y lo comparte; sin señal, el texto
+  solo. Los cuerpos están en PNG junto a la ruta (el que dibuja no lee WebP). En el muro la ficha está siempre arriba
+  («Toca una medalla» y tus tres lugares). La medalla **CEO de Ascent** (especial, dibujo del chat de modelos) es de
+  la cuenta del dueño, CondeCEOAsc: migración 107, aplicada (si su usuario no estuviera, la 107 falla). Sin tarjeta
+  de Novedades: mejora «Mi año», que ya tiene la suya. Sondas: `probar-mi-anio`, `probar-medallas`.
 - **El resumen del año, adelantado** (3/12, a pedido: «ya empezaron a salir todos los resúmenes del año»;
   **publicado el 5/12**: 3c18aea, OTA a la 7 y a la 10; test:real entero antes, todo bien). Se ve del 1/12 al 8/1 (`anioALaVista`); antes de Navidad cuenta hasta hoy (`hastaDelResumen`) y la
   portada lo dice; la tarjeta dice «1·12» y «Del 1 de diciembre al 8 de enero». Se fue el adelanto escondido de
