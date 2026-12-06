@@ -400,7 +400,7 @@ humano.
   - Los pasos del resumen se calculan en el teléfono y no salen de ahí (decisión del 13/10, más abajo): por eso
     **no hay medallas de pasos**.
   - Medallas: muchas, con las que tienes, las que estás por ganar y las que faltan; se elige cuál se ve en el
-    perfil; hay medallas de cada año, que salen del resumen. Las cinco por marca que ya existen siguen.
+    perfil; hay medallas de cada año, que salen del resumen. ~~Las cinco por marca que ya existen siguen.~~ (6/12, abajo)
   - Decidido el 27/11 (galería 28 a 33, versión 45):
     - **Todos los años, solo, sin publicar nada** (pedido el 27/11): el año sale de la fecha, no se escribe a
       mano en ningún lado (textos, tarjeta de Novedades, aviso, la cinta de las medallas del año).
@@ -427,6 +427,11 @@ humano.
       (`logs.racha_del_dia`); la meta de pasos es la de hoy.
   - Medallas (galería 29): arriba fijo el nombre con tres lugares; tocar 1, 2 o 3 pone ahí la elegida (una
     medalla en un solo lugar). Beta tester: cuentas creadas antes del 3/11. Tripulación: las cuentas que pase.
+    **Cambiado el 6/12 (a pedido):** las de marca («más que el X %») pasan al muro, 18 de fuerza por zona (luna,
+    planeta, estrella; galaxia en pecho, espalda y piernas), y las da la base con el percentil que deja el teléfono
+    (migración 108). Las tres elegidas van al lado del nombre también en el ranking, donde las ven tus amigos; mientras
+    no toques tus lugares, son tus mejores de fuerza, y las puedes sacar. Se fue la fila de marca bajo la racha (queda
+    la de rango). Solo en la app: la web sigue con las de marca.
   - La entrada de la app pasa a ser la D de la galería 31 (eclipse con tu cuerpo), decidido el 27/11.
 
 - **Dividir brazos** (pedido por el humano el 27/11/2026, entra por decisión suya; ya lo había pedido y

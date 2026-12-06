@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { DEL_ANIO, DE_VIDA, type Logro } from '@nucleo/logros';
+import { claveDeDibujo, DEL_ANIO, DE_VIDA, type Logro } from '@nucleo/logros';
 import { T } from '@nucleo/textos';
 import { MATERIAL } from '../coloresFijos';
 import { DIBUJOS } from './dibujos';
@@ -18,7 +18,7 @@ export function logroDe(idBase: string): Logro | null {
 
 /** EL DISCO DE UNA MEDALLA, con el dibujo del chat de modelos en el color de su material. */
 export default function DiscoDeLogro({ logro, tam, apagado = false }: { logro: Logro; tam: number; apagado?: boolean }) {
-  const dibujo = DIBUJOS[logro.familia === 'delAnio' ? `anio:${logro.id}` : logro.id];
+  const dibujo = DIBUJOS[claveDeDibujo(logro)];
   return (
     <View style={[{ width: tam, height: tam }, apagado && estilos.apagado]} pointerEvents="none">
       {!!dibujo && (

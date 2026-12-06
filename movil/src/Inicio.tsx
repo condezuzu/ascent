@@ -19,7 +19,8 @@ import { useSesion, type CierreDeSesion } from '@compartido/useSesion';
 import { eventos } from '@compartido/eventos';
 import { DIA_CAMBIO, SUBIO_RANGO } from '@compartido/gimnasio';
 import { guardarPerfilCache } from '@compartido/cache';
-import { FilaDeMedallas } from './Medallas';
+import LogrosAlLado from './logros/LogrosAlLado';
+import { puestasDe } from './logros/usoDeLogros';
 import { useRecargarAlVolver } from './irAPestana';
 import { useMisMedallas } from '@compartido/misMedallas';
 import { CERRO_SOLA } from './VigilanteDeGimnasio';
@@ -620,11 +621,15 @@ export default function Inicio({
     return () => clearInterval(t);
   }, [sesion.estado.corriendo]);
 
-  // LAS MEDALLAS POR MARCA, para la fila del nombre. Va acá arriba como los
-  // otros hooks, antes de los retornos tempranos. `vueltas` las hace pedir de
-  // nuevo cuando Inicio se recarga: si no, la medalla que acabás de ganar no
-  // aparece hasta reiniciar la app.
+  // TUS TRES MEDALLAS, para la fila del nombre (6/12; antes eran las de marca). Va acá arriba como los otros hooks,
+  // antes de los retornos tempranos. `useMisMedallas` sigue: deja tu percentil, que la base vuelve medallas de fuerza
+  // (y tus lugares, si nunca los elegiste); por eso se vuelven a pedir cuando cambia. `vueltas`, al recargar Inicio.
   const medallas = useMisMedallas(supabase, cargado?.perfil.id, cargado?.perfil.sexo, vueltas);
+  const [puestas, setPuestas] = useState<(string | null)[]>([]);
+  const miId = cargado?.perfil.id;
+  useEffect(() => {
+    if (miId) void puestasDe(miId).then(setPuestas).catch(() => undefined);
+  }, [miId, medallas, vueltas]);
 
   // «INVITAR A UN GRUPO» (29/10): el grupo es de quien entrena, así que primero empieza a entrenar.
   async function invitar(amigo: string) {
@@ -773,7 +778,7 @@ export default function Inicio({
           {/* LAS MEDALLAS TAMBIÉN ACÁ, y sin tocar: esta fila entera ya es un
               botón que lleva al perfil, y una medalla que se abriera sola
               competiría con ese toque. Se ven; para saber qué son, se entra. */}
-          <FilaDeMedallas medallas={medallas} />
+          <LogrosAlLado puestas={puestas} tam={16} />
         </Tocable>
         {/* El chip de la sesión, arriba a la derecha como en la web: sin
             sesión la inicia; con sesión, es el reloj. */}

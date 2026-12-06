@@ -8,6 +8,8 @@ export type Material = 'luna' | 'planeta' | 'estrella' | 'galaxia' | 'origen';
 export const FAMILIAS = ['especiales', 'delAnio', 'constancia', 'fuerza', 'volumen', 'cardio', 'rutina', 'rangos', 'amigos', 'moss', 'curiosas'] as const;
 export type Familia = (typeof FAMILIAS)[number];
 export type Logro = { id: string; familia: Familia; material: Material };
+/** Dónde está su dibujo: las del año, sin el año; las de fuerza por zona, uno por zona (el material le da el color). */
+export const claveDeDibujo = (l: Logro) => (l.familia === 'delAnio' ? `anio:${l.id}` : l.id.replace(/^(fuerza-[a-z]+)-(luna|planeta|estrella|galaxia)$/, '$1'));
 
 /** Las de toda la vida. */
 export const DE_VIDA: readonly Logro[] = [
@@ -60,6 +62,25 @@ export const DE_VIDA: readonly Logro[] = [
   { id: 'muerto-doble', familia: 'fuerza', material: 'estrella' },
   { id: 'marca-del-mes-6', familia: 'fuerza', material: 'planeta' },
   { id: 'sesion-10-toneladas', familia: 'fuerza', material: 'planeta' },
+  // Las de marca por zona (6/12): las da la base con el percentil que deja el teléfono en `medallas`.
+  { id: 'fuerza-pecho-luna', familia: 'fuerza', material: 'luna' },
+  { id: 'fuerza-pecho-planeta', familia: 'fuerza', material: 'planeta' },
+  { id: 'fuerza-pecho-estrella', familia: 'fuerza', material: 'estrella' },
+  { id: 'fuerza-pecho-galaxia', familia: 'fuerza', material: 'galaxia' },
+  { id: 'fuerza-espalda-luna', familia: 'fuerza', material: 'luna' },
+  { id: 'fuerza-espalda-planeta', familia: 'fuerza', material: 'planeta' },
+  { id: 'fuerza-espalda-estrella', familia: 'fuerza', material: 'estrella' },
+  { id: 'fuerza-espalda-galaxia', familia: 'fuerza', material: 'galaxia' },
+  { id: 'fuerza-piernas-luna', familia: 'fuerza', material: 'luna' },
+  { id: 'fuerza-piernas-planeta', familia: 'fuerza', material: 'planeta' },
+  { id: 'fuerza-piernas-estrella', familia: 'fuerza', material: 'estrella' },
+  { id: 'fuerza-piernas-galaxia', familia: 'fuerza', material: 'galaxia' },
+  { id: 'fuerza-hombros-luna', familia: 'fuerza', material: 'luna' },
+  { id: 'fuerza-hombros-planeta', familia: 'fuerza', material: 'planeta' },
+  { id: 'fuerza-hombros-estrella', familia: 'fuerza', material: 'estrella' },
+  { id: 'fuerza-brazos-luna', familia: 'fuerza', material: 'luna' },
+  { id: 'fuerza-brazos-planeta', familia: 'fuerza', material: 'planeta' },
+  { id: 'fuerza-brazos-estrella', familia: 'fuerza', material: 'estrella' },
   { id: 'toneladas-100', familia: 'volumen', material: 'luna' },
   { id: 'toneladas-500', familia: 'volumen', material: 'planeta' },
   { id: 'toneladas-1000', familia: 'volumen', material: 'estrella' },

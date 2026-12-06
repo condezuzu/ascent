@@ -23226,9 +23226,14 @@ console.log('\n353. Las medallas: las decide la base (3/12, galería 29, migraci
   }
   await db.query('delete from logros_especiales where user_id = $1', [prueba353]);
   const mig107 = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'migracion-107-medalla-ceo.sql'), 'utf8');
+  // Sobre la base en la que se aplicó (la 106): la guarda frena a la 107 en una más nueva. Después, como estaba.
+  const version353 = (await db.query('select version_del_esquema() v')).rows[0].v;
+  const versionEn353 = (v) => db.exec(`create or replace function public.version_del_esquema() returns int language sql immutable as $$ select ${v}; $$`);
+  await versionEn353(106);
   const sinDuenio107 = await db.exec(mig107).then(() => 'se aplicó', (e) => e.message);
   await db.query('update profiles set username = $1 where id = $2', ['CondeCEOAsc', prueba353]);
   await db.exec(mig107).catch(() => {});
+  await versionEn353(version353);
   const duenio353 = await logros353(prueba353);
   chequear('la CEO: la base acepta las especiales del catálogo, y la 107 se la da solo al dueño', [aceptadas353.includes('ceo') && aceptadas353.every((x) => !x.startsWith('no')), /CondeCEOAsc/.test(sinDuenio107), !!duenio353.ganadas.ceo, !!otro353l.ganadas.ceo], [true, true, true, false]);
 
@@ -23277,7 +23282,7 @@ console.log('\n353. Las medallas: las decide la base (3/12, galería 29, migraci
   chequear('el año abierto (2026) no se gana: dice cuánto falta', [anioL353.ganadas['2026-marcas-10'] ?? null, (anioL353.progreso['2026-marcas-10'] ?? []).map(Number)], [null, [0, 10]]);
 
   // ---- 7. Lo que da la base, el teléfono lo sabe nombrar y dibujar ----
-  const { DE_VIDA, DEL_ANIO, idEnLaBase } = await import('../nucleo/logros.ts');
+  const { DE_VIDA, DEL_ANIO, idEnLaBase, claveDeDibujo } = await import('../nucleo/logros.ts');
   const { TEXTOS_ES: TX353 } = await import('../nucleo/textos.ts');
   const { DIBUJOS } = await import('../movil/src/logros/dibujos.ts');
   const catalogo353 = new Set([...DE_VIDA.map((l) => idEnLaBase(l, 2025)), ...DEL_ANIO.map((l) => idEnLaBase(l, 2025))]);
@@ -23285,10 +23290,84 @@ console.log('\n353. Las medallas: las decide la base (3/12, galería 29, migraci
   chequear('toda medalla que da la base está en el catálogo', deLaBase353.filter((id) => !catalogo353.has(id)), []);
   const sinNada353 = [...DE_VIDA, ...DEL_ANIO].filter((l) => {
     const t = (l.familia === 'delAnio' ? TX353.logros.delAnio : TX353.logros.deVida)[l.id];
-    return !t?.nombre || !t?.como || !DIBUJOS[l.familia === 'delAnio' ? `anio:${l.id}` : l.id];
+    return !t?.nombre || !t?.como || !DIBUJOS[claveDeDibujo(l)];
   });
   chequear('y cada una del catálogo tiene nombre, cómo y dibujo', sinNada353.map((l) => l.id), []);
   chequear('las medallas están en test:real', /probar-medallas\.mjs/.test(deBug('supabase', 'pruebas-reales.mjs')), true);
+}
+
+console.log('\n354. Las medallas de fuerza: al muro, y tus tres lugares solos hasta que los toques (6/12, migración 108)');
+{
+  const { medallasDePercentiles, EJERCICIO_DE_ZONA } = await import('../nucleo/medallas.ts');
+  const MATERIALES354 = ['luna', 'planeta', 'estrella', 'galaxia'];
+  const como354 = async (u, sql, params = []) => {
+    await comoUsuario(u);
+    await db.exec('set role authenticated');
+    try {
+      return await db.query(sql, params).then((x) => x.rows, (e) => (/permission denied|row-level/.test(e.message) ? 'no' : e.message));
+    } finally {
+      await db.exec('reset role');
+    }
+  };
+  // Lo que hace el teléfono: escribe el percentil de cada ejercicio en `medallas`, con su sesión.
+  const guardar354 = (u, pct) => como354(u, `insert into medallas (user_id, ejercicio, percentil) select $1, x.key, x.value::smallint from jsonb_each_text($2::jsonb) x
+    on conflict (user_id, ejercicio) do update set percentil = excluded.percentil, actualizado = now()`,
+    [u, JSON.stringify(Object.fromEntries(Object.entries(pct).map(([z, p]) => [EJERCICIO_DE_ZONA[z], p])))]);
+  const mis354 = async (u) => {
+    await comoUsuario(u);
+    return (await db.query('select mis_logros() l')).rows[0].l;
+  };
+  // Lo que el teléfono dibujaba en cada zona, con las de abajo: la estrella trae la luna y el planeta.
+  const delTelefono354 = (pct) => medallasDePercentiles(Object.entries(pct).map(([z, p]) => ({ ejercicio: EJERCICIO_DE_ZONA[z], percentil: p })))
+    .flatMap((m) => MATERIALES354.slice(0, MATERIALES354.indexOf(m.material) + 1).map((x) => `fuerza-${m.zona}-${x}`)).sort();
+
+  // ---- 1. Los cortes son los del teléfono: en el borde, uno abajo, y la galaxia con dos de tres ----
+  const PERFILES354 = [
+    { pecho: 96, espalda: 97, piernas: 95, hombros: 81, brazos: 50 },
+    { pecho: 94, espalda: 99, piernas: 95, hombros: 79, brazos: 80 },
+    { pecho: 95, hombros: 49 },
+  ];
+  const cortes354 = [];
+  for (const pct of PERFILES354) {
+    const u = await nuevoUsuario();
+    await guardar354(u, pct);
+    cortes354.push([Object.keys((await mis354(u)).ganadas).filter((id) => id.startsWith('fuerza-')).sort(), delTelefono354(pct)]);
+  }
+  chequear('con los mismos percentiles, la base da las medallas que dibujaba el teléfono', cortes354.map(([b]) => b), cortes354.map(([, t]) => t));
+
+  // ---- 2. Sin elegir, tus tres son las mejores, y un amigo las ve ----
+  const [b354, amigo354] = [await nuevoUsuario(), await nuevoUsuario()];
+  await db.query(`insert into friendships (solicitante, destinatario, estado) values ($1, $2, 'aceptada')`, [b354, amigo354]);
+  await guardar354(b354, { pecho: 80, hombros: 96, brazos: 50 });
+  const vistas354 = async (u) => {
+    const x = await como354(u, 'select id from logros_puestos where user_id = $1 order by lugar', [b354]);
+    return Array.isArray(x) ? x.map((f) => f.id) : x;
+  };
+  const tres354 = ['fuerza-hombros-estrella', 'fuerza-pecho-planeta', 'fuerza-brazos-luna'];
+  chequear('sin elegir, tus lugares son tus mejores de fuerza, una por zona, la de más valor primero; un amigo las ve', [(await mis354(b354)).puestas, await vistas354(amigo354)], [tres354, tres354]);
+  await guardar354(b354, { pecho: 97 });
+  chequear('si mejoras, se ponen al día solas (empatadas, pecho antes que hombros)', (await mis354(b354)).puestas, ['fuerza-pecho-estrella', 'fuerza-hombros-estrella', 'fuerza-brazos-luna']);
+
+  // ---- 3. Las puedes sacar, y sacadas quedan sacadas ----
+  await como354(b354, 'select poner_logro(3, null)');
+  await guardar354(b354, { brazos: 85 });
+  const b354l = await mis354(b354);
+  chequear('sacas una y no vuelve aunque mejores; la nueva igual se gana', [b354l.puestas, !!b354l.ganadas['fuerza-brazos-planeta']], [['fuerza-pecho-estrella', 'fuerza-hombros-estrella', null], true]);
+  chequear('lo que falta va en percentil, y sin percentil guardado no se dice', [b354l.progreso['fuerza-brazos-estrella']?.map(Number), b354l.progreso['fuerza-piernas-luna'] ?? null], [[85, 95], null]);
+  chequear('las cuentas de fuerza no las corre la app', await como354(b354, 'select fuerza_al_dia($1)', [amigo354]), 'no');
+
+  // ---- 4. La 108 sobre datos de antes ----
+  const [viejo354, eligio354] = [await nuevoUsuario(), await nuevoUsuario()];
+  await db.exec('alter table medallas disable trigger medallas_a_logros');
+  await db.query(`insert into medallas (user_id, ejercicio, percentil) values ($1, 'press_banca', 85), ($2, 'sentadilla', 90)`, [viejo354, eligio354]);
+  await db.exec('alter table medallas enable trigger medallas_a_logros');
+  await db.query(`insert into logros (user_id, id, ganada) values ($1, 'dias-1', current_date)`, [eligio354]);
+  await db.query(`insert into logros_puestos (user_id, lugar, id) values ($1, 2, 'dias-1')`, [eligio354]);
+  await db.exec(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'migracion-108-medallas-de-fuerza.sql'), 'utf8'));
+  await guardar354(eligio354, { piernas: 96 });
+  const lugares354 = async (u) => (await db.query('select lugar, id from logros_puestos where user_id = $1 order by lugar', [u])).rows.map((f) => `${f.lugar}:${f.id}`);
+  chequear('la 108 sobre datos de antes: lo guardado ya da medallas y lugares; quien había elegido sigue igual aunque mejore',
+    [await lugares354(viejo354), await lugares354(eligio354)], [['1:fuerza-pecho-planeta'], ['2:dias-1']]);
 }
 console.log(`\n${ok} pasaron, ${fallos.length} fallaron`);
 if (rojos.length) console.log(`${rojos.length} rojos conocidos, esperando su arreglo: ${rojos.join(' | ')}`);

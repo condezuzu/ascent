@@ -40,9 +40,16 @@ export function useMisLogros() {
 
 /** Las tres de alguien, tuyas o de un amigo (la base no deja ver las de otros). */
 export async function puestasDe(uid: string): Promise<(string | null)[]> {
-  const lugares: (string | null)[] = [null, null, null];
-  if (!disponible('logros', await versionDelEsquema(supabase))) return lugares;
-  const { data } = await supabase.from('logros_puestos').select('lugar, id').eq('user_id', uid);
-  for (const f of (data ?? []) as { lugar: number; id: string }[]) lugares[f.lugar - 1] = f.id;
-  return lugares;
+  return (await puestasDeMuchos([uid]))[uid] ?? [null, null, null];
+}
+
+/** Las tres de cada uno, en una sola consulta: para el ranking. */
+export async function puestasDeMuchos(uids: string[]): Promise<Record<string, (string | null)[]>> {
+  const salida: Record<string, (string | null)[]> = {};
+  if (!disponible('logros', await versionDelEsquema(supabase))) return salida;
+  const { data } = await supabase.from('logros_puestos').select('user_id, lugar, id').in('user_id', uids);
+  for (const f of (data ?? []) as { user_id: string; lugar: number; id: string }[]) {
+    (salida[f.user_id] ??= [null, null, null])[f.lugar - 1] = f.id;
+  }
+  return salida;
 }

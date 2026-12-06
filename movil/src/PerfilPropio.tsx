@@ -212,7 +212,7 @@ export default function PerfilPropio() {
           </Tocable>
           <View style={estilos.identidad}>
             {/* AL LADO DEL NOMBRE, TUS TRES MEDALLAS (galería 29; decidido el 3/12): tocarlas abre el muro. La de rango
-                y las de marca bajan a su fila, debajo de la racha. `flexWrap` para un nombre largo. */}
+                baja a su fila; las de marca son del muro desde el 6/12. `flexWrap` para un nombre largo. */}
             <View style={estilos.nombreFila}>
               <Text style={estilos.nombre}>{perfil.username}</Text>
               {logros && <LogrosAlLado puestas={logros.puestas} alTocar={() => router.push('/medallas')} />}
@@ -225,7 +225,7 @@ export default function PerfilPropio() {
             </View>
             {/* Un poco abajo: la cinta de la medalla de rango sube más que el disco y tapaba la racha. */}
             <View style={estilos.medallasAbajo}>
-              <Medallas medallas={datos.medallas} mejorRacha={perfil.mejor_racha} />
+              <Medallas medallas={[]} mejorRacha={perfil.mejor_racha} />
             </View>
             {dots !== null && (
               <Text style={estilos.dots}>
