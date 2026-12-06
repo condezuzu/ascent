@@ -115,7 +115,8 @@ export async function cargarMisMedallas(
 
   const viejas = (guardadas.data ?? []) as PercentilDeEjercicio[];
   const mias = medallasDePercentiles(topeHistorico(hoy, viejas));
-  void guardarParaAmigos(supabase, uid, mias);
+  // Se espera (6/12): con esto la base te da las de fuerza y llena tus lugares, e Inicio los pide recién después.
+  await guardarParaAmigos(supabase, uid, mias);
   return mias;
 }
 
@@ -138,7 +139,7 @@ export async function cargarMisMedallas(
  * por eso un amigo nunca ve bajar una medalla porque el dueño engordó tres
  * kilos. Ver la cabecera de `nucleo/medallas.ts`.
  *
- * NO SE ESPERA NI SE AVISA SI FALLA. Es un espejo para otros, no un dato de
+ * NO SE AVISA SI FALLA. Es un espejo para otros, no un dato de
  * esta pantalla: que no se haya podido escribir no tiene que frenar ni ensuciar
  * lo que estás mirando, y la próxima vez se vuelve a intentar sola. Mientras la
  * migración 46 no esté corrida, la tabla no existe y esto falla callado — que

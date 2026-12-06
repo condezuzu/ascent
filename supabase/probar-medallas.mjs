@@ -84,6 +84,9 @@ try {
   await esperarGuardado(null);
   mis = await enLaBase();
   ({ tengo, de } = cuantas(mis, HOY));
+  const alLadoEnInicio = async () => page.locator('[data-testid="logros-al-lado"]').filter({ visible: true }).first().locator('svg').count();
+  await page.waitForTimeout(1500);
+  chequear('en Inicio, al lado de tu nombre, ya están las tres de fuerza (las pide después de guardar tu percentil)', await alLadoEnInicio(), 3);
   await page.goto('http://localhost:8090/yo', { waitUntil: 'domcontentloaded', timeout: 120000 });
   await visible(page, 'abrir-medallas').waitFor({ timeout: 60000 });
   await page.waitForTimeout(1500);
