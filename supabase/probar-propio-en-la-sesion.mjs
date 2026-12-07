@@ -94,7 +94,7 @@ try {
   await page.screenshot({ path: join(SALIDA, '2-propone.png') });
   chequear('cambiado el press por uno recién creado, el bloque propone ese y no salta a sentadilla', primero, PROPIO);
 
-  // Como en el gimnasio: si no lo propuso, se elige a mano. Una serie, se termina el bloque: sigue sentadilla.
+  // Como en el gimnasio: si no lo propuso, se elige a mano. Se hace, se termina el bloque: sigue sentadilla.
   if (primero !== PROPIO) {
     await page.getByText(new RegExp(`^${primero} · `)).filter({ visible: true }).first().click();
     await page.getByTestId('buscar-ejercicio').filter({ visible: true }).first().fill(PROPIO, { timeout: 30000 });
@@ -102,7 +102,11 @@ try {
     await texto(PROPIO).click({ timeout: 30000 });
     await page.getByText(new RegExp(`^${PROPIO} · `)).filter({ visible: true }).first().waitFor({ timeout: 30000 });
   }
-  await page.getByLabel(TX.inicio.sumarSerie).first().click();
+  // Las tres de la meta: «Terminar serie» aparece con la meta cumplida.
+  for (let i = 0; i < 6 && !(await texto(TX.sesion.terminarSerie).isVisible().catch(() => false)); i++) {
+    await page.getByLabel(TX.inicio.sumarSerie).first().click();
+    await page.waitForTimeout(1600);
+  }
   await page.waitForTimeout(2000);
   await texto(TX.sesion.terminarSerie).click({ timeout: 30000 });
   await page.waitForTimeout(3000);
