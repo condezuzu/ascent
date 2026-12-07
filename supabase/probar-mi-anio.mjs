@@ -325,6 +325,8 @@ try {
   if (errores.length) console.log('  errores: ' + errores.join(' | '));
   await page.screenshot({ path: join(SALIDA, 'error.png') }).catch(() => {});
 }
+// Sin esto, un pedido desviado que seguía en vuelo al cerrar tiraba la sonda antes de borrar la cuenta (7/12).
+await page.unrouteAll({ behavior: 'ignoreErrors' });
 await nav.close();
 const { error: eBorrar } = await borrarCuentaDePrueba(s);
 console.log(`  ${eBorrar ? 'FALLA' : 'ok  '} cuenta borrada${eBorrar ? ': ' + eBorrar.message : ''}`);
