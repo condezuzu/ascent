@@ -394,7 +394,9 @@ function imagenDe(enlace: string, anio: number, otraVez = false): Promise<string
 
 async function bajarImagen(enlace: string, anio: number): Promise<string> {
   const FS = await import('expo-file-system/legacy');
-  const bajada = await FS.downloadAsync(enlace, `${FS.cacheDirectory}mi-anio-${anio}.png`);
+  // Va codificado porque es una URI (lleva espacio y ñ). Si el teléfono no lo acepta, el nombre de antes: mejor que sin imagen.
+  const bajar = (nombre: string) => FS.downloadAsync(enlace, `${FS.cacheDirectory}${encodeURIComponent(nombre)}`);
+  const bajada = await bajar(T.anio.archivo(anio)).catch(() => bajar(`mi-anio-${anio}.png`));
   if (bajada.status !== 200) throw new Error(`la imagen dio ${bajada.status}`);
   return bajada.uri;
 }

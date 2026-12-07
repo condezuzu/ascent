@@ -1636,6 +1636,7 @@ export const EN: Textos = {
     mayorProgreso: 'Biggest progress',
     compartir: 'Share',
     preparando: 'Getting it ready…',
+    archivo: (anio: number) => `My year ${anio}.png`,
     verDeNuevo: 'Watch again',
     mensaje: (anio: number, dias: number, toneladas: number | null, horas: number | null) =>
       [`My ${anio} in Ascent: ${dias} days training`, toneladas ? `${toneladas} tonnes moved` : '', horas ? `${horas} hours` : ''].filter(Boolean).join(', ') + '.',
