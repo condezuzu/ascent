@@ -10,8 +10,9 @@ import { eventos, EJERCICIOS_CAMBIO } from '@compartido/eventos';
  */
 export async function crearEjercicio(supabase: Cliente, nombre: string, grupo: string): Promise<string | null> {
   if (!disponible('ejerciciosPropios', await versionDelEsquema(supabase).catch(() => null))) return null;
-  const { data, error } = await supabase.rpc('crear_ejercicio', { p_nombre: nombre, p_grupo: grupo, p_mide: grupo === 'cardio' ? 'tiempo' : 'series' });
+  const mide = grupo === 'cardio' ? 'tiempo' : 'series';
+  const { data, error } = await supabase.rpc('crear_ejercicio', { p_nombre: nombre, p_grupo: grupo, p_mide: mide });
   if (error || typeof data !== 'string') return null;
-  eventos.emitir(EJERCICIOS_CAMBIO);
+  eventos.emitir(EJERCICIOS_CAMBIO, { id: data, mide });
   return data;
 }

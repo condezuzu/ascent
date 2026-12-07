@@ -780,14 +780,18 @@ function MedallasDelAnio({ d, pal, pausar }: Contexto) {
       </E>
       {/* Quien se pone a recorrerlas no quiere que la lámina pase sola: espera al toque. */}
       <ScrollView style={e.medallasLista} contentContainerStyle={e.medallasDentro} onScrollBeginDrag={pausar} showsVerticalScrollIndicator={false} testID="anio-medallas-lista">
+        {/* Gira solo la medalla y el texto entra al lado (7/12): con el renglón entero girando, al acercarse quedaba
+            más ancho que la lista, que recorta, y la medalla se cortaba un momento. */}
         {todas.map((l, i) => (
-          <E key={l.id} como="gira" d={1100 + Math.min(i, 4) * 500} style={e.medalla}>
-            <DiscoDeLogro logro={l} tam={64} />
-            <View style={e.medallaTextos}>
+          <View key={l.id} style={e.medalla}>
+            <E como="gira" d={1100 + Math.min(i, 4) * 500}>
+              <DiscoDeLogro logro={l} tam={64} />
+            </E>
+            <E como="barre" d={1250 + Math.min(i, 4) * 500} style={e.medallaTextos}>
               <Text style={[e.medallaNombre, sombra]}>{textosDe(l).nombre}</Text>
               <Text style={e.medallaComo}>{textosDe(l).como}</Text>
-            </View>
-          </E>
+            </E>
+          </View>
         ))}
       </ScrollView>
       <E d={3300} style={e.pie}>
@@ -982,8 +986,10 @@ const e = StyleSheet.create({
   t: { fontSize: 16, lineHeight: 22, marginTop: 14, color: K.tinta, maxWidth: 260 },
   igual: { fontFamily: L.racha, fontWeight: '300', fontSize: 24, lineHeight: 28, color: K.tinta, maxWidth: 230 },
   medio: { marginVertical: 'auto', paddingVertical: 12 },
-  medallasLista: { flexGrow: 0, marginVertical: 'auto' },
-  medallasDentro: { paddingVertical: 12 },
+  // Aire para que la medalla, al girar y crecer un poco, no toque el borde que recorta: lo que se corre la lista para
+  // afuera vuelve como relleno, así nada cambia de lugar.
+  medallasLista: { flexGrow: 0, marginVertical: 'auto', marginHorizontal: -10 },
+  medallasDentro: { paddingVertical: 12, paddingHorizontal: 10 },
   ganaste: { fontFamily: L.racha, fontWeight: '300', fontSize: 42, lineHeight: 46, marginTop: 10, color: K.tinta },
   medalla: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 8 },
   medallaTextos: { flex: 1, gap: 2 },

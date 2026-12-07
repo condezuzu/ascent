@@ -100,7 +100,21 @@ await ctx.addInitScript(() => {
     return Promise.resolve();
   };
 });
+// Una foto de perfil de verdad (7/12, «con tu foto»): por el mismo camino que la app, al bucket y al perfil.
+const retrato = await nav.newPage({ viewport: { width: 240, height: 240 } });
+await retrato.setContent('<body style="margin:0;background:radial-gradient(circle at 50% 38%,#e9b98f 0 24%,#2f4f7f 25% 60%,#16233a 61%)">');
+const jpg = await retrato.screenshot({ type: 'jpeg', quality: 85 });
+await retrato.close();
+await s.storage.from('avatares').upload(`${uid}/avatar.jpg`, jpg, { upsert: true, contentType: 'image/jpeg' });
+const avatar = `${s.storage.from('avatares').getPublicUrl(`${uid}/avatar.jpg`).data.publicUrl}?v=${sello}`;
+await s.from('profiles').update({ avatar_url: avatar }).eq('id', uid);
 const page = await ctx.newPage();
+// La hoja muestra la imagen de este código: la de producción se le pide al servidor local.
+await page.route(`${SITIO}/compartir/anio*`, async (ruta) => {
+  const u = new URL(ruta.request().url());
+  const r = await fetch(`http://localhost:3020${u.pathname}${u.search}`);
+  return ruta.fulfill({ status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? '', 'access-control-allow-origin': '*' }, body: Buffer.from(await r.arrayBuffer()) });
+});
 const errores = [];
 page.on('console', async (m) => {
   if (m.type() !== 'error') return;
@@ -162,7 +176,50 @@ try {
     const lamina = id?.replace(/^anio-/, '');
     if (!lamina || vistas.includes(lamina)) break;
     vistas.push(lamina);
-    await page.waitForTimeout(ESPERA[lamina] ?? 4000);
+    // Mientras entran (7/12: «durante un momento se cortan las medallas»): cuadro por cuadro, lo que se ve de cada
+    // renglón tiene que quedar dentro de la lista, que recorta lo que se sale. Para abajo, solo los que entran enteros.
+    if (lamina === 'medallas') {
+      const lista = page.locator('[data-testid="anio-medallas-lista"]').first();
+      const [peor] = await Promise.all([
+        lista.evaluate(
+          (l) =>
+            new Promise((listo) => {
+              const filas = [...l.firstElementChild.children];
+              const opacidad = (el) => {
+                let o = 1;
+                for (let x = el; x && x !== l; x = x.parentElement) o *= Number(getComputedStyle(x).opacity);
+                return o;
+              };
+              const ancho = filas.map(() => 0);
+              const alto = filas.map(() => 0);
+              const t0 = performance.now();
+              const paso = () => {
+                const L = l.getBoundingClientRect();
+                filas.forEach((f, i) => {
+                  for (const el of [f, ...f.children, ...f.querySelectorAll('svg')]) {
+                    const R = el.getBoundingClientRect();
+                    if (!R.width || opacidad(el) < 0.3) continue;
+                    ancho[i] = Math.max(ancho[i], L.left - R.left, R.right - L.right);
+                    alto[i] = Math.max(alto[i], L.top - R.top, R.bottom - L.bottom);
+                  }
+                });
+                if (performance.now() - t0 < 4500) return requestAnimationFrame(paso);
+                const L2 = l.getBoundingClientRect();
+                const enteras = filas.map((f) => f.getBoundingClientRect()).map((R) => R.top >= L2.top && R.bottom <= L2.bottom);
+                listo(Math.max(0, ...ancho, ...alto.filter((_, i) => enteras[i])));
+              };
+              paso();
+            }),
+        ),
+        (async () => {
+          for (let i = 0; i < 8; i++) {
+            await lista.screenshot({ path: join(SALIDA, `medallas-entrando-${i}.png`) }).catch(() => {});
+            await page.waitForTimeout(250);
+          }
+        })(),
+      ]);
+      chequear(`las medallas no se cortan mientras entran (lo más que se salió de la lista: ${peor.toFixed(1)} px)`, peor <= 0.5, true);
+    } else await page.waitForTimeout(ESPERA[lamina] ?? 4000);
     await page.screenshot({ path: join(SALIDA, `${String(n + 1).padStart(2, '0')}-${lamina}.png`) });
     if (lamina === 'dias') {
       const texto = await page.locator('[data-testid="anio-dias"]').innerText();
@@ -206,7 +263,17 @@ try {
       const chico = await medir();
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(700);
+      // La hoja (7/12, galería 37): sube con la imagen tal como se manda; mientras carga dice «Preparando…» y no se toca.
       await page.locator('[data-testid="anio-compartir"]').first().click();
+      const boton = page.locator('[data-testid="anio-hoja-compartir"]').first();
+      await boton.waitFor({ timeout: 5000 });
+      const mientras = await boton.innerText();
+      await boton.getByText(TX.anio.compartir, { exact: true }).waitFor({ timeout: 45000 });
+      const imagenDeLaHoja = await page.locator('[data-testid="anio-hoja-imagen"] img').first().evaluate((i) => [i.complete, i.naturalWidth]).catch(() => null);
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: join(SALIDA, '14-hoja-de-compartir.png') });
+      chequear('la hoja sube con «Preparando…» y se prende cuando la imagen cargó', [mientras, imagenDeLaHoja], [TX.anio.preparando, [true, 1080]]);
+      await boton.click();
       await page.waitForTimeout(800);
       const mandado = await page.evaluate(() => window.__compartido ?? null);
       const enlace = mandado?.url ? new URL(mandado.url) : null;
@@ -222,7 +289,16 @@ try {
         pantalla.includes(datos?.dias), !!datos?.celdas.length && datos.celdas.every((c) => pantalla.includes(c.valor)), datos?.medallas,
       ], [`${SITIO}/compartir/anio`, 200, 'image/png', true, true, true, esperadas]);
       chequear(`Las medallas prendidas del cierre son las que se mandan, brillan y no tapan nada (en el SE salen ${chico.cuantas})`, [grande.cuantas, grande.tapan, chico.tapan, fotos.size > 1], [datos?.medallas.length, 0, 0, true]);
-      if (local?.ok) writeFileSync(join(SALIDA, '13-imagen-compartida.png'), Buffer.from(await local.arrayBuffer()));
+      const png = local?.ok ? Buffer.from(await local.arrayBuffer()) : null;
+      if (png) writeFileSync(join(SALIDA, '13-imagen-compartida.png'), png);
+      // Tu nombre y tu foto (7/12): van en el enlace, y la foto cambia la imagen (sin ella, la inicial).
+      const sinFoto = new URL(enlace ?? SITIO);
+      sinFoto.searchParams.set('d', JSON.stringify({ ...datos, foto: null }));
+      const otra = enlace ? Buffer.from(await (await fetch(`http://localhost:3020${sinFoto.pathname}${sinFoto.search}`)).arrayBuffer()) : null;
+      chequear('la imagen dice tu nombre y lleva tu foto de perfil', [datos?.nombre, datos?.foto, !!png && !!otra && !png.equals(otra)], [`ma_${sello.slice(-6)}`, avatar, true]);
+      await page.locator('[data-testid="anio-hoja-cerrar"]').first().click();
+      await page.waitForTimeout(600);
+      chequear('la cruz de la hoja la cierra y deja el cierre', [await page.locator('[data-testid="anio-hoja"]').count(), await page.locator('[data-testid="anio-cierre"]').count()], [0, 1]);
       break;
     }
     // Si ya pasó sola (con la compu cargada, la espera y la foto llegan a lo que dura), tocar se saltearía la siguiente:
@@ -249,6 +325,8 @@ try {
   if (errores.length) console.log('  errores: ' + errores.join(' | '));
   await page.screenshot({ path: join(SALIDA, 'error.png') }).catch(() => {});
 }
+// Sin esto, un pedido desviado que seguía en vuelo al cerrar tiraba la sonda antes de borrar la cuenta (7/12).
+await page.unrouteAll({ behavior: 'ignoreErrors' });
 await nav.close();
 const { error: eBorrar } = await borrarCuentaDePrueba(s);
 console.log(`  ${eBorrar ? 'FALLA' : 'ok  '} cuenta borrada${eBorrar ? ': ' + eBorrar.message : ''}`);

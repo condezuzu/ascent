@@ -368,6 +368,8 @@ try {
   for (const l of [lineas[0], ...lineas.slice(1).slice(-8)]) console.log('  FALLA ' + l.slice(0, 200));
   await page?.screenshot({ path: join(ROTOS, 'error.png'), timeout: 10000 }).catch(() => {});
 }
+// Sin esto, un pedido desviado que seguía en vuelo al cerrar tiraba la sonda antes de borrar la cuenta (7/12).
+await page?.unrouteAll({ behavior: 'ignoreErrors' });
 await nav.close();
 await s.rpc('terminar_sesion').then(() => {}, () => {});
 const { error } = await borrarCuentaDePrueba(s);

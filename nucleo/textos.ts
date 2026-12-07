@@ -2399,6 +2399,10 @@ const ES = {
     delAnio: (pct: number) => `${pct} % del año`,
     mayorProgreso: 'Mayor progreso',
     compartir: 'Compartir',
+    // En la hoja de compartir, mientras la web termina de dibujar la imagen.
+    preparando: 'Preparando…',
+    // El nombre de la imagen, que el menú de compartir del teléfono muestra arriba (7/12: decía «mi-anio-2026»).
+    archivo: (anio: number) => `Mi año ${anio}.png`,
     verDeNuevo: 'Ver de nuevo',
     // Lo que se comparte, en texto: la lámina como imagen pide una versión nueva de la app.
     mensaje: (anio: number, dias: number, toneladas: number | null, horas: number | null) =>
