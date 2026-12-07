@@ -128,6 +128,16 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   toques tus lugares (`logros_elegidos`) son tus tres mejores de fuerza, una por zona, y se ponen al día solas; la que
   sacas no vuelve. **Solo en la app**: la web sigue con las de marca. Sin tarjeta de Novedades. Sondas:
   `probar-medallas` (las tres solas, sacarla y que no vuelva, el ranking del amigo), sección 354 de `test:db`.
+- **«Mi año» como Spotify, los dibujos de fuerza y el propio creado en plena sesión** (6-7/12, a pedido y del
+  gimnasio; **publicado el 7/12**: 43a63b5, OTA a la 7, grupo iOS 0567a1d2, y a la 10, 60e22e4c, de 141ff02 =
+  5a5c7b5 + 43a63b5, anotada en build-8-nativo como c91aa4d; test:real entero antes en la copia sin Metas, 58 bien y
+  una de tiempos en `probar-lista-de-hoy` que sola pasó). Las medallas de «Mi año» ya no se cortan al entrar (gira
+  solo el disco); la imagen es de SVG ya girados y la app la pide al abrir: en local ~3,5 s, **en producción 8,5–9,5 s
+  sin caché** (antes 14). Compartir abre una hoja con la imagen tal cual y un botón al menú del teléfono; la imagen
+  lleva tu usuario y tu foto (solo del bucket avatares, JPEG, menos de 2 MB; sin foto, la inicial) y se llama «Mi año
+  2026». Las de fuerza usan los dibujos nuevos del chat de modelos («Los nuevos», galería 38). Y un ejercicio creado
+  en la sesión ya no hace saltar la rutina de hoy: la sesión lo suma a lo que conoce al crearse (`EJERCICIOS_CAMBIO`
+  en `useSesion`). Sin tarjeta de Novedades. Sondas: `probar-mi-anio`, `probar-propio-en-la-sesion` (la 58).
 - **«Mi año»: todas las medallas, compartir la imagen y las medallas prendidas; la ficha del muro; la CEO** (5/12,
   a pedido con una captura: «dice que me gané 6 pero me muestra 3»; **publicado el 5/12**: 52b316c, OTA a la 7
   y a la 10; test:real entero antes en la copia sin Metas, todo bien). La lámina de medallas muestra todas las del año
