@@ -2385,6 +2385,8 @@ const ES = {
     delAnio: (pct: number) => `${pct} % del año`,
     mayorProgreso: 'Mayor progreso',
     compartir: 'Compartir',
+    // En la hoja de compartir, mientras la web termina de dibujar la imagen.
+    preparando: 'Preparando…',
     verDeNuevo: 'Ver de nuevo',
     // Lo que se comparte, en texto: la lámina como imagen pide una versión nueva de la app.
     mensaje: (anio: number, dias: number, toneladas: number | null, horas: number | null) =>

@@ -14,7 +14,8 @@ import { Text } from '../Texto';
 import Tocable from '../Tocable';
 import { LLEGA, sinMovimiento } from '../movimiento';
 import { cuerpoDeEntrada } from '../cuerposDeEntrada';
-import { Quieto } from './Entra';
+import { Quieto, useLatido } from './Entra';
+import FondoOctogonal from '../FondoOctogonal';
 import { celdasDelCierre, laminasDe, medallasParaCompartir, planetaDel4 } from './LaminasDelAnio';
 import { claveAnioAbierto, traerMiAnio, type MiAnio as Datos } from './datosDelAnio';
 
@@ -55,10 +56,10 @@ export default function MiAnio({ antes, alCerrar }: { antes: boolean; alCerrar: 
   );
 }
 
-function Cerrar({ alCerrar }: { alCerrar: () => void }) {
+function Cerrar({ alCerrar, testID = 'mi-anio-cerrar' }: { alCerrar: () => void; testID?: string }) {
   const arriba = useSafeAreaInsets().top;
   return (
-    <Tocable testID="mi-anio-cerrar" accessibilityLabel={T.anio.cerrar} onPress={alCerrar} hitSlop={12} style={[estilos.cerrar, { top: arriba + 30 }]}>
+    <Tocable testID={testID} accessibilityLabel={T.anio.cerrar} onPress={alCerrar} hitSlop={12} style={[estilos.cerrar, { top: arriba + 30 }]}>
       <Svg width={14} height={14} viewBox="0 0 14 14">
         <Path d="M2 2 12 12M12 2 2 12" stroke={conAlfa(K.tinta, 0.8)} strokeWidth={1.6} strokeLinecap="round" />
       </Svg>
@@ -214,7 +215,16 @@ function Pase({ datos, alCerrar }: { datos: Datos; alCerrar: () => void }) {
   };
 
   const r = datos.resumen;
-  const compartir = () => void compartirElAnio(datos).catch(() => {});
+  const [compartiendo, setCompartiendo] = useState(false);
+  const compartir = () => {
+    pausar();
+    setCompartiendo(true);
+  };
+  // La imagen se pide al abrir (7/12): la web tarda varios segundos en dibujarla y, si se pedía al tocar Compartir, no
+  // pasaba nada en pantalla mientras tanto. Cuando llegás al cierre, ya está.
+  useEffect(() => {
+    if (Platform.OS !== 'web') void imagenDe(enlaceDelAnio(datos), datos.resumen.periodo.anio);
+  }, [datos]);
 
   const Contenido = lamina.Contenido;
   const TAM = 460 * k;
@@ -293,7 +303,53 @@ function Pase({ datos, alCerrar }: { datos: Datos; alCerrar: () => void }) {
         </View>
       </View>
       <Cerrar alCerrar={alCerrar} />
+      {compartiendo && <HojaDeCompartir datos={datos} pal={pal} alCerrar={() => setCompartiendo(false)} />}
     </View>
+  );
+}
+
+/**
+ * LA HOJA DE COMPARTIR (7/12, galería 37: «como Spotify»): sube con la imagen tal como se va a mandar y un botón que
+ * abre el menú del teléfono. Si llegás antes de que la web termine de dibujarla, la tarjeta late y dice «Preparando…».
+ */
+function HojaDeCompartir({ datos, pal, alCerrar }: { datos: Datos; pal: ReturnType<typeof paletaDe>; alCerrar: () => void }) {
+  const { width: W, height: H } = useWindowDimensions();
+  const ins = useSafeAreaInsets();
+  const anio = datos.resumen.periodo.anio;
+  const enlace = useMemo(() => enlaceDelAnio(datos), [datos]);
+  // En la vista web no hay archivos: se muestra el enlace.
+  const [imagen, setImagen] = useState<string | null>(Platform.OS === 'web' ? enlace : null);
+  const [cargada, setCargada] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    void imagenDe(enlace, anio)
+      .then((i) => i ?? imagenDe(enlace, anio, true))
+      .then(setImagen);
+  }, [enlace, anio]);
+  const sube = useRef(new Animated.Value(Quieto.si ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(sube, { toValue: 1, duration: 450, easing: LLEGA, useNativeDriver: true }).start();
+  }, [sube]);
+  const latido = useLatido();
+  // 9 × 16, lo más grande que entre entre la cruz de arriba y el botón de abajo.
+  const alto = Math.min(H - ins.top - ins.bottom - 190, ((W - 76) * 16) / 9);
+  const ancho = (alto * 9) / 16;
+  const lista = !!imagen && cargada;
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, estilos.velo, { opacity: sube }]} testID="anio-hoja">
+      <Animated.View
+        style={[estilos.hoja, { paddingTop: ins.top + 64, paddingBottom: ins.bottom + 26, transform: [{ translateY: sube.interpolate({ inputRange: [0, 1], outputRange: [70, 0] }) }] }]}
+      >
+        <Animated.View style={[estilos.tarjeta, { width: ancho, height: alto, opacity: lista ? 1 : latido }]}>
+          {imagen && <Image testID="anio-hoja-imagen" source={{ uri: imagen }} style={{ width: ancho, height: alto }} onLoad={() => setCargada(true)} />}
+        </Animated.View>
+        <Tocable testID="anio-hoja-compartir" disabled={!lista} onPress={() => void compartirElAnio(datos).catch(() => {})} style={[estilos.solido, { width: ancho, opacity: lista ? 1 : 0.45 }]}>
+          <FondoOctogonal relleno={pal.claro} corte={10} />
+          <Text style={estilos.solidoTexto}>{lista ? T.anio.compartir : T.anio.preparando}</Text>
+        </Tocable>
+      </Animated.View>
+      <Cerrar alCerrar={alCerrar} testID="anio-hoja-cerrar" />
+    </Animated.View>
   );
 }
 
@@ -304,8 +360,18 @@ function Pase({ datos, alCerrar }: { datos: Datos; alCerrar: () => void }) {
 async function compartirElAnio(d: Datos) {
   const r = d.resumen;
   const message = T.anio.mensaje(r.periodo.anio, r.dias.fue, r.kilos ? Math.round(r.kilos.total / 1000) : null, r.horas?.total ?? null);
+  const enlace = enlaceDelAnio(d);
+  // En la vista web no hay archivos: va el enlace de la imagen.
+  if (Platform.OS === 'web') return Share.share({ url: enlace, message });
+  // Si la que se pidió al abrir falló, se intenta otra vez.
+  const imagen = (await imagenDe(enlace, r.periodo.anio)) ?? (await imagenDe(enlace, r.periodo.anio, true));
+  return Share.share(imagen ? { url: imagen, message } : { message });
+}
+
+function enlaceDelAnio(d: Datos): string {
+  const r = d.resumen;
   const rango = numeroDeRango(d.racha);
-  const enlace = enlaceDeImagenDelAnio(SITIO, {
+  return enlaceDeImagenDelAnio(SITIO, {
     rango,
     planeta: rango === 4 ? planetaDel4(d.racha) : null,
     kicker: T.anio.tuAnio(r.periodo.anio),
@@ -314,11 +380,16 @@ async function compartirElAnio(d: Datos) {
     deLos: T.anio.diasDeLosQueTocaban(r.dias.tocaban),
     celdas: celdasDelCierre(d),
     medallas: medallasParaCompartir(d),
+    nombre: d.username,
+    foto: d.avatarUrl,
   });
-  // En la vista web no hay archivos: va el enlace de la imagen.
-  if (Platform.OS === 'web') return Share.share({ url: enlace, message });
-  const imagen = await bajarImagen(enlace, r.periodo.anio).catch(() => null);
-  return Share.share(imagen ? { url: imagen, message } : { message });
+}
+
+let pedida: { enlace: string; imagen: Promise<string | null> } | null = null;
+/** La misma imagen se baja una vez: la que se pidió al abrir es la que se comparte. */
+function imagenDe(enlace: string, anio: number, otraVez = false): Promise<string | null> {
+  if (otraVez || pedida?.enlace !== enlace) pedida = { enlace, imagen: bajarImagen(enlace, anio).catch(() => null) };
+  return pedida.imagen;
 }
 
 async function bajarImagen(enlace: string, anio: number): Promise<string> {
@@ -358,6 +429,11 @@ const estilos = StyleSheet.create({
   marca: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
   marcaTexto: { fontSize: 10, letterSpacing: 2.4, textTransform: 'uppercase', color: conAlfa(K.tinta, 0.72) },
   cerrar: { position: 'absolute', right: 14, padding: 6 },
+  velo: { backgroundColor: conAlfa(K.cielo, 0.97) },
+  hoja: { flex: 1, alignItems: 'center', gap: 22 },
+  tarjeta: { borderRadius: 2, overflow: 'hidden', backgroundColor: conAlfa(K.blanco, 0.07) },
+  solido: { paddingVertical: 14, alignItems: 'center' },
+  solidoTexto: { fontSize: 15, fontWeight: '600', color: K.cielo },
   aviso: { color: K.tinta, fontSize: 15, textAlign: 'center', paddingHorizontal: 32, lineHeight: 21 },
   botonAviso: { marginTop: 18, paddingHorizontal: 18, paddingVertical: 10, borderWidth: 1, borderColor: conAlfa(K.blanco, 0.3), borderRadius: 999 },
   botonAvisoTexto: { color: K.tinta, fontSize: 14 },
