@@ -7,7 +7,7 @@ import type { Cliente } from '@cliente';
 import { crearCliente } from '@cliente';
 import { plataforma } from '@plataforma';
 import { T } from '@nucleo/textos';
-import { eventos } from '@compartido/eventos';
+import { eventos, EJERCICIOS_CAMBIO } from '@compartido/eventos';
 import { leerRegistrarReps, REGISTRAR_REPS_CAMBIO } from '@compartido/registrarReps';
 import { cantidadesDeHoy, ejerciciosDeHoy, metaDeRutina } from '@nucleo/rutinas';
 import { cargarMisRutinas, rutinaActivaDelTelefono } from '@compartido/rutinas';
@@ -287,6 +287,14 @@ async function cargarCatalogoVisible(supabase: Cliente) {
   visibles = new Set(filas.map((e) => e.id));
   porTiempo = new Set(filas.filter((e) => e.mide === 'tiempo').map((e) => e.id));
 }
+// EL CREADO EN PLENA SESIÓN (7/12, del gimnasio: «cambié el 1 y se fue al 2… hice el 1 y me manda al 3»): el catálogo
+// se lee al empezar y el nuevo no estaba, así que la rutina de hoy lo salteaba. Se suma al crearse, antes de elegirlo.
+eventos.escuchar(EJERCICIOS_CAMBIO, (dato) => {
+  const nuevo = dato as { id?: unknown; mide?: unknown } | undefined;
+  if (typeof nuevo?.id !== 'string') return;
+  visibles?.add(nuevo.id);
+  if (nuevo.mide === 'tiempo') porTiempo?.add(nuevo.id);
+});
 const sinServidor = () => INICIAL;
 // EL CARDIO CUENTA COMO ACTIVIDAD (cacería del 15/10). Con el cronómetro andando
 // nadie toca nada, y a la media hora la sesión se cerraba sola en plena cinta.

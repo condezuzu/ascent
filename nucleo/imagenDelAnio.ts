@@ -12,6 +12,9 @@ export type ImagenDelAnio = {
   celdas: { titulo: string; valor: string; pie: string; palabra?: boolean }[];
   /** Ids de la base (`2026-pierna`, `racha-60`), las de más valor primero. */
   medallas: string[];
+  /** De quién es (7/12: «así cuando lo compartís sabes quién es»): su usuario y la URL pública de su foto. */
+  nombre: string;
+  foto: string | null;
 };
 
 export function enlaceDeImagenDelAnio(sitio: string, d: ImagenDelAnio): string {
@@ -39,6 +42,8 @@ export function leerImagenDelAnio(param: string | null): ImagenDelAnio | null {
     deLos: texto(x.deLos, 60),
     celdas: celdas.map((c: Record<string, unknown>) => ({ titulo: texto(c?.titulo, 24), valor: texto(c?.valor, 16), pie: texto(c?.pie, 32), palabra: !!c?.palabra })),
     medallas: (Array.isArray(x.medallas) ? x.medallas : []).filter((m): m is string => typeof m === 'string').slice(0, 5),
+    nombre: texto(x.nombre, 30),
+    foto: typeof x.foto === 'string' ? x.foto.slice(0, 300) : null,
   };
 }
 

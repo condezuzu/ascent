@@ -30,6 +30,9 @@ export type MiAnio = {
   /** Desde cuándo cuenta, si es el primero (el alta); null si es de Navidad a Navidad. */
   alta: string | null;
   racha: number;
+  /** Para que la imagen que compartes diga de quién es (7/12). */
+  username: string;
+  avatarUrl: string | null;
   catalogo: Map<string, { nombre: string; grupo: string }>;
   podio: { gente: EnElPodio[]; puesto: number } | null;
   /** Las medallas del año que ganaste (sin el año: `asistencia-80`), en el orden del catálogo. */
@@ -50,7 +53,7 @@ export async function traerMiAnio(antes = false): Promise<MiAnio | null> {
   if (yo.estado !== 'con') throw new Error('sin sesión');
   const uid = yo.uid;
   const hoy = hoyISO();
-  const { data: perfil, error: ePerfil } = await supabase.from('profiles').select('racha_actual, creado').eq('id', uid).single();
+  const { data: perfil, error: ePerfil } = await supabase.from('profiles').select('racha_actual, creado, username, avatar_url').eq('id', uid).single();
   if (ePerfil || !perfil) throw new Error('sin perfil');
   // El alta en Ascent es el perfil: la cuenta puede ser de Moss y más vieja.
   const alta = aISO(new Date(perfil.creado as string));
@@ -140,6 +143,6 @@ export async function traerMiAnio(antes = false): Promise<MiAnio | null> {
       deVida = [...new Set([...mis.puestas.filter(deSiempre), ...Object.keys(mis.ganadas).filter(deSiempre)])];
     }
   }
-  return { uid, resumen, alta: periodo.desde === alta ? alta : null, racha: perfil.racha_actual ?? 0, catalogo, podio, medallas, deVida };
+  return { uid, resumen, alta: periodo.desde === alta ? alta : null, racha: perfil.racha_actual ?? 0, username: perfil.username ?? '', avatarUrl: perfil.avatar_url ?? null, catalogo, podio, medallas, deVida };
 }
 

@@ -117,6 +117,17 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   Y el grande sale ya con la última serie de lo último contada (antes hacía falta «Terminar serie», que ahí queda de
   enlace): en el gimnasio solo vio el «Terminar» chico (`completa` en `useListaDeHoy`).
   Sondas: `probar-reps`, `probar-lista-de-hoy` (señal lenta: 6 s), `probar-marca-sin-preguntar` (las grises hacen marca).
+- **Tus tres medallas en el ranking; las de marca, al muro** (6/12, a pedido: «que las medallas que elijas aparezcan
+  al lado de tu nombre para que la vean tus amigos en el ranking, y las de sos del x % … cambialo por medallas default
+  que puedes sacar o no»; **publicado el 6/12**: 65fe643, OTA a la 7 y a la 10; test:real entero antes en la copia sin
+  Metas: todo bien salvo un corte de red en `probar-rango`, que sola pasó). Las tres elegidas van al lado del nombre en
+  el ranking (`puestasDeMuchos`, una consulta), en tu perfil, en el de un amigo y en Inicio; la fila de marca bajo la
+  racha se fue (queda la de rango). Las de marca son 18 medallas de fuerza del muro (5 zonas × luna 50, planeta 80,
+  estrella 95; galaxia en pecho, espalda y piernas, las tres juntas) que da la base con el percentil que el teléfono
+  sigue dejando en `medallas`: migración 108, aplicada (trigger `medallas_a_logros` → `fuerza_al_dia`). Mientras no
+  toques tus lugares (`logros_elegidos`) son tus tres mejores de fuerza, una por zona, y se ponen al día solas; la que
+  sacas no vuelve. **Solo en la app**: la web sigue con las de marca. Sin tarjeta de Novedades. Sondas:
+  `probar-medallas` (las tres solas, sacarla y que no vuelva, el ranking del amigo), sección 354 de `test:db`.
 - **«Mi año»: todas las medallas, compartir la imagen y las medallas prendidas; la ficha del muro; la CEO** (5/12,
   a pedido con una captura: «dice que me gané 6 pero me muestra 3»; **publicado el 5/12**: 52b316c, OTA a la 7
   y a la 10; test:real entero antes en la copia sin Metas, todo bien). La lámina de medallas muestra todas las del año
