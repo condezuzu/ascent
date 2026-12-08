@@ -16,7 +16,7 @@ import EntradaYLogin from '../src/EntradaYLogin';
 import Onboarding from '../src/Onboarding';
 import FondoRaiz from '../src/FondoRaiz';
 import Raiz from '../src/Raiz';
-import VigilanteDeGimnasio from '../src/VigilanteDeGimnasio';
+import VigilanteDeGimnasio, { primeraMiradaDelGimnasio } from '../src/VigilanteDeGimnasio';
 import HudDiagnostico from '../src/HudDiagnostico';
 import EntradaDeLaApp from '../src/EntradaDeLaApp';
 import { marcarEntradaTerminada } from '../src/anio/novedadDelAnio';
@@ -192,7 +192,16 @@ export default function Layout() {
     if (!conSesionEnLaEntrada) return;
     let vivo = true;
     void quienSoy(supabase)
-      .then((q) => (q.estado === 'con' ? precargarInicio(supabase, q.uid) : null))
+      .then(async (q) => {
+        if (q.estado !== 'con') return null;
+        // Si en el gimnasio se registró el día mientras tanto, otra vez: la racha sale ya subida (8/12). La primera
+        // mirada se espera hasta 4 s; si tarda más, Inicio abre igual y la racha sube a la vista, como antes.
+        const [d, registro] = await Promise.all([
+          precargarInicio(supabase, q.uid),
+          Promise.race([primeraMiradaDelGimnasio(), new Promise<boolean>((listo) => setTimeout(() => listo(false), 4000))]),
+        ]);
+        return registro ? precargarInicio(supabase, q.uid, true) : d;
+      })
       .then((d) => {
         // EL PRIMER PEDIDO DEL FONDO, DESDE ACÁ (28/10): el motor no arranca hasta que alguien
         // pide, y el pedido de Inicio llegaba con Inicio, después del logo. Con la racha precargada
@@ -380,14 +389,15 @@ export default function Layout() {
           <FondoRaiz />
           {/* EL MOTOR ARRANCA DEBAJO DEL LOGO (28/10): antes se montaba al terminar la entrada
               y el planeta se armaba a la vista. Lo demás sigue esperando a `abierta`. */}
-          {abierta && (
-          <>
           {/* EL QUE MIRA SI LLEGASTE AL GIMNASIO (§13), fuera del stack y sin
               dibujar nada. Va acá por lo mismo que el motor: llegar al
               gimnasio no es asunto de una pantalla, y montado adentro de
               Inicio solo miraría estando en esa pestaña. Con sesión y nada
-              más — sin usuario no hay punto que vigilar. */}
-          <VigilanteDeGimnasio />
+              más — sin usuario no hay punto que vigilar. Desde el 8/12 arranca
+              debajo del logo: la entrada espera su primera mirada. */}
+          {sesion === 'con' && <VigilanteDeGimnasio />}
+          {abierta && (
+          <>
           {/* EL MEDIDOR EN PANTALLA (28/9), detrás del interruptor de
               Diagnóstico. Solo se monta en las builds con `EXPO_PUBLIC_DIAGNOSTICO`
               (perfil `telefono`); en la de tienda ni existe. Y aun montado,
