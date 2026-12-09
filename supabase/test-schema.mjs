@@ -13565,6 +13565,10 @@ console.log('\n175. El peso por modo en el teléfono: la copia del perfil tiene 
     /pesoEnLaLista\(m\.peso, unidad\), claveDeEtiqueta\(m\.carga, id\)/.test(sel197),
     /leerRecordados\(\)\.then\(poner\)\.then\(\(\) => recordadosAlDia\(supabase\)\)\.then\(poner\)/.test(sel197),
   ], [1, 4, true, true]);
+  // 9/12: la web ponía «Biceps» y «Gluteos» (la clave con mayúscula); desde la 109 hay grupos con tilde.
+  const conClave = ['src/components/SeccionVolumen.tsx', 'movil/src/SelectorEjercicio.tsx', 'src/components/SelectorEjercicio.tsx']
+    .filter((r) => /grupo\.charAt\(0\)\.toUpperCase\(\)/.test(sinComentarios(leerSel(new URL('../' + r, import.meta.url), 'utf8'))));
+  chequear('el nombre de un grupo sale de nombreDeGrupo, nunca de su clave con mayúscula', [conClave, T166.ejercicios.grupos.gluteos], [[], 'Glúteos']);
 
   // ---- EL CABLEADO: las DOS apps guardan la copia donde cargan el perfil ----
   // `compartido/` la lee desde las dos; si una sola la escribe, en la otra todo
