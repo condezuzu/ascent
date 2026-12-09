@@ -34,6 +34,14 @@ const chequear = (que, real, esperado) => {
   console.log(`  ${bien ? 'ok  ' : 'FALLA'} ${que}${bien ? '' : `: esperado ${JSON.stringify(esperado)}, obtuve ${JSON.stringify(real)}`}`);
 };
 
+// Cuántos se ven de verdad: en pantalla y encima de todo. Desde el 8/12 las pestañas se montan detrás, fuera de la
+// pantalla, y para Playwright eso también es «visible».
+const aLaVista = (loc) => loc.evaluateAll((ns) => ns.filter((n) => {
+  const r = n.getBoundingClientRect();
+  if (r.width === 0 || r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight) return false;
+  const y = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!y && (n === y || n.contains(y) || y.contains(n));
+}).length);
 const s = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
 const { error: eAlta } = await s.auth.signUp({ email: correo, password: clave });
 if (eAlta) {
@@ -204,7 +212,7 @@ try {
   const enLaBase = ((await s.rpc('mis_rutinas')).data ?? []).find((r) => r.activa)?.dias.map((d) => d.ejercicios.map((e) => e.ejercicio).join('+')) ?? [];
   chequear('el ⋯ se apretó con la fila de la muestra levantada, y abrió sus opciones', [filaArriba, abrio], [true, 1]);
   chequear('lo que sigue en la lista: los dos sin hacer, sin el press; y después de quitar la sentadilla, solo el remo', [sigueAntes, sigueDespues], [['Sentadilla', 'Remo con barra'], ['Remo con barra']]);
-  chequear('con una rutina de verdad: se quita la sentadilla de hoy en medio de la sesión, y la sesión pasa a proponer el remo', [!eRutina, alEmpezar, despues, await limpia.getByText(/^Sentadilla/).filter({ visible: true }).count()], [true, true, true, 0]);
+  chequear('con una rutina de verdad: se quita la sentadilla de hoy en medio de la sesión, y la sesión pasa a proponer el remo', [!eRutina, alEmpezar, despues, await aLaVista(limpia.getByText(/^Sentadilla/))], [true, true, true, 0]);
   chequear('y la base quedó con ese día cambiado, y solo ese', [enLaBase.filter((d) => d === 'press_banca+remo_barra').length, enLaBase.filter((d) => d === 'press_banca+sentadilla+remo_barra').length], [1, 6]);
   chequear('sin errores de la página', errores, []);
 } catch (e) {

@@ -133,7 +133,12 @@ try {
 
   // ---- LAS CIFRAS CUENTAN ----
   // La mejor racha: «este mes» da 0 el primer día de cada mes, con los días de la cuenta en el mes anterior.
-  await grabar(page, () => document.querySelectorAll('[data-testid="stats-cifra"]')[2]?.textContent ?? null);
+  // Solo con la cifra a la vista: desde el 8/12 Stats se monta detrás, fuera de la pantalla, y ahí ya tiene su número.
+  await grabar(page, () => {
+    const n = document.querySelectorAll('[data-testid="stats-cifra"]')[2];
+    const r = n?.getBoundingClientRect();
+    return r && r.right > 0 && r.left < innerWidth ? n.textContent : null;
+  });
   await page.getByText(TX.nav.stats, { exact: true }).last().click({ timeout: 30000 });
   await page.waitForTimeout(1500);
   const cuenta = (await parar(page)).map(([, v]) => v).filter((v) => v !== null);
