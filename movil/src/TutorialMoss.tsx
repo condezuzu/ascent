@@ -38,7 +38,7 @@ function TutorialMoss({ visible, alTerminar }: { visible: boolean; alTerminar: (
           {/* El paso de los fatigados muestra el círculo que se llena hasta que el músculo está listo. */}
           {n === 3 && (
             <View style={e.reloj}>
-              <Reloj tam={34} hecho={0.6} />
+              <Reloj tam={34} queda={0.6} />
               <Text style={e.texto}>{T.moss.sec.fatigados.faltan(1)}</Text>
             </View>
           )}

@@ -20241,9 +20241,12 @@ console.log('\n284. La entrada de la app: el aro del logo, el destello y el zoom
   chequear('lo que mide el aro es lo que se dibuja de a poco', Math.round(arco.largo), Math.round((LOGO.radio * (LOGO.hasta - LOGO.desde) * Math.PI) / 180));
   const lay = sinComentarios(deBug('movil', 'app', '_layout.tsx'));
   // Desde el 21/10 la app se monta cuando la entrada TERMINA, no cuando empieza el zoom (ver la 298).
-  // Desde el 28/10 el motor sí: arranca debajo del logo (probar-arranque). Es lo único afuera de `abierta`.
+  // Desde el 28/10 el motor sí: arranca debajo del logo (probar-arranque). Desde el 8/12 también el que mira si llegaste
+  // al gimnasio, que no dibuja nada (solo su `Mirando`): la entrada espera su primera mirada (probar-entrar-con-todo).
+  const vig = sinComentarios(deBug('movil', 'src', 'VigilanteDeGimnasio.tsx'));
   chequear('en la raíz, nada de la app se dibuja antes de que la entrada termine, salvo el motor', [
-    (lay.match(/\{sesion === '/g) ?? []).length === 1 && /\{sesion === 'con' && \(\s*<View style=\{estilos\.todo\}>\s*(\{\s*\}\s*)*<FondoRaiz \/>\s*(\{\s*\}\s*)*\{abierta && \(/.test(lay) ? 0 : 1,
+    (lay.match(/\{sesion === '/g) ?? []).length === 2 && /\{sesion === 'con' && \(\s*<View style=\{estilos\.todo\}>\s*(\{\s*\}\s*)*<FondoRaiz \/>\s*(\{\s*\}\s*)*\{sesion === 'con' && <VigilanteDeGimnasio \/>\}\s*\{abierta && \(/.test(lay) &&
+      (vig.match(/(?<![\w.])<[A-Z]\w*[\s/>]/g) ?? []).every((t) => t.startsWith('<Mirando')) ? 0 : 1,
     (lay.match(/\{abierta && (claveNueva && )?\(?sesion === '/g) ?? []).length >= 4,
     /const abierta = entrada === 'fin';/.test(lay),
     /\{entrada !== 'fin' && \(\s*<EntradaDeLaApp lista=\{letrasListas && sesion !== 'mirando' && \(sesion !== 'con' \|\| datosListos\)\}/.test(lay),
@@ -20540,7 +20543,8 @@ console.log('\n298. El arranque: los datos de Inicio, una vez y durante la entra
   const lay = sinComentarios(deBug('movil', 'app', '_layout.tsx'));
   const ini = sinComentarios(deBug('movil', 'src', 'Inicio.tsx'));
   chequear('la raíz pide los datos con la sesión y la entrada los espera; Inicio arranca con ellos y no pide otra vez', [
-    /q\.estado === 'con' \? precargarInicio\(supabase, q\.uid\) : null/.test(lay),
+    // Desde el 8/12 espera también la primera mirada del gimnasio (hasta 4 s) y, si registró el día, pide de nuevo.
+    /if \(q\.estado !== 'con'\) return null;\s*const \[d, registro\] = await Promise\.all\(\[\s*precargarInicio\(supabase, q\.uid\),\s*Promise\.race\(\[primeraMiradaDelGimnasio\(\), new Promise<boolean>\(\(listo\) => setTimeout\(\(\) => listo\(false\), 4000\)\)\]\),\s*\]\);\s*return registro \? precargarInicio\(supabase, q\.uid, true\) : d;/.test(lay),
     /useState<Estado>\(estadoAlArrancar\)/.test(ini),
     /const pre = tomarPrecarga\(uid\);/.test(ini),
   ], [true, true, true]);

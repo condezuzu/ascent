@@ -85,11 +85,11 @@ export function ParteDeCerca({ musculo, ancho, alto, parte, resto }: { musculo: 
   );
 }
 
-/** Un aro que se llena hasta que el músculo está listo: `hecho` de 0 a 1 (lo que ya pasó de su recuperación). */
-export function Reloj({ tam, hecho }: { tam: number; hecho: number }) {
+/** Un aro que se vacía hasta que el músculo está listo: `queda` de 1 (recién entrenado) a 0 (8/12: «como un contador»). */
+export function Reloj({ tam, queda }: { tam: number; queda: number }) {
   const r = tam / 2 - 2;
   const c = tam / 2;
-  const f = Math.max(0.04, Math.min(1, hecho));
+  const f = Math.max(0.04, Math.min(1, queda));
   const a = (-90 + 360 * f) * (Math.PI / 180);
   const arco = f >= 1 ? null : `M${c} ${c - r}A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${c + r * Math.cos(a)} ${c + r * Math.sin(a)}`;
   return (

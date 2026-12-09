@@ -12,6 +12,7 @@ import { Text } from './Texto';
 import FondoOctogonal from './FondoOctogonal';
 import { LLEGA } from './movimiento';
 import Tocable from './Tocable';
+import DiscoDeLogro, { logroDe, textosDe } from './logros/DiscoDeLogro';
 
 /**
  * LAS MEDALLAS AL LADO DEL NOMBRE, y el globo al tocar una.
@@ -58,6 +59,8 @@ export default function Medallas({
   medallas,
   nombre,
   mejorRacha,
+  puestas = [],
+  alAbrir,
   tam = 24,
 }: {
   medallas: readonly Dato[];
@@ -65,24 +68,36 @@ export default function Medallas({
   nombre?: ReactNode;
   /** La racha más larga histórica: si hay, se agrega la medalla de Saturno (item 5). */
   mejorRacha?: number;
+  /** Sus tres elegidas, primeras de la fila: tocadas dicen su nombre, como las otras (8/12: las de un amigo no decían nada). */
+  puestas?: readonly (string | null)[];
+  /** Avisa cuando se abre o se cierra el globo, para que la fila se ponga encima de las de abajo. */
+  alAbrir?: (abierto: boolean) => void;
   tam?: number;
 }) {
   useTema();
   const [abierta, setAbierta] = useState<string | null>(null);
   /** Dónde arrancan las medallas dentro de la fila: depende del ancho del nombre. */
   const [desdeX, setDesdeX] = useState(0);
+  const logros = puestas.map((id) => (id ? logroDe(id) : null)).filter((l) => l !== null);
+  const logroAbierto = logros.findIndex((l) => `logro:${l.id}` === abierta);
   const elegida = medallas.find((m) => m.zona === abierta) ?? null;
   const cual = medallas.findIndex((m) => m.zona === abierta);
   // LA MEDALLA DE SATURNO (racha más larga) va al final de la fila, con su propio
   // globo. Su "índice" para la punta es después de todas las de fuerza.
   const conSaturno = typeof mejorRacha === 'number' && mejorRacha > 0;
   const saturnoAbierto = abierta === 'racha';
-  const idxGlobo = saturnoAbierto ? medallas.length : cual;
-  const fraseGlobo = saturnoAbierto
-    ? T.yo.rachaMasLargaLarga(mejorRacha ?? 0)
-    : elegida
-      ? frase(elegida)
-      : null;
+  const idxGlobo = logroAbierto >= 0 ? logroAbierto : logros.length + (saturnoAbierto ? medallas.length : cual);
+  const fraseGlobo =
+    logroAbierto >= 0
+      ? textosDe(logros[logroAbierto]).nombre
+      : saturnoAbierto
+        ? T.yo.rachaMasLargaLarga(mejorRacha ?? 0)
+        : elegida
+          ? frase(elegida)
+          : null;
+  const avisar = useRef(alAbrir);
+  avisar.current = alAbrir;
+  useEffect(() => avisar.current?.(abierta !== null), [abierta]);
 
   /**
    * ENTRA RÁPIDO, SE QUEDA, Y SE VA DESVANECIÉNDOSE.
@@ -128,10 +143,25 @@ export default function Medallas({
   }, [abierta, opacidad]);
 
   return (
-    <View style={estilos.envoltura}>
+    <View style={[estilos.envoltura, abierta !== null && estilos.conGlobo]}>
       <View style={estilos.fila}>
         {nombre}
         <View style={estilos.medallas} onLayout={(e) => setDesdeX(e.nativeEvent.layout.x)}>
+          {logros.length > 0 && (
+            <View testID="logros-al-lado" style={estilos.medallas}>
+              {logros.map((l) => (
+                <Tocable
+                  key={l.id}
+                  onPress={() => setAbierta(abierta === `logro:${l.id}` ? null : `logro:${l.id}`)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={textosDe(l).nombre}
+                >
+                  <DiscoDeLogro logro={l} tam={tam} />
+                </Tocable>
+              ))}
+            </View>
+          )}
           {medallas.map((m) => (
             <Tocable
               key={m.zona}
@@ -226,6 +256,8 @@ export function FilaDeMedallas({ medallas, tam = 16 }: { medallas: readonly Dato
 const estilos = conTema(() => StyleSheet.create({
   // Sin `overflow: hidden` en ningún ancestro de esto, o el globo se corta.
   envoltura: { position: 'relative' },
+  // Con el globo abierto, encima de lo que viene después en la misma columna («Racha de N días» lo tapaba, 8/12).
+  conGlobo: { zIndex: 50, elevation: 50 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: SEPARACION, flexWrap: 'wrap' },
   medallas: { flexDirection: 'row', alignItems: 'center', gap: SEPARACION },
   sueltas: { flexDirection: 'row', alignItems: 'center', gap: 4 },

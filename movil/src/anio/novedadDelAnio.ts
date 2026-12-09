@@ -26,11 +26,20 @@ export function marcarEntradaTerminada() {
 
 export type NovedadDelAnio = { uid: string; anio: number; dias: number };
 
+// Lo último que se supo, para que la tarjeta de Ajustes arranque con eso y no aparezca de la nada (8/12).
+let conocida: NovedadDelAnio | null = null;
+export const novedadConocida = () => conocida;
+
 /**
  * ¿HAY UN RESUMEN PARA MOSTRAR HOY? Lo justo para la tarjeta de Ajustes y el aviso de Inicio, con la regla de
  * `resumenDelAnio` (los días entrenados del período, y el mínimo). Fuera del 1/12 al 8/1 no pide nada.
  */
 export async function novedadDelAnio(): Promise<NovedadDelAnio | null> {
+  conocida = await calcular();
+  return conocida;
+}
+
+async function calcular(): Promise<NovedadDelAnio | null> {
   const hoy = hoyISO();
   const anio = anioALaVista(hoy);
   if (anio === null) return null;

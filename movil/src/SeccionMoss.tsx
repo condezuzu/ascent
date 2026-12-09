@@ -290,7 +290,7 @@ function Fatigados({ datos }: { datos: Datos }) {
         <>
           {fatigados.map(([m, x]) => (
             <View key={m} style={e.fila}>
-              <Reloj tam={24} hecho={1 - x.vuelveEn / Math.max(1, x.total)} />
+              <Reloj tam={24} queda={x.vuelveEn / Math.max(1, x.total)} />
               <Text style={[e.linea, e.crece]}>{nombre(m)}</Text>
               <Text style={e.chico}>{cuandoVuelve(x.vuelveEn)}</Text>
             </View>
@@ -380,7 +380,7 @@ function Detalle({ m, datos, alCerrar }: { m: string; datos: Datos; alCerrar: ()
       <Text style={[e.linea, x.estado === 'mucho' && e.deMas]}>{x.estado === 'sinEntrenar' ? S().tus.acciones.sinEntrenar : `${S().tus.estados[x.estado]}: ${S().tus.acciones[x.estado]}`}</Text>
       {x.vuelveEn > 0 && (
         <View style={e.fila}>
-          <Reloj tam={22} hecho={1 - x.vuelveEn / Math.max(1, x.total)} />
+          <Reloj tam={22} queda={x.vuelveEn / Math.max(1, x.total)} />
           <Text style={[e.fatiga, e.crece]}>
             {`${S().tus.estados.fatigado} · ${cuandoVuelve(x.vuelveEn)}`}
             <Text style={e.chico}>{` · ${S().fatigados.estimado}`}</Text>

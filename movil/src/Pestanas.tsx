@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, AppState, PanResponder, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, AppState, InteractionManager, PanResponder, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { supabase } from './supabase';
 import { miId, quienSoy } from '@compartido/quienSoy';
@@ -178,11 +178,29 @@ export default function Pestanas({
    * se recalculan y el carril vuelve a cero en el mismo dibujo: la de
    * destino ya estaba en su lugar y no se mueve ni un píxel.
    *
-   * SOLO LAS VISITADAS, no las cinco: montar las cinco al abrir la app
-   * costaría cinco pantallas pidiendo sus datos en el arranque, que es el
-   * momento en que más se nota.
+   * INICIO PRIMERO Y LAS OTRAS CUATRO DETRÁS, DE A UNA (8/12: «quiero entrar y que de una aparezca»). Hasta
+   * entonces se montaban recién al visitarlas, y lo que pedían aparecía de la nada a la vista («Tu año» en
+   * Ajustes, las medallas del ranking). Ahora se montan solas apenas Inicio terminó de dibujarse, con una
+   * pausa entre una y otra para no frenar a Inicio, y cada una pide lo suyo mientras no se la mira.
    */
   const montadas = useRef<Set<Pestana>>(new Set(['inicio']));
+  const [, contarMontadas] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    const tarea = InteractionManager.runAfterInteractions(async () => {
+      for (const cual of ORDEN) {
+        if (montadas.current.has(cual)) continue;
+        await new Promise((listo) => setTimeout(listo, 350));
+        if (!vivo) return;
+        montadas.current.add(cual);
+        contarMontadas((n) => n + 1);
+      }
+    });
+    return () => {
+      vivo = false;
+      tarea.cancel();
+    };
+  }, []);
   const { width: ancho } = useWindowDimensions();
   /**
    * CUÁNTO ESTÁ CORRIDA LA TIRA ENTERA, en píxeles. En reposo vale menos el

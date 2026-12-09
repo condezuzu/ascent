@@ -84,7 +84,18 @@ try {
   await esperarGuardado(null);
   mis = await enLaBase();
   ({ tengo, de } = cuantas(mis, HOY));
-  const alLadoEnInicio = async () => page.locator('[data-testid="logros-al-lado"]').filter({ visible: true }).first().locator('svg').count();
+  // LAS QUE SE VEN (8/12): con las cinco pestañas montadas detrás, el primer «logros-al-lado» de la página puede ser el
+  // de tu fila en Ranking, fuera de la pantalla. Cuenta el que está a la vista: lo que hay en su centro es él.
+  const alLado = (donde) => donde.locator('[data-testid="logros-al-lado"]').evaluateAll((ns) => {
+    const n = ns.find((x) => {
+      const r = x.getBoundingClientRect();
+      if (r.width === 0 || r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight) return false;
+      const y = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!y && (x === y || x.contains(y));
+    });
+    return n ? n.querySelectorAll('svg').length : 0;
+  });
+  const alLadoEnInicio = () => alLado(page);
   await page.waitForTimeout(1500);
   chequear('en Inicio, al lado de tu nombre, ya están las tres de fuerza (las pide después de guardar tu percentil)', await alLadoEnInicio(), 3);
   await page.goto('http://localhost:8090/yo', { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -92,7 +103,6 @@ try {
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(SALIDA, '1-perfil.png') });
   const solas = (await enLaBase()).puestas;
-  const alLado = async (donde) => donde.locator('[data-testid="logros-al-lado"]').filter({ visible: true }).first().locator('svg').count();
   chequear('sin elegir, al lado de tu nombre van tres de fuerza, que da la base', [solas.every((id) => /^fuerza-[a-z]+-(luna|planeta|estrella)$/.test(id ?? '')), await alLado(page)], [true, 3]);
   chequear('tu perfil dice cuántas tienes de las que hay', (await visible(page, 'abrir-medallas').innerText()).replace(/\s+/g, ' ').trim(), `${TX.logros.titulo} ${TX.logros.deCuantas(String(tengo), String(de))}`);
   await visible(page, 'abrir-medallas').click();
@@ -163,6 +173,24 @@ try {
   await suya.waitForTimeout(2500);
   await suya.screenshot({ path: join(SALIDA, '5-como-te-ve-tu-amigo.png') });
   chequear('tu amigo ve tus dos al lado de tu nombre', await alLado(suya), 2);
+  // 8/12: tocadas, las de un amigo dicen su nombre (no se podían tocar). El globo, a la vista: lo de su centro es él. El
+  // globo no recibe toques, y `elementFromPoint` saltea lo que no los recibe: al texto se le habilitan para medir.
+  const primerDia = TX.logros.deVida['dias-1'].nombre;
+  // Todos los textos con ese nombre (puede haber otro en una pestaña de abajo): alguno tiene que estar a la vista.
+  const globoALaVista = () => suya.getByText(primerDia, { exact: true }).evaluateAll((ns) => {
+    const tapan = [];
+    for (const n of ns) {
+      n.style.pointerEvents = 'auto';
+      const r = n.getBoundingClientRect();
+      const x = r.width > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (x && (n === x || n.contains(x))) return true;
+      if (x) tapan.push((x.textContent ?? '').slice(0, 30));
+    }
+    return tapan.length ? `tapado por: ${tapan.join(' | ')}` : null;
+  }).catch(() => null);
+  await suya.getByRole('button', { name: primerDia, exact: true }).filter({ visible: true }).first().click({ timeout: 15000 }).catch(() => {});
+  await suya.waitForTimeout(400);
+  chequear('en su perfil, tocar una de sus medallas dice su nombre', await globoALaVista(), true);
   // Y en el ranking, en tu fila (las de marca ya no van ahí: son del muro).
   await suya.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 120000 });
   await suya.getByText(TX.nav.social, { exact: true }).last().click({ timeout: 60000 });
@@ -171,6 +199,36 @@ try {
   await suya.waitForTimeout(2500);
   await suya.screenshot({ path: join(SALIDA, '6-ranking-de-tu-amigo.png') });
   chequear('tu amigo ve tus dos al lado de tu nombre en el ranking', await alLado(tuFila), 2);
+  // Y en el ranking: tu fila es la primera (tienes racha), así que el globo cae sobre la de tu amigo, que lo tapaba.
+  const filas = await suya.getByTestId('ranking-fila').filter({ visible: true }).allInnerTexts();
+  await tuFila.getByRole('button', { name: primerDia, exact: true }).first().click({ timeout: 15000 }).catch(() => {});
+  await suya.waitForTimeout(400);
+  const enElRanking = await globoALaVista();
+  await suya.screenshot({ path: join(SALIDA, '6b-globo-en-el-ranking.png') });
+  chequear('en el ranking, tocar una de sus elegidas dice su nombre, encima de la fila de abajo', [filas.length >= 2 && filas[0].includes(yo.username), enElRanking], [true, true]);
+
+  // 8/12, como el dueño: Social abierto, cambias una medalla desde tu perfil y vuelves a Social sin cerrar la app. Las
+  // del ranking se pedían solo cuando cambiaba la lista de amigos: seguían las de antes.
+  await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  const social = page.getByText(TX.nav.social, { exact: true }).filter({ visible: true }).last();
+  await social.click({ timeout: 60000 });
+  const miFila = page.getByTestId('ranking-fila').filter({ hasText: yo.username }).filter({ visible: true }).first();
+  await miFila.waitFor({ timeout: 60000 });
+  await page.waitForTimeout(2500);
+  const enSocialAntes = await alLado(miFila);
+  await page.getByText(TX.nav.inicio, { exact: true }).filter({ visible: true }).last().click();
+  await page.getByLabel(TX.nav.yo).filter({ visible: true }).first().click({ timeout: 30000 });
+  await visible(page, 'abrir-medallas').click({ timeout: 60000 });
+  await visible(page, 'logros-lista').waitFor({ timeout: 60000 });
+  await poner(solas[2], 3);
+  for (let i = 0; i < 4 && !(await social.isVisible().catch(() => false)); i++) {
+    await page.getByText(TX.general.volver, { exact: true }).filter({ visible: true }).first().click({ timeout: 15000 });
+    await page.waitForTimeout(700);
+  }
+  await social.click({ timeout: 30000 });
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: join(SALIDA, '7-social-despues-de-cambiar.png') });
+  chequear('pones una tercera y vuelves a Social sin recargar: tu fila ya tiene las tres', [enSocialAntes, await alLado(miFila)], [2, 3]);
   chequear('sin errores de la página', errores, []);
 } catch (e) {
   fallos++;

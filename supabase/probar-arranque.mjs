@@ -60,7 +60,11 @@ try {
       // En la entrada D (28/11) la capa queda y lo que se apaga es su negro, mientras el cuerpo viaja.
       const opacidad = capa ? Math.min(Number(getComputedStyle(capa).opacity), negro ? Number(getComputedStyle(negro).opacity) : 1) : 0;
       const inicio = !!document.querySelector('[data-testid="pantalla-inicio"]');
-      const rueda = !!document.querySelector('[role="progressbar"]');
+      // La que se ve: desde el 8/12 las otras pestañas se montan detrás, fuera de la pantalla, con su ruedita mientras cargan.
+      const rueda = [...document.querySelectorAll('[role="progressbar"]')].some((n) => {
+        const r = n.getBoundingClientRect();
+        return r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
+      });
       const motor = !!document.querySelector('canvas');
       const fila = !!document.querySelector('[data-testid="inicio-rutina"]');
       linea.push({ t: Math.round(performance.now()), logo: !!capa, opacidad, inicio, rueda, motor, fila });

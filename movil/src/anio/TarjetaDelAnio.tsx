@@ -17,7 +17,7 @@ import { Text } from '../Texto';
 import Tocable from '../Tocable';
 import { useTema } from '../useTema';
 import { DibujoComo, DibujoDonde, DibujoQueEs, MiniLaminas, useVueltas } from './DibujosDeNovedad';
-import { ANIO_ENCENDER, ANIO_MIRAR, ANIO_PORTAL, novedadDelAnio, type NovedadDelAnio } from './novedadDelAnio';
+import { ANIO_ENCENDER, ANIO_MIRAR, ANIO_PORTAL, novedadConocida, novedadDelAnio, type NovedadDelAnio } from './novedadDelAnio';
 
 const CORTE = 14;
 /** El lado de la luz del borde. */
@@ -93,7 +93,7 @@ function Etiqueta({ texto }: { texto: string }) {
  */
 export default function TarjetaDelAnio({ alEncender }: { alEncender: () => void }) {
   useTema();
-  const [novedad, setNovedad] = useState<NovedadDelAnio | null>(null);
+  const [novedad, setNovedad] = useState<NovedadDelAnio | null>(novedadConocida);
   const [hoja, setHoja] = useState(false);
   const [tam, setTam] = useState<{ w: number; h: number } | null>(null);
   const encendida = useRef(new Animated.Value(0)).current;

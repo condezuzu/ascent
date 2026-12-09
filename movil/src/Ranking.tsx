@@ -32,7 +32,6 @@ import { numeroDeRango } from '@nucleo/rangos';
 import Medallas from './Medallas';
 import FondoEspacial from './FondoEspacial';
 import GloboPrimeraVez from './GloboPrimeraVez';
-import LogrosAlLado from './logros/LogrosAlLado';
 import { puestasDeMuchos } from './logros/usoDeLogros';
 import { leerPerfilCache } from '@compartido/cache';
 import { C, conTema } from './colores';
@@ -93,6 +92,8 @@ export default function Ranking({ alSalir }: { alSalir: () => void }) {
   // Las tres elegidas de cada uno, para mostrarlas al lado del nombre (6/12). Se traen APARTE y en segundo plano (UNA
   // sola consulta para todos) para no demorar la primera pintada: la lista aparece y las medallas caen encima.
   const [puestas, setPuestas] = useState<Record<string, (string | null)[]>>({});
+  // La fila con un globo abierto va encima de las de abajo: cada una está en su `Surgir` y la siguiente lo tapaba (8/12).
+  const [conGlobo, setConGlobo] = useState<string | null>(null);
   // AMIGOS ENTRENANDO AHORA (actividad en vivo). Se refresca con el ranking.
   // Si la migración de actividad no corrió, vuelve vacío y no se muestra nada.
   const [entrenando, setEntrenando] = useState<{ id: string; username: string; avatar_url: string | null }[]>([]);
@@ -193,8 +194,9 @@ export default function Ranking({ alSalir }: { alSalir: () => void }) {
     };
   }, []);
 
-  // LAS MEDALLAS DE LOS AMIGOS, en segundo plano y en UNA sola consulta, disparada solo cuando cambia la lista de
-  // amigos —no en cada carga—: la lista del ranking se pinta ya y las medallas caen encima.
+  // LAS MEDALLAS DE LOS AMIGOS Y LAS TUYAS, en segundo plano y en UNA sola consulta, en cada carga del ranking: la lista
+  // se pinta ya y las medallas caen encima. Iba solo cuando cambiaba la lista de amigos, y al cambiar tus medallas y
+  // volver a Social seguían las de antes hasta reabrir la app (8/12).
   const idsAmigos = (datos?.amigos ?? []).map((a) => a.id).join(',');
   useEffect(() => {
     const ids = idsAmigos ? idsAmigos.split(',') : [];
@@ -210,7 +212,7 @@ export default function Ranking({ alSalir }: { alSalir: () => void }) {
     return () => {
       vivo = false;
     };
-  }, [idsAmigos]);
+  }, [idsAmigos, datos]);
 
   async function buscar(texto: string) {
     setBusqueda(texto);
@@ -362,7 +364,7 @@ export default function Ranking({ alSalir }: { alSalir: () => void }) {
             {/* ESCALONADAS Y NO TODAS DE GOLPE, igual que en la web. Ver `Surgir`. */}
             {/* SE VEN CINCO (20/10) y el resto detrás de la flechita. */}
             {(verTodos ? amigos : amigos.slice(0, RANKING_TOPE)).map((a, i) => (
-              <Surgir indice={i} key={a.id}>
+              <Surgir indice={i} key={a.id} style={conGlobo === a.id && estilos.filaConGlobo}>
                 {/* LA FILA LLEVA AL PERFIL, como en la web. Tu propia fila va a
                     tu perfil, que es otra pantalla. */}
                 <Pressable
@@ -386,13 +388,10 @@ export default function Ranking({ alSalir }: { alSalir: () => void }) {
                     <Medallas
                       medallas={[]}
                       mejorRacha={Math.max(a.racha_actual, a.mejor_racha ?? 0)}
+                      puestas={puestas[a.id] ?? []}
+                      alAbrir={(si) => setConGlobo((c) => (si ? a.id : c === a.id ? null : c))}
                       tam={20}
-                      nombre={
-                        <>
-                          <Text style={estilos.nombre}>{a.id === miId ? T.social.yoEnLista(a.username) : a.username}</Text>
-                          <LogrosAlLado puestas={puestas[a.id] ?? []} tam={20} />
-                        </>
-                      }
+                      nombre={<Text style={estilos.nombre}>{a.id === miId ? T.social.yoEnLista(a.username) : a.username}</Text>}
                     />
                   </View>
                   <Text style={[estilos.dato, estilos.racha]}>{a.racha_actual}</Text>
@@ -542,6 +541,7 @@ const estilos = conTema(() => StyleSheet.create({
   // El hundido al tocar: sin eso, una fila que navega se ve igual que una
   // que no hace nada, y la única forma de saberlo es tocarla.
   filaTocada: { opacity: 0.55 },
+  filaConGlobo: { zIndex: 40, elevation: 40 },
   fila: {
     flexDirection: 'row',
     alignItems: 'center',

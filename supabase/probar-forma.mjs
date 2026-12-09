@@ -138,12 +138,14 @@ try {
   await page.waitForTimeout(1800);
   chequear('Stats: ningún radio del medio', await delMedio(), []);
   const cifras = page.getByTestId('stats-cifra');
+  // Hasta que lleguen los datos de Stats: con test:real entero corriendo, a los 1,8 s todavía estaba la ruedita (8/12).
+  await cifras.nth(3).waitFor({ timeout: 30000, state: 'attached' }).catch(() => {});
   chequear('las cuatro cifras', await cifras.count(), 4);
   // Desde «Cifras» (2/11) no van en caja: una grande, y tres chicas en una fila, del mismo ancho.
   const enCaja = await cifras.evaluateAll((ns) => ns.map((n) => !!n.parentElement.querySelector('polygon')));
   chequear('sin caja', enCaja, [false, false, false, false]);
   const cajas = await cifras.evaluateAll((ns) => ns.map((n) => { const c = n.parentElement.getBoundingClientRect(); return [Math.round(c.x), Math.round(c.y), Math.round(c.width), Math.round(n.getBoundingClientRect().height)]; }));
-  chequear('la grande arriba, y las chicas en una fila', [cajas[0][3] > cajas[1][3] * 2, cajas[0][1] < cajas[1][1], cajas[1][1] === cajas[2][1], cajas[2][1] === cajas[3][1]], [true, true, true, true]);
+  if (cajas.length === 4) chequear('la grande arriba, y las chicas en una fila', [cajas[0][3] > cajas[1][3] * 2, cajas[0][1] < cajas[1][1], cajas[1][1] === cajas[2][1], cajas[2][1] === cajas[3][1]], [true, true, true, true]);
   await page.mouse.move(195, 500);
   await page.mouse.wheel(0, 700);
   await page.waitForTimeout(600);
