@@ -11,6 +11,7 @@ import { diasDeLaRutina, ejerciciosRecientes, GRUPO_A_MUSCULO, gruposDelDia, mus
 import { dentroDeLaSemana } from '@nucleo/puntajeMuscular';
 import { sugerenciasDeHoy, type EntradaDeHoy, type SugerenciasDeHoy } from '@nucleo/sugerenciasDeHoy';
 import { supabase } from './supabase';
+import { grupoGrueso } from '@nucleo/ejercicios';
 
 /** Los años de entrenamiento de cada respuesta del cuestionario de Moss (los de su vista). */
 const ANIOS: Record<string, number> = { principiante: 0, intermedio: 2, avanzado: 4 };
@@ -117,7 +118,8 @@ export function useSeccionMoss(activa: boolean, abierta: boolean) {
     const sesiones = ses;
     const filas = (ejs.data ?? []) as { id: string; nombre: string; grupo: string }[];
     const nombres = Object.fromEntries(filas.map((e) => [e.id, e.nombre]));
-    const grupoDe = Object.fromEntries(filas.map((e) => [e.id, e.grupo]));
+    // «Tu año» cuenta los grupos de antes del 8/12, como Moss.
+    const grupoDe = Object.fromEntries(filas.map((e) => [e.id, grupoGrueso(e.grupo)]));
     const grupoDePropio = Object.fromEntries(filas.filter((e) => e.id.startsWith('propio_')).map((e) => [e.id, e.grupo]));
     const activa = rutinas?.find((r) => r.activa) ?? null;
     const objetivos: Record<string, number> = {};

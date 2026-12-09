@@ -2458,13 +2458,13 @@ console.log('\n33. El vocabulario del cliente contra el que acepta la base');
   // seguiria saliendo, mas alto y sin significado.
   const cat = (await db.query(`select grupo, count(*)::int n from ejercicios group by 1`)).rows;
   const cuantos = (await db.query(`select count(*)::int n from ejercicios`)).rows[0].n;
-  // 103 de fuerza y 9 de cardio (migración 76; los dos press en Smith, 96).
-  chequear('el catalogo tiene 112 ejercicios', cuantos, 112);
+  // 103 de fuerza y 9 de cardio (migración 76; los dos press en Smith, 96), y 151 del catálogo por músculo (109).
+  chequear('el catalogo tiene 263 ejercicios', cuantos, 263);
   chequear('y solo 3 mueven el DOTS', delDots.length, 3);
   chequear(
-    'los grupos son los seis de siempre, y el cardio',
+    'los grupos son los del catálogo por músculo, sin brazos ni piernas: los mismos que ofrece el ejercicio propio',
     cat.map((f) => f.grupo).sort(),
-    ['brazos', 'cardio', 'core', 'espalda', 'hombros', 'pecho', 'piernas'].sort()
+    [...(await import('../nucleo/ejercicios.ts')).GRUPOS_PROPIOS].sort()
   );
   // El `orden` es lo que AGRUPA en el selector: la lista se ordena por el, sin
   // ordenar por grupo. Si dos grupos se entreveran en la numeracion, la lista
@@ -2483,7 +2483,7 @@ console.log('\n33. El vocabulario del cliente contra el que acepta la base');
       select distinct grupo from x where ant is not null and ant <> grupo
     `)
   ).rows.length;
-  chequear('cada grupo ocupa un tramo seguido de `orden`', arranques, 6);
+  chequear('cada grupo ocupa un tramo seguido de `orden`', arranques, 11);
 
   // Los literales sueltos de los módulos que no pueden importar nada, pineados
   // igual: son los que ningún tipo protege.
@@ -3969,7 +3969,7 @@ console.log('\n56. El arbol del selector llega a los 100');
       llegan += porGrupo.find((f) => f.grupo === g)?.n ?? 0;
     }
   }
-  chequear('se llega a los 112 ejercicios', llegan, 112);
+  chequear('se llega a los 263 ejercicios', llegan, 263);
 
   // QUE ADMITEN PESO (migracion 31). Una marca es peso por repeticiones, asi
   // que la pantalla de marcas filtra por esta columna. Se fija la lista de
@@ -3978,7 +3978,8 @@ console.log('\n56. El arbol del selector llega a los 100');
   const sinPeso = (
     await db.query('select id from ejercicios where not admite_peso order by id')
   ).rows.map((f) => f.id);
-  chequear('los que no admiten peso son los isometricos y el cardio', sinPeso, ['bicicleta_fija', 'caminar', 'cinta', 'correr', 'dead_bug', 'eliptica', 'escaladora', 'natacion', 'plancha', 'plancha_lateral', 'remo_ergometro', 'soga']);
+  // Con el catálogo por músculo (109) se suman los de banda o peso corporal sin carga que anotar.
+  chequear('los que no admiten peso son los isometricos, los de banda o peso corporal y el cardio', sinPeso, ['abduccion_banda_sentado', 'aduccion_pelota', 'almeja_banda', 'baile', 'basquet', 'bici_aire', 'bicicleta_afuera', 'bicicleta_fija', 'bird_dog', 'boxeo', 'burpees', 'caminar', 'caminata_lateral_banda', 'cinta', 'cinta_inclinada', 'correr', 'curl_femoral_deslizante', 'curl_femoral_fitball', 'dead_bug', 'eliptica', 'escaladora', 'escaladores', 'futbol', 'hiit', 'hollow', 'monster_walk', 'natacion', 'padel', 'patada_gluteo_banda', 'patinaje', 'plancha', 'plancha_copenhague', 'plancha_lateral', 'plancha_toques', 'remo_ergometro', 'saltos_pogo', 'senderismo', 'ski_erg', 'soga', 'spinning', 'step_aerobico', 'tenis']);
   const dotsConPeso = (
     await db.query('select count(*)::int n from ejercicios where cuenta_dots and admite_peso')
   ).rows[0].n;
@@ -6565,9 +6566,10 @@ console.log('\n86. El volumen');
 
   // Los grupos del volumen son los del selector.
   {
-    const { ZONAS } = await import('../nucleo/ejercicios.ts');
-    // Todas menos el cardio, que se mide en minutos y no entra en las series por músculo (14/10).
-    chequear('el orden de grupos cubre todas las zonas de fuerza', [...V.ORDEN_GRUPOS].sort(), Object.entries(ZONAS).filter(([z]) => z !== 'cardio').flatMap(([, g]) => g).sort());
+    const { ZONAS, grupoGrueso } = await import('../nucleo/ejercicios.ts');
+    // Todas menos el cardio, que se mide en minutos y no entra en las series por músculo (14/10); desde el 8/12, con
+    // bíceps y tríceps en brazos y lo de la pierna en piernas.
+    chequear('el orden de grupos cubre todas las zonas de fuerza', [...V.ORDEN_GRUPOS].sort(), [...new Set(Object.entries(ZONAS).filter(([z]) => z !== 'cardio').flatMap(([, g]) => g).map((g) => grupoGrueso(g)))].sort());
   }
 }
 console.log('\n87. Lo que leen igual la web y la app nativa');
@@ -17620,17 +17622,25 @@ console.log('\n216. Ejercicios propios, la lupa y el cardio (migración 76)');
   const error = (p) => p.then(() => 'entró', (e) => String(e.message));
 
   // ---- CREAR ----
-  const hip = (await como(yo, 'select crear_ejercicio($1, $2, $3) as id', ['  Hip   thrust en máquina ', 'piernas', 'series']))[0].id;
-  const otraVez = (await como(yo, 'select crear_ejercicio($1, $2, $3) as id', ['HIP THRUST EN MÁQUINA', 'piernas', 'series']))[0].id;
+  const hip = (await como(yo, 'select crear_ejercicio($1, $2, $3) as id', ['  Hip   thrust en máquina ', 'gluteos', 'series']))[0].id;
+  const otraVez = (await como(yo, 'select crear_ejercicio($1, $2, $3) as id', ['HIP THRUST EN MÁQUINA', 'gluteos', 'series']))[0].id;
   const tenis = (await como(yo, 'select crear_ejercicio($1, $2, $3) as id', ['Tenis', 'cardio', 'series']))[0].id;
   const fila = async (id) => (await db.query('select nombre, grupo, admite_peso, mide, creado_por, cuenta_dots from ejercicios where id = $1', [id])).rows[0];
   chequear('crear uno lo deja con mi nombre, sin espacios de más, con peso y sin entrar al ranking; el mismo nombre otra vez es el mismo', [
     /^propio_[0-9a-f]{12}$/.test(hip), otraVez === hip, await fila(hip),
-  ], [true, true, { nombre: 'Hip thrust en máquina', grupo: 'piernas', admite_peso: true, mide: 'series', creado_por: yo, cuenta_dots: false }]);
+  ], [true, true, { nombre: 'Hip thrust en máquina', grupo: 'gluteos', admite_peso: true, mide: 'series', creado_por: yo, cuenta_dots: false }]);
+  // Un teléfono sin la actualización del 8/12 todavía ofrece brazos y piernas: se parten por el nombre (109), igual
+  // que los propios que ya estaban.
+  const viejo = async (nombre, grupo) => (await fila((await como(yo, 'select crear_ejercicio($1, $2, $3) as id', [nombre, grupo, 'series']))[0].id)).grupo;
+  chequear('brazos y piernas de un teléfono viejo entran en su categoría, por el nombre', [
+    await viejo('Press francés en polea', 'brazos'), await viejo('Curl araña', 'brazos'), await viejo('Gemelos en escalón', 'piernas'),
+    await viejo('Abductora sentada', 'piernas'), await viejo('Curl femoral nórdico', 'piernas'), await viejo('Patada de glúteo en polea', 'piernas'),
+    await viejo('Prensa 45 grados', 'piernas'),
+  ], ['triceps', 'biceps', 'gemelos', 'aductores', 'isquiotibiales', 'gluteos', 'cuadriceps']);
   chequear('uno de cardio se mide en minutos y no lleva peso, aunque pidan series', [(await fila(tenis)).mide, (await fila(tenis)).admite_peso], ['tiempo', false]);
   chequear('nombre de una letra, músculo inventado o sin sesión: no entra', [
     await error(como(yo, 'select crear_ejercicio($1, $2, $3)', [' x ', 'pecho', 'series'])),
-    await error(como(yo, 'select crear_ejercicio($1, $2, $3)', ['Algo', 'gluteos', 'series'])),
+    await error(como(yo, 'select crear_ejercicio($1, $2, $3)', ['Algo', 'antebrazos', 'series'])),
     await error(como(null, 'select crear_ejercicio($1, $2, $3)', ['Algo', 'pecho', 'series'])),
     (await db.query(`select has_function_privilege('anon', 'public.crear_ejercicio(text, text, text)', 'execute') as p`)).rows[0].p,
   ], ['el nombre es muy corto', 'grupo desconocido', 'sin sesión', false]);
@@ -17665,7 +17675,7 @@ console.log('\n216. Ejercicios propios, la lupa y el cardio (migración 76)');
   chequear('no más de cien por cuenta', await error(como(yo, 'select crear_ejercicio($1, $2, $3)', ['El ciento uno', 'core', 'series'])), 'ya hay cien ejercicios propios');
 
   // ---- EL CARDIO DEL CATÁLOGO ----
-  chequear('el catálogo trae cardio que se mide en minutos y sin peso', (await db.query(`select bool_and(mide = 'tiempo' and not admite_peso) as todos, count(*) as n from ejercicios where grupo = 'cardio' and creado_por is null`)).rows[0], { todos: true, n: 9 });
+  chequear('el catálogo trae cardio que se mide en minutos y sin peso', (await db.query(`select bool_and(mide = 'tiempo' and not admite_peso) as todos, count(*) as n from ejercicios where grupo = 'cardio' and creado_por is null`)).rows[0], { todos: true, n: 25 });
 
   // ---- LOS MINUTOS SE GUARDAN SOLO DONDE VAN ----
   await comoUsuario(amiga);
@@ -18128,7 +18138,7 @@ console.log('\n222. El idioma: español o inglés según el teléfono, y a mano 
   chequear('en inglés el catálogo usa su nombre en inglés; los propios y los que no están en la lista quedan como vinieron', EJ.conNombresEn(filas).map((f) => f.nombre), ['Bench press', 'Treadmill', 'Mi ejercicio', 'Uno nuevo']);
   const { readFileSync: leer222 } = await import('node:fs');
   const catalogo222 = leer222(join(dirname(fileURLToPath(import.meta.url)), 'schema.sql'), 'utf8');
-  const ids222 = [...catalogo222.matchAll(/\(\s*'([a-z_0-9]+)',\s*'[^']+',\s*'(?:pecho|espalda|hombros|brazos|piernas|core|cardio)'/g)].map((m) => m[1]).filter((id) => !['pecho'].includes(id));
+  const ids222 = [...catalogo222.matchAll(/\(\s*'([a-z_0-9]+)',\s*'[^']+',\s*'(?:pecho|espalda|hombros|brazos|piernas|biceps|triceps|cuadriceps|isquiotibiales|gluteos|aductores|gemelos|core|cardio)'/g)].map((m) => m[1]).filter((id) => !['pecho'].includes(id));
   chequear('todo el catálogo de la base tiene nombre en inglés', ids222.filter((id) => !EJ.NOMBRES_EN[id]), []);
   const sb222 = leer222(join(dirname(fileURLToPath(import.meta.url)), '..', 'movil', 'src', 'supabase.ts'), 'utf8');
   chequear('y se traduce al llegar, en el cliente de la app, solo la tabla de ejercicios y solo en inglés', [
@@ -18466,7 +18476,7 @@ console.log('\n231. Ejercicios propios: solo los ve quien los creó (migración 
   chequear('"ya está": el mismo ejercicio con otro nombre (sinónimo, plural, inglés, una letra mal) se encuentra', [
     'press plano', 'Bench press', 'sentadillas', 'squat', 'fondos', 'curl', 'remo', 'deadlift', 'estocadas', 'vuelos laterales', 'polea al pecho', 'Press de vanca', 'Curl con mancuerna',
   ].map(busca), ['press_banca', 'press_banca', 'sentadilla', 'sentadilla', 'fondos', 'curl_barra', 'remo_barra', 'peso_muerto', 'zancadas', 'elevaciones_laterales', 'jalon', 'press_banca', 'curl_mancuernas']);
-  chequear('y uno distinto no se confunde: contener la palabra no alcanza', ['press', 'jalón', 'press de banca con mancuernas raras', 'curl femoral sentado', 'Tenis'].map(busca), [null, null, null, null, null]);
+  chequear('y uno distinto no se confunde: contener la palabra no alcanza', ['press', 'jalón', 'press de banca con mancuernas raras', 'curl de muñeca con rodillo', 'Esgrima'].map(busca), [null, null, null, null, null]);
   chequear('el propio de otra persona se ve como "Ejercicio propio", nunca con su id ni con puntos para siempre', [
     PR231.nombreVisible('propio_abc123', undefined), PR231.nombreVisible('propio_abc123', undefined, '…'), PR231.nombreVisible('press_banca', 'Press de banca'), PR231.nombreVisible('press_banca', undefined, '…'),
   ], ['Ejercicio propio', 'Ejercicio propio', 'Press de banca', '…']);
@@ -21012,11 +21022,13 @@ console.log('\n312. Las vidas son estrellas también en la web (26/10)');
 console.log('\n313. Press plano y press inclinado en Smith, en el catálogo (26/10)');
 {
   const fila313 = async (id) => (await db.query('select nombre, grupo, carga, admite_peso, orden, creado_por from ejercicios where id = $1', [id])).rows[0] ?? null;
+  // El orden, al lado del declinado y no su número: la 109 renumeró por centenas.
+  const declinado313 = (await fila313('press_declinado')).orden;
   chequear('están, en pecho, con carga de barra y al lado del press declinado', [
     await fila313('press_plano_smith'), await fila313('press_inclinado_smith'),
   ], [
-    { nombre: 'Press plano en Smith', grupo: 'pecho', carga: 'total', admite_peso: true, orden: 212, creado_por: null },
-    { nombre: 'Press inclinado en Smith', grupo: 'pecho', carga: 'total', admite_peso: true, orden: 213, creado_por: null },
+    { nombre: 'Press plano en Smith', grupo: 'pecho', carga: 'total', admite_peso: true, orden: declinado313 + 1, creado_por: null },
+    { nombre: 'Press inclinado en Smith', grupo: 'pecho', carga: 'total', admite_peso: true, orden: declinado313 + 2, creado_por: null },
   ]);
   const EN313 = await import('../nucleo/ejerciciosEn.ts');
   const en313 = EN313.NOMBRES_EN;
@@ -22779,12 +22791,12 @@ console.log('\n342. El catálogo muscular compartido con Moss (19/11)');
   const cat342 = JSON.parse(deBug('nucleo', 'catalogoMuscular.json'));
   const MUSCULOS342 = ['cuadriceps', 'gluteos', 'isquios', 'espaldaBaja', 'aductores', 'pantorrillas', 'pecho', 'dorsales', 'trapecio', 'hombros', 'biceps', 'triceps', 'antebrazos', 'abdomen'];
   // Todos los ejercicios del catálogo de la base, salvo el cardio (se mide en minutos, no en series).
-  const base342 = [...deBug('supabase', 'schema.sql').matchAll(/^\s+\('([a-z_]+)',\s*'[^']+',\s*'([a-z]+)'/gm)].filter((m) => ['piernas', 'pecho', 'espalda', 'hombros', 'brazos', 'core'].includes(m[2])).map((m) => m[1]);
+  const base342 = [...deBug('supabase', 'schema.sql').matchAll(/^\s+\('([a-z_0-9]+)',\s*'[^']+',\s*'([a-z]+)'/gm)].filter((m) => ['piernas', 'pecho', 'espalda', 'hombros', 'brazos', 'biceps', 'triceps', 'cuadriceps', 'isquiotibiales', 'gluteos', 'aductores', 'gemelos', 'core'].includes(m[2])).map((m) => m[1]);
   chequear('cada ejercicio de la base tiene sus músculos', [...new Set(base342)].filter((id) => !cat342[id]).sort(), []);
   chequear('y ninguno que la base no tenga', Object.keys(cat342).filter((id) => !base342.includes(id)), []);
   chequear('cada uno dice si es multiarticular (la fatiga de Moss lo usa): la sentadilla sí, el curl no', [Object.values(cat342).every((v) => typeof v.multiarticular === 'boolean'), cat342.sentadilla.multiarticular, cat342.curl_barra.multiarticular], [true, true, false]);
   chequear('solo los músculos de Moss, con al menos uno principal', Object.entries(cat342).filter(([, v]) => !v.principal.length || [...v.principal, ...v.ayuda].some((m) => !MUSCULOS342.includes(m))).map(([k]) => k), []);
-  chequear('partes, solo donde hay ensayos: el pecho alto en los inclinados y la cabeza larga en la extensión sobre la cabeza', Object.entries(cat342).filter(([, v]) => v.parte).map(([k, v]) => `${k}:${v.parte}`).sort(), ['press_inclinado:pechoAlto', 'press_inclinado_mancuernas:pechoAlto', 'press_inclinado_smith:pechoAlto', 'triceps_sobre_cabeza:tricepsLarga']);
+  chequear('partes, solo donde hay ensayos: el pecho alto en los inclinados y la cabeza larga en la extensión sobre la cabeza', Object.entries(cat342).filter(([, v]) => v.parte).map(([k, v]) => `${k}:${v.parte}`).sort(), ['extension_barra_z:tricepsLarga', 'press_inclinado:pechoAlto', 'press_inclinado_mancuernas:pechoAlto', 'press_inclinado_maquina:pechoAlto', 'press_inclinado_smith:pechoAlto', 'triceps_sobre_cabeza:tricepsLarga', 'triceps_sobre_cabeza_una_mano:tricepsLarga']);
 }
 console.log('\n343. Las cuentas de músculos, las mismas que Moss (puntajeMuscular.ts y sus casos, 19/11)');
 {
@@ -23367,7 +23379,10 @@ console.log('\n354. Las medallas de fuerza: al muro, y tus tres lugares solos ha
   await db.exec('alter table medallas enable trigger medallas_a_logros');
   await db.query(`insert into logros (user_id, id, ganada) values ($1, 'dias-1', current_date)`, [eligio354]);
   await db.query(`insert into logros_puestos (user_id, lugar, id) values ($1, 2, 'dias-1')`, [eligio354]);
-  await db.exec(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'migracion-108-medallas-de-fuerza.sql'), 'utf8'));
+  // Desde la 109 la base ya está más adelante: se corre lo de la 108 sin su guarda ni su versión, que la bajaría.
+  await db.exec(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'migracion-108-medallas-de-fuerza.sql'), 'utf8')
+    .replace(/do \$guarda\$[\s\S]*?end \$guarda\$;/, '')
+    .replace(/create or replace function public\.version_del_esquema\(\)[\s\S]*?\$\$;/, ''));
   await guardar354(eligio354, { piernas: 96 });
   const lugares354 = async (u) => (await db.query('select lugar, id from logros_puestos where user_id = $1 order by lugar', [u])).rows.map((f) => `${f.lugar}:${f.id}`);
   chequear('la 108 sobre datos de antes: lo guardado ya da medallas y lugares; quien había elegido sigue igual aunque mejore',

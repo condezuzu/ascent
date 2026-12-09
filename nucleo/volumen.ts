@@ -24,7 +24,7 @@
 
 import { cargaValida, kilosMovidos, llevaNumero, type Carga } from './carga.ts';
 import { deISO, restarDias } from './fechas.ts';
-import { ORDEN_ZONAS, ZONAS } from './ejercicios.ts';
+import { grupoGrueso, ORDEN_ZONAS, ZONAS } from './ejercicios.ts';
 import { repsDe } from './bloques.ts';
 
 /** Un bloque leído de la base sin confiar en la forma. */
@@ -88,7 +88,11 @@ export type Catalogo = Map<string, { nombre: string; grupo: string }>;
 
 /** Los grupos en el orden de la interfaz (el mismo del selector), no alfabético. */
 // El cardio queda afuera (14/10): se mide en minutos, no son series por músculo.
-export const ORDEN_GRUPOS: string[] = ORDEN_ZONAS.filter((z) => z !== 'cardio').flatMap((z) => ZONAS[z]);
+const GRUPOS_FINOS: string[] = ORDEN_ZONAS.filter((z) => z !== 'cardio').flatMap((z) => ZONAS[z]);
+// Las filas de Stats siguen siendo seis con el catálogo por músculo (8/12): bíceps y tríceps cuentan en brazos, y
+// lo de la pierna en piernas. Las de «los seis siempre» del 15/9 serían once, casi todas vacías.
+export const ORDEN_GRUPOS: string[] = [...new Set(GRUPOS_FINOS.map((g) => grupoGrueso(g)))];
+const grupoDe = (catalogo: Catalogo, ejercicio: string) => grupoGrueso(catalogo.get(ejercicio)?.grupo);
 
 function ordenDeGrupo(g: string): number {
   const i = ORDEN_GRUPOS.indexOf(g);
@@ -106,7 +110,7 @@ export type VolumenDeGrupo = { grupo: string; kilos: number; series: number };
 export function volumenPorGrupo(bloques: BloqueLeido[], catalogo: Catalogo): VolumenDeGrupo[] {
   const por = new Map<string, VolumenDeGrupo>();
   for (const b of bloques) {
-    const grupo = catalogo.get(b.ejercicio)?.grupo;
+    const grupo = grupoDe(catalogo, b.ejercicio);
     if (!grupo) continue;
     const v = por.get(grupo) ?? { grupo, kilos: 0, series: 0 };
     v.kilos = Math.round((v.kilos + kilosDelBloque(b)) * 100) / 100;
@@ -152,7 +156,7 @@ export function volumenPorSemana(
     const i = indice.get(lunesDe(s.fecha));
     if (i === undefined) continue;
     for (const b of leerBloques(s.bloques)) {
-      if (grupo !== null && catalogo.get(b.ejercicio)?.grupo !== grupo) continue;
+      if (grupo !== null && grupoDe(catalogo, b.ejercicio) !== grupo) continue;
       lista[i].kilos = Math.round((lista[i].kilos + kilosDelBloque(b)) * 100) / 100;
       lista[i].series += b.series;
     }
@@ -238,7 +242,7 @@ export function gruposDejados(
   let anotoEnLaVentana = false;
   for (const s of sesiones) {
     for (const b of leerBloques(s.bloques)) {
-      const grupo = catalogo.get(b.ejercicio)?.grupo;
+      const grupo = grupoDe(catalogo, b.ejercicio);
       if (!grupo) continue;
       if (s.fecha > desde) anotoEnLaVentana = true;
       const u = ultima.get(grupo);
@@ -280,7 +284,7 @@ export function gruposAnotados(sesiones: SesionConBloques[], catalogo: Catalogo)
   const vistos = new Set<string>();
   for (const s of sesiones) {
     for (const b of leerBloques(s.bloques)) {
-      const g = catalogo.get(b.ejercicio)?.grupo;
+      const g = grupoDe(catalogo, b.ejercicio);
       if (g) vistos.add(g);
     }
   }
@@ -368,7 +372,7 @@ export function filasPorMusculo(
     const semana = indice.get(lunesDe(s.fecha));
     const bloques = leerBloques(s.bloques);
     for (const b of bloques) {
-      const grupo = catalogo.get(b.ejercicio)?.grupo;
+      const grupo = grupoDe(catalogo, b.ejercicio);
       if (!grupo) continue;
       hayAnotado = true;
       if (s.fecha > desdeUmbral) anotoEnLaVentana = true;
@@ -496,7 +500,7 @@ export function maximosDelCatalogo(
   const conPeso = catalogo.filter((e) => e.admite_peso !== false);
   return [
     ...armar(null, conPeso.filter((e) => e.cuenta_dots)),
-    ...ORDEN_GRUPOS.flatMap((g) => armar(g, conPeso.filter((e) => e.grupo === g && !e.cuenta_dots))),
+    ...GRUPOS_FINOS.flatMap((g) => armar(g, conPeso.filter((e) => e.grupo === g && !e.cuenta_dots))),
   ];
 }
 

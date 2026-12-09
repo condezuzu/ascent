@@ -5,7 +5,7 @@
  * NO IMPORTA NADA del teléfono: se prueba con node pelado.
  */
 import { kilosMovidos, llevaNumero } from './carga.ts';
-import { zonaDeGrupo } from './ejercicios.ts';
+import { grupoGrueso, zonaDeGrupo } from './ejercicios.ts';
 import { diaDeLaSemana, diasQueTocaban, type SemanaDeRutina } from './faltados.ts';
 import { restarDias } from './fechas.ts';
 import { e1rm } from './puntajeMuscular.ts';
@@ -255,7 +255,8 @@ export function resumenDelAnio(d: DatosDelAnio): ResumenDelAnio | null {
   const entrenados = new Set(d.logs.filter((l) => !l.es_descanso && enElPeriodo(p, l.fecha)).map((l) => l.fecha));
   if (entrenados.size < DIAS_MINIMOS) return null;
   const sesiones = d.sesiones.filter((s) => enElPeriodo(p, s.fecha));
-  const grupoDe = (ejercicio: string) => d.catalogo.get(ejercicio)?.grupo;
+  // Con los grupos de antes del 8/12: el resumen del año arrancó el 1/12 contando brazos y piernas.
+  const grupoDe = (ejercicio: string) => grupoGrueso(d.catalogo.get(ejercicio)?.grupo);
 
   // Los días
   const tocaban = diasQueTocaban(d.semanas, d.descansos, p.desde, restarDias(p.hasta, -1));
