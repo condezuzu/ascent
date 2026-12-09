@@ -71,7 +71,7 @@ try {
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(SALIDA, 'entrenando.png') });
   chequear('entrenando, el + y el −: octágonos', [await forma(page.getByLabel(TX.inicio.sumarSerie).first()), await forma(page.getByLabel(TX.inicio.sacarSerie).first())], [octogono, octogono]);
-  chequear('y «Terminar»', await forma(texto(TX.sesion.terminar)), octogono);
+  chequear('y «Terminar entrenamiento»', await forma(page.getByTestId('terminar-grande').first()), octogono);
 } catch (e) {
   fallos++;
   console.log('  FALLA ' + String(e).split('\n')[0].slice(0, 200));

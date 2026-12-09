@@ -115,7 +115,7 @@
 //      una sesión de hoy, terminada y copiada, en la base real (26/11, migración 103).
 //  52. probar-lista-de-hoy — la lista de hoy al día después de editar la rutina en Stats, también con la lectura de
 //      las rutinas a 4 s (la red del gimnasio); al abrirse sola, lo recién hecho en el medio y «Listo» fijo (27/11); y
-//      con todo hecho, el Terminar grande que se mantiene (1/12).
+//      el Terminar grande que se mantiene, desde el 9/12 también con algo sin hacer.
 //  53. probar-rutina-activa — copiar la rutina de un amigo con la lectura de las tuyas caída no la deja activa,
 //      y sin ninguna activa la lista no deja cambiar la del amigo (30/11).
 //  54. probar-novedad-anio — la tarjeta de Novedades y el aviso del resumen, con la fecha del 1/12 al 8/1: cuándo

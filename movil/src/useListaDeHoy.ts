@@ -8,8 +8,7 @@ import { eventos, LISTA_DE_HOY_CAMBIO, RUTINA_CAMBIO } from '@compartido/eventos
 
 /**
  * LO QUE TOCA HOY EN LA SESIÓN, con la copia del teléfono (anda sin señal) y lo de «Solo hoy». Una sola cuenta
- * (`listaDeHoy`) para la lista, el «2 de 6» y Terminar (1/12): con una en cada lado, el botón grande podía salir con
- * algo sin hacer.
+ * (`listaDeHoy`) para la lista y el «2 de 6» (1/12).
  *
  * `activa` es cuándo mirar (la hoja abierta, la sesión corriendo). Se relee también al cerrar un bloque: lo hecho en
  * las sesiones anteriores de hoy llega un rato después de empezar.

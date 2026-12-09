@@ -204,7 +204,8 @@ try {
   const terminarSerie = page.getByText(TX.sesion.terminarSerie, { exact: true }).filter({ visible: true });
   // Enlace: uno solo, y sin la fila grande del − y «Terminar serie».
   const enlace = (await terminarSerie.count()) === 1 && (await page.getByLabel(TX.inicio.sacarSerie).filter({ visible: true }).count()) === 0;
-  chequear('«Terminar» es el chico con algo sin hacer; con la última serie contada ya es el grande, y «Terminar serie» queda de enlace', [conUnoSinHacer, await cuales(), enlace], [[true, 0], [false, 1], true]);
+  // 9/12, a pedido: el grande también con algo sin hacer, «que tenga siempre el mismo efecto».
+  chequear('«Terminar» es el grande que se mantiene también con algo sin hacer; con la última serie contada sigue, y «Terminar serie» queda de enlace', [conUnoSinHacer, await cuales(), enlace], [[false, 1], [false, 1], true]);
   await grande.scrollIntoViewIfNeeded();
   await page.waitForTimeout(900);
   await page.screenshot({ path: join(SALIDA, '5-terminar-grande.png') });

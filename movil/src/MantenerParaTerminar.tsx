@@ -16,7 +16,7 @@ const QUEDA_MS = 1500;
 const LUZ = 60;
 
 /**
- * «TERMINAR ENTRENAMIENTO», CON TODO LO DE LA LISTA HECHO (galería 35, D + B, elegido el 30/11). Crece cuando aparece.
+ * «TERMINAR ENTRENAMIENTO» (galería 35, D + B, elegido el 30/11), siempre desde el 9/12. Crece cuando aparece.
  * Al tocarlo dice «Mantén para terminar» y se llena; soltado antes de tiempo no pasa nada y el texto sigue un momento.
  * Completo, termina con un destello. Con VoiceOver, que no puede mantener, hace la pregunta de siempre.
  */

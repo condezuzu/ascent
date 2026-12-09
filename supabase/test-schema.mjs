@@ -20762,7 +20762,8 @@ console.log('\n309. Subir el peso: la regla de la sección de Moss también en e
   // Desde el 1/12 se cambia ahí mismo (G1); lo que hace cada opción lo prueba probar-lista-de-hoy, por la pantalla.
   chequear('la lista de hoy está siempre en la sesión; adentro, lo que sigue se cambia ahí mismo, sin el editor de antes', [
     /<Fantasma testID="lista-de-hoy" texto=\{T\.sesion\.verLista\} dato=\{[^}]+\} alTocar=\{\(\) => setLista\(true\)\} estilo=\{globoDelMasVisible \? estilos\.bajoElGlobo : undefined\} \/>/.test(blo309),
-    /useListaDeHoy\(estado, visible\)/.test(lista309) && /useListaDeHoy\(estado, true\)/.test(blo309) && /useListaDeHoy\(sesion\.estado\.bloques, sesion\.estado\.corriendo\)/.test(sinComentarios(deBug('movil', 'src', 'Inicio.tsx'))),
+    // Inicio ya no la usa: desde el 9/12 Terminar es siempre el grande.
+    /useListaDeHoy\(estado, visible\)/.test(lista309) && /useListaDeHoy\(estado, true\)/.test(blo309),
     /MiRutina|editar-este-dia/.test(lista309) || /soloElDia|diaSolo|editar-este-dia/.test(mr309),
     (await import('node:fs')).existsSync(join(aca179, '..', 'movil', 'src', 'HojaDeRutina.tsx')),
   ], [true, true, false, false]);
