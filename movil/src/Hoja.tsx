@@ -19,6 +19,7 @@ import { MS, useQueSube } from './movimiento';
  * `pie`: lo que queda fijo abajo, fuera de lo que se desplaza (el «Listo» de la lista de hoy, 27/11, a pedido: con la
  * lista larga había que bajar hasta el final para cerrarla).
  * `alMedio`: dónde está, dentro de lo que se desplaza, lo que tiene que abrir en el medio.
+ * `verEntero`: lo que se acaba de abrir adentro y tiene que quedar a la vista entero (la persiana de un ejercicio, 9/12).
  */
 export default function Hoja({
   visible,
@@ -27,6 +28,7 @@ export default function Hoja({
   desplazable = true,
   pie,
   alMedio,
+  verEntero,
 }: {
   visible: boolean;
   alCerrar: () => void;
@@ -34,6 +36,7 @@ export default function Hoja({
   desplazable?: boolean;
   pie?: ReactNode;
   alMedio?: { y: number; alto: number } | null;
+  verEntero?: { y: number; alto: number } | null;
 }) {
   useTema();
   const { montada, avance } = useQueSube(visible);
@@ -48,6 +51,14 @@ export default function Hoja({
     if (y === null || altoVisible <= 0 || Date.now() - nacio > MS.hojaEntra + 300) return;
     lienzo.current?.scrollTo({ y: Math.max(0, y - altoVisible / 2), animated: false });
   }, [y, altoVisible, nacio]);
+  // Se corre lo justo, como `scrollIntoView` con `nearest`: si ya se ve entero, no se mueve.
+  const desplazado = useRef(0);
+  useEffect(() => {
+    if (!verEntero || altoVisible <= 0) return;
+    const arriba = desplazado.current;
+    if (verEntero.y + verEntero.alto > arriba + altoVisible) lienzo.current?.scrollTo({ y: Math.min(verEntero.y, verEntero.y + verEntero.alto - altoVisible), animated: true });
+    else if (verEntero.y < arriba) lienzo.current?.scrollTo({ y: verEntero.y, animated: true });
+  }, [verEntero, altoVisible]);
   return (
     <Modal visible={montada} transparent animationType="none" onRequestClose={alCerrar}>
       <KeyboardAvoidingView style={estilos.todo} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -63,6 +74,8 @@ export default function Hoja({
           <ScrollView
             ref={lienzo}
             onLayout={(e) => setAltoVisible(e.nativeEvent.layout.height)}
+            onScroll={(e) => (desplazado.current = e.nativeEvent.contentOffset.y)}
+            scrollEventThrottle={16}
             contentContainerStyle={[estilos.contenido, !!pie && estilos.contenidoConPie]}
             keyboardShouldPersistTaps="handled"
             scrollEnabled={desplazable}

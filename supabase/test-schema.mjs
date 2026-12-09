@@ -13559,10 +13559,12 @@ console.log('\n175. El peso por modo en el teléfono: la copia del perfil tiene 
   const { readFileSync: leerSel } = await import('node:fs');
   const sel197 = sinComentarios(leerSel(new URL('../movil/src/SelectorEjercicio.tsx', import.meta.url), 'utf8'));
   chequear('la lista de ejercicios lo muestra al lado de cada nombre, en la unidad de la persona', [
+    // Desde el 9/12 las cuatro listas pasan por la misma fila (la de la animación).
     (sel197.match(/extra=\{ultimos\[e\.id\]\}/g) ?? []).length,
+    (sel197.match(/\.map\(fila\)/g) ?? []).length,
     /pesoEnLaLista\(m\.peso, unidad\), claveDeEtiqueta\(m\.carga, id\)/.test(sel197),
     /leerRecordados\(\)\.then\(poner\)\.then\(\(\) => recordadosAlDia\(supabase\)\)\.then\(poner\)/.test(sel197),
-  ], [4, true, true]);
+  ], [1, 4, true, true]);
 
   // ---- EL CABLEADO: las DOS apps guardan la copia donde cargan el perfil ----
   // `compartido/` la lee desde las dos; si una sola la escribe, en la otra todo

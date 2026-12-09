@@ -351,6 +351,8 @@ export const EN: Textos = {
     propioAjeno: 'Custom exercise',
     yaEsta: (nombre: string) => `Already there: “${nombre}”.`,
     usarEse: 'Use that one',
+    comoSeHace: 'How it is done',
+    usar: 'Use',
     crearIgual: 'Create anyway',
     queMusculo: 'What does it work?',
     crear: 'Add',

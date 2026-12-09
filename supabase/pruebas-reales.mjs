@@ -130,6 +130,8 @@
 //      propone ese y, hecho, sigue el que venía después (7/12, del gimnasio).
 //  59. probar-entrar-con-todo — abrir la app de cero parado en el gimnasio: la racha ya subida desde el primer
 //      cuadro, y Ajustes y Social completos al llegar (8/12).
+//  60. probar-animaciones — en el selector, cada ejercicio con su animación chica que se mueve sola; el nombre elige
+//      de un toque, la chica abre la grande debajo (entera a la vista) y «Usar» la elige (9/12).
 //
 // NECESITA LOS DOS DEV SERVERS PRENDIDOS: la web en :3020 y la nativa en
 // :8090. No los levanta: compilar mientras otro dev server corre es justo lo
@@ -211,6 +213,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'las medallas: la base decide, la pantalla muestra', archivo: 'probar-medallas.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'un propio creado en plena sesión', archivo: 'probar-propio-en-la-sesion.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'al abrir la app, todo ya está', archivo: 'probar-entrar-con-todo.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: 'las animaciones de los ejercicios en el selector', archivo: 'probar-animaciones.mjs', args: [], navegador: true }]),
 ];
 
 if (!soloApi) {
