@@ -27,8 +27,9 @@ export type Zona = 'superior' | 'inferior' | 'core' | 'cardio';
  * empieza a buscar cualquiera.
  */
 export const ZONAS: Record<Zona, string[]> = {
-  superior: ['pecho', 'espalda', 'hombros', 'brazos'],
-  inferior: ['piernas'],
+  // Brazos y piernas se partieron el 8/12 (migración 109); siguen acá para quien todavía no la tiene: sin ejercicios, no se ven.
+  superior: ['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'brazos'],
+  inferior: ['cuadriceps', 'isquiotibiales', 'gluteos', 'aductores', 'gemelos', 'piernas'],
   core: ['core'],
   // El cardio (migración 76): se mide en minutos, no en series.
   cardio: ['cardio'],
@@ -66,7 +67,15 @@ export function nombreDeGrupo(grupo: string): string {
 }
 
 /** Los grupos en los que se puede crear un ejercicio propio, en el orden del selector. */
-export const GRUPOS_PROPIOS = ['pecho', 'espalda', 'hombros', 'brazos', 'piernas', 'core', 'cardio'] as const;
+export const GRUPOS_PROPIOS = ['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'cuadriceps', 'isquiotibiales', 'gluteos', 'aductores', 'gemelos', 'core', 'cardio'] as const;
+
+const GRUESO: Record<string, string> = { biceps: 'brazos', triceps: 'brazos', cuadriceps: 'piernas', isquiotibiales: 'piernas', gluteos: 'piernas', aductores: 'piernas', gemelos: 'piernas' };
+/** El grupo de antes del 8/12 (brazos, piernas): lo que siguen contando «Tu año», el resumen del año y el título del día. */
+export function grupoGrueso(grupo: string): string;
+export function grupoGrueso(grupo: string | null | undefined): string | null | undefined;
+export function grupoGrueso(grupo: string | null | undefined) {
+  return grupo ? (GRUESO[grupo] ?? grupo) : grupo;
+}
 
 /** Sin mayúsculas ni acentos: "Elíptica" y "eliptica" son lo mismo para buscar. */
 export function sinAcentos(texto: string): string {

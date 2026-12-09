@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import EnElBody from '@/components/EnElBody';
 import type { Ejercicio } from '@nucleo/tipos';
-import { ORDEN_ZONAS, gruposDeZona, zonaDeGrupo, type Zona } from '@nucleo/ejercicios';
+import { ORDEN_ZONAS, gruposDeZona, nombreDeGrupo, zonaDeGrupo, type Zona } from '@nucleo/ejercicios';
 import { T } from '@nucleo/textos';
 
 /**
@@ -99,7 +99,7 @@ export default function SelectorEjercicio({
               minúscula de la base— pero el título de la primera pantalla no:
               con `capitalize` a secas quedaba "En Qué Estás". */}
           <h2 className={grupo ? 'capitalizado' : ''}>
-            {grupo ?? (zona ? T.ejercicios[zona] : T.sesion.queEstasHaciendo)}
+            {grupo ? nombreDeGrupo(grupo) : zona ? T.ejercicios[zona] : T.sesion.queEstasHaciendo}
           </h2>
         </div>
 
@@ -136,7 +136,7 @@ export default function SelectorEjercicio({
           <>
             {gruposDeZona(zona, grupos).map((g) => (
               <button key={g} className="selector-fila zona" onClick={() => setGrupo(g)}>
-                {g}
+                {nombreDeGrupo(g)}
                 <span className="apagado">
                   {ejercicios.filter((e) => e.grupo === g).length}
                 </span>

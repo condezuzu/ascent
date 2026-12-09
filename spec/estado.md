@@ -128,6 +128,15 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   toques tus lugares (`logros_elegidos`) son tus tres mejores de fuerza, una por zona, y se ponen al día solas; la que
   sacas no vuelve. **Solo en la app**: la web sigue con las de marca. Sin tarjeta de Novedades. Sondas:
   `probar-medallas` (las tres solas, sacarla y que no vuelva, el ranking del amigo), sección 354 de `test:db`.
+- **Tanda A del 8/12: al abrir, todo ya está** (a pedido; **publicada el 8/12**: d85e992, OTA a la 7, grupo iOS
+  0fcbee9a, y a la 10, 6936e043, de 3f0b77e = 141ff02 + d85e992, anotada en build-8-nativo como a86164a; test:real
+  entero antes en la copia sin Metas, 58 bien y una de tiempos en `probar-forma` que sola pasó y quedó esperando las
+  cifras). Al abrir en frío, el vigilante del gimnasio mira debajo del logo (hasta 4 s) y, si registró el día, Inicio
+  sale con la racha ya subida; las otras cuatro pestañas se montan detrás, de a una. Las cifras de Stats vuelven a
+  contar al llegar tocando la barra. Social pide las medallas en cada carga; las de un amigo se tocan y dicen su
+  nombre, encima de la fila de abajo. El aro de fatiga de Moss va lleno recién entrenado. Los pasos, sin tocar. Sin
+  tarjeta de Novedades. Sondas: `probar-entrar-con-todo` (la 59), `probar-medallas`, `probar-seccion-moss`; de noche,
+  «Último tramo para el N.» se pliega al empezar la sesión (`probar-rir` lo espera).
 - **«Mi año» como Spotify, los dibujos de fuerza y el propio creado en plena sesión** (6-7/12, a pedido y del
   gimnasio; **publicado el 7/12**: 43a63b5, OTA a la 7, grupo iOS 0567a1d2, y a la 10, 60e22e4c, de 141ff02 =
   5a5c7b5 + 43a63b5, anotada en build-8-nativo como c91aa4d; test:real entero antes en la copia sin Metas, 58 bien y
