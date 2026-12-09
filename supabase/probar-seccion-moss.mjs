@@ -156,6 +156,14 @@ try {
   // Fatigados: el pecho, con RIR 1, vuelve en 2 días.
   const fatigados = await visible('moss-fatigados').innerText();
   chequear('el pecho, fatigado: faltan 2 días', fatigados.includes(TX.moss.sec.fatigados.faltan(2)), true);
+  // 8/12: el aro arranca lleno y se vacía con los días. Lo naranja del aro, medido en pantalla: con 2 días por delante
+  // de la recuperación, más de la mitad (antes era lo que ya pasó, y quedaba casi vacío).
+  const naranja = await visible('moss-fatigados').locator('svg').first().evaluate((s) => {
+    const [fondo, otro] = s.querySelectorAll('circle');
+    const arco = s.querySelector('path');
+    return arco ? arco.getTotalLength() / (2 * Math.PI * Number(fondo.getAttribute('r'))) : otro ? 1 : 0;
+  });
+  chequear('el aro del pecho fatigado está más que medio lleno y se vacía con los días', naranja > 0.5 ? true : naranja, true);
 
   // Tu año: un día por sesión de este año, y el estancado con su porqué.
   chequear('tu año tiene días', (await page.getByTestId('moss-anio').locator('[data-testid^="moss-dia-"]').count()) > 0, true);

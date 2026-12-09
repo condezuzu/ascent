@@ -101,7 +101,7 @@ function RachaConRotulo({
               <Ellipse cx={AURA_ANCHO / 2} cy={AURA_ALTO / 2} rx={AURA_ANCHO / 2} ry={AURA_ALTO / 2} fill="url(#aura)" />
             </Svg>
           )}
-          <NumeroQueRueda valor={racha} alto={compacto ? 64 : 150} style={[compacto ? estilos.numeroCompacto : estilos.numero, { color: C.claro }]} />
+          <NumeroQueRueda testID="racha-numero" valor={racha} alto={compacto ? 64 : 150} style={[compacto ? estilos.numeroCompacto : estilos.numero, { color: C.claro }]} />
         </View>
         {derecha && <View style={estilos.derecha}>{derecha}</View>}
       </View>

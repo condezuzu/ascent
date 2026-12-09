@@ -100,6 +100,9 @@ try {
   // El globo de subir: aparece arriba del peso, no mueve el +, y se queda hasta la primera serie (21/11).
   const globo = page.getByTestId('globito-subir').first();
   const aparecio = await globo.waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+  // De las 19 en adelante Inicio dice «Último tramo para el N.» hasta que se registra el día; al irse se pliega y sube la
+  // sesión entera, y eso no es el globo (8/12: de día pasaba, de noche no). Se mide con eso ya resuelto.
+  await page.getByText(/^Último tramo para el/).first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
   const yConGlobo = await yDelMas();
   await foto('globo-subir.png');
   chequear('con todas a 10 y RIR 2 o más dos veces, el globo dice cuánto subir', [aparecio, aparecio ? (await globo.innerText()).trim() : ''], [true, '↑ Puedes subir a 42,5 kg']);

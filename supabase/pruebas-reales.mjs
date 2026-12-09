@@ -128,6 +128,8 @@
 //      filtro lo suyo, una que no tienes no se pone, y tus tres quedan en la base y las ve tu amigo (3/12, migración 106).
 //  58. probar-propio-en-la-sesion — cambiar en la lista uno de la rutina por uno propio creado ahí mismo: el bloque
 //      propone ese y, hecho, sigue el que venía después (7/12, del gimnasio).
+//  59. probar-entrar-con-todo — abrir la app de cero parado en el gimnasio: la racha ya subida desde el primer
+//      cuadro, y Ajustes y Social completos al llegar (8/12).
 //
 // NECESITA LOS DOS DEV SERVERS PRENDIDOS: la web en :3020 y la nativa en
 // :8090. No los levanta: compilar mientras otro dev server corre es justo lo
@@ -208,6 +210,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'el peso de Moss en Stats y en el DOTS', archivo: 'probar-peso-de-moss.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'las medallas: la base decide, la pantalla muestra', archivo: 'probar-medallas.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'un propio creado en plena sesión', archivo: 'probar-propio-en-la-sesion.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: 'al abrir la app, todo ya está', archivo: 'probar-entrar-con-todo.mjs', args: [], navegador: true }]),
 ];
 
 if (!soloApi) {

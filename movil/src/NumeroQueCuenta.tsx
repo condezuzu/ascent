@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, type StyleProp, type TextStyle } from 'react-native';
 import { hayQueContar, valorContado } from '@nucleo/contar';
 import { Text } from './Texto';
 import { L } from './fuentes';
 import { MS } from './movimiento';
+import { ContextoLlegada } from './Entra';
 
 /**
  * UN NÚMERO QUE VIAJA hasta su valor nuevo en vez de reemplazarse. El mismo
@@ -53,6 +54,20 @@ export default function NumeroQueCuenta({
     return () => sub.remove();
   }, []);
 
+  // `desdeCero` VUELVE A CONTAR AL LLEGAR tocando la barra, como las rayas de los meses (8/12): la pestaña se monta
+  // detrás desde que abre la app, y la cuenta de cuando se montaba pasaba sin que nadie la viera.
+  const llegada = useContext(ContextoLlegada);
+  const llegadaAntes = useRef(llegada);
+  const [vuelta, setVuelta] = useState(0);
+  useLayoutEffect(() => {
+    if (llegada === llegadaAntes.current) return;
+    llegadaAntes.current = llegada;
+    if (!desdeCero || !llegada) return;
+    enPantalla.current = 0;
+    setMostrado(0);
+    setVuelta((v) => v + 1);
+  }, [llegada, desdeCero]);
+
   useEffect(() => {
     const desde = enPantalla.current;
     // Cuándo se cuenta y qué número va en cada instante vive en
@@ -73,7 +88,7 @@ export default function NumeroQueCuenta({
     return () => {
       vivo = false;
     };
-  }, [valor, ms, quieto]);
+  }, [valor, ms, quieto, vuelta]);
 
   return (
     <Text testID={testID} style={[{ fontFamily: L.dato }, style]} allowFontScaling={false}>

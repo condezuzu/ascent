@@ -55,6 +55,16 @@ export const CERRO_SOLA = 'ascent:sesion-cerro-sola';
  * punto marcado, el de adentro usa `useSesion` y solo se monta si lo hay. Un
  * hook no se puede llamar bajo condición, así que la condición es el montaje.
  */
+// LA PRIMERA MIRADA, que la entrada espera (8/12: «entro y ya me dice todo»): si llegaste al gimnasio, el día se
+// registra debajo del logo y la racha ya sale subida, sin verla subir. Dice si registró el día.
+let terminarPrimera: ((registro: boolean) => void) | null = null;
+const primera = new Promise<boolean>((listo) => (terminarPrimera = listo));
+export const primeraMiradaDelGimnasio = () => primera;
+const primeraHecha = (registro: boolean) => {
+  terminarPrimera?.(registro);
+  terminarPrimera = null;
+};
+
 export default function VigilanteDeGimnasio() {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
 
@@ -62,12 +72,16 @@ export default function VigilanteDeGimnasio() {
     const uid = await miId(supabase);
     // Sin sesión no se pregunta nada: en la pantalla de entrada eso es lo
     // normal, no un error.
-    if (!uid) return setPerfil(null);
+    if (!uid) {
+      primeraHecha(false);
+      return setPerfil(null);
+    }
     // `perfilFresco` DESPUÉS DE ESCRIBIR, porque `perfilVivo` puede devolver
     // el pedido que ya estaba viajando —el de antes de marcar el punto—, y
     // entonces esto releería exactamente lo que vino a dejar de creer.
     const p = await (fresco ? perfilFresco : perfilVivo)(supabase, uid);
     if (p) setPerfil(p);
+    if (!p?.gimnasio_lat) primeraHecha(false);
   }, []);
 
   useEffect(() => {
@@ -144,6 +158,7 @@ function Mirando({ perfil }: { perfil: Perfil }) {
       // registrarlo?" es no en los dos casos. Y con el despertar en segundo
       // plano el caso normal pasa a ser justo ese, porque el día ya entró.
       if (r.registrado || r.yaEstaba) diaRegistrado.current = hoyISO();
+      primeraHecha(r.registrado);
       if (r.registrado) {
         eventos.emitir(DIA_CAMBIO);
         // Se avisa SIEMPRE que el día entró: si eso subió de rango lo decide
@@ -199,6 +214,7 @@ function Mirando({ perfil }: { perfil: Perfil }) {
       // En `finally`: si algo tira, sin esto el vigilante queda trabado para
       // siempre y el automático deja de andar hasta reabrir la app.
       mirando.current = false;
+      primeraHecha(false);
     }
   }, [mirarYActuar]);
 

@@ -60,8 +60,9 @@ export function pasosPrecargados(): number | null | undefined {
   return pasos?.fecha === hoyISO() ? pasos.n : undefined;
 }
 
-export function precargarInicio(supabase: Cliente, uid: string): Promise<DatosAlArrancar> {
-  if (pedido?.uid === uid) return pedido.promesa;
+/** `deNuevo`: aunque ya se haya pedido, porque algo lo cambió en el medio (el día registrado al llegar al gimnasio). */
+export function precargarInicio(supabase: Cliente, uid: string, deNuevo = false): Promise<DatosAlArrancar> {
+  if (!deNuevo && pedido?.uid === uid) return pedido.promesa;
   precargarLoDemas(supabase, uid);
   listo = null;
   const promesa: Promise<DatosAlArrancar> = Promise.all([pedirInicio(supabase), pedirSesionesDeHoy(supabase, uid)])
