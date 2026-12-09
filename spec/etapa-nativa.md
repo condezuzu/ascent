@@ -805,6 +805,12 @@ haciendo, no su categoría biomecánica.
 - **`ejercicios` crece a 100**, con `orden` agrupando por músculo: una centena
   por grupo (piernas 100, pecho 200, espalda 300, hombros 400, brazos 500,
   core 600). El selector ordena por `orden` y los grupos salen juntos solos.
+- **8/12, migración 109: el catálogo por músculo.** Brazos y piernas se parten
+  en bíceps, tríceps, cuádriceps, isquiotibiales, glúteos, abductores /
+  aductores y gemelos: 263 ejercicios, 20 o más por categoría. La centena sigue
+  el orden del selector (pecho 100 … core 1100, cardio 1200). Las filas de
+  Stats, «Tu año», el resumen del año y el título del día siguen contando
+  brazos y piernas (`grupoGrueso`).
 - **`cuenta_dots` sigue en tres.** No cambió nada de la fórmula, del percentil
   ni del ranking. Hay un test que lo fija junto al tamaño del catálogo: las
   dos mitades de la decisión tiran para lados opuestos y las dos tienen que

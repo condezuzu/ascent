@@ -21,6 +21,13 @@ export const GRUPO_A_MUSCULO: Record<string, string> = {
   brazos: 'biceps',
   piernas: 'cuadriceps',
   core: 'abdomen',
+  biceps: 'biceps',
+  triceps: 'triceps',
+  cuadriceps: 'cuadriceps',
+  isquiotibiales: 'isquios',
+  gluteos: 'gluteos',
+  aductores: 'aductores',
+  gemelos: 'pantorrillas',
 };
 
 const diasEntre = (desde: string, hasta: string) => (Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000;

@@ -19,6 +19,7 @@
 import type { DiaDeRutina } from './rutina.ts';
 import { T } from './textos.ts';
 import { META_MAXIMA } from './bloques.ts';
+import { grupoGrueso } from './ejercicios.ts';
 
 /** `reps` (21/10, migración 95): las repeticiones objetivo, contra las que mira el aviso de subir el peso. */
 export type EjercicioDelDia = { ejercicio: string; series: number; minutos?: number; reps?: number };
@@ -96,7 +97,7 @@ export function tituloDelDia(dia: DiaDeSemana, grupoDe: (ejercicio: string) => s
   if (dia.descanso) return descanso;
   const grupos: string[] = [];
   for (const e of dia.ejercicios) {
-    const g = grupoDe(e.ejercicio);
+    const g = grupoGrueso(grupoDe(e.ejercicio));
     if (!g) continue;
     // El músculo en el idioma de la app (15/10): en inglés salía "Monday — pecho".
     const nombre = T.rutina.musculos[g] ?? g;

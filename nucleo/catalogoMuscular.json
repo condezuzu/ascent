@@ -6,9 +6,72 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "abduccion_acostado": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "abduccion_banda_sentado": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "abduccion_multicadera": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "abduccion_polea": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "abductores": {
     "principal": [
       "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "abductores_inclinado": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "aduccion_acostado": {
+    "principal": [
+      "aductores"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "aduccion_multicadera": {
+    "principal": [
+      "aductores"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "aduccion_pelota": {
+    "principal": [
+      "aductores"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "aduccion_polea": {
+    "principal": [
+      "aductores"
     ],
     "ayuda": [],
     "multiarticular": false
@@ -20,7 +83,23 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "almeja_banda": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "aperturas": {
+    "principal": [
+      "pecho"
+    ],
+    "ayuda": [
+      "hombros"
+    ],
+    "multiarticular": false
+  },
+  "aperturas_inclinadas": {
     "principal": [
       "pecho"
     ],
@@ -36,6 +115,15 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "bird_dog": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [
+      "espaldaBaja"
+    ],
+    "multiarticular": false
+  },
   "buenos_dias": {
     "principal": [
       "isquios",
@@ -45,6 +133,23 @@
       "espaldaBaja"
     ],
     "multiarticular": true
+  },
+  "caminata_lateral_banda": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "caminata_puntas": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [
+      "antebrazos",
+      "trapecio"
+    ],
+    "multiarticular": false
   },
   "cruce_polea_alta": {
     "principal": [
@@ -56,6 +161,15 @@
     "multiarticular": false
   },
   "cruce_polea_baja": {
+    "principal": [
+      "pecho"
+    ],
+    "ayuda": [
+      "hombros"
+    ],
+    "multiarticular": false
+  },
+  "cruce_polea_media": {
     "principal": [
       "pecho"
     ],
@@ -78,6 +192,36 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "crunch_inverso": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "crunch_maquina": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "curl_21": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [
+      "antebrazos"
+    ],
+    "multiarticular": false
+  },
+  "curl_arana": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "curl_barra": {
     "principal": [
       "biceps"
@@ -96,7 +240,23 @@
     ],
     "multiarticular": false
   },
+  "curl_bayesian": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "curl_concentrado": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [
+      "antebrazos"
+    ],
+    "multiarticular": false
+  },
+  "curl_drag": {
     "principal": [
       "biceps"
     ],
@@ -112,7 +272,53 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "curl_femoral_deslizante": {
+    "principal": [
+      "isquios"
+    ],
+    "ayuda": [
+      "gluteos"
+    ],
+    "multiarticular": false
+  },
+  "curl_femoral_fitball": {
+    "principal": [
+      "isquios"
+    ],
+    "ayuda": [
+      "gluteos"
+    ],
+    "multiarticular": false
+  },
+  "curl_femoral_mancuerna": {
+    "principal": [
+      "isquios"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "curl_femoral_pie": {
+    "principal": [
+      "isquios"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "curl_femoral_polea": {
+    "principal": [
+      "isquios"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "curl_femoral_sentado": {
+    "principal": [
+      "isquios"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "curl_femoral_una_pierna": {
     "principal": [
       "isquios"
     ],
@@ -128,7 +334,32 @@
     ],
     "multiarticular": false
   },
+  "curl_invertido": {
+    "principal": [
+      "antebrazos"
+    ],
+    "ayuda": [
+      "biceps"
+    ],
+    "multiarticular": false
+  },
   "curl_mancuernas": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [
+      "antebrazos"
+    ],
+    "multiarticular": false
+  },
+  "curl_maquina": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "curl_martillo_polea": {
     "principal": [
       "biceps"
     ],
@@ -144,6 +375,20 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "curl_muneca_invertido": {
+    "principal": [
+      "antebrazos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "curl_nordico": {
+    "principal": [
+      "isquios"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "curl_polea": {
     "principal": [
       "biceps"
@@ -153,7 +398,32 @@
     ],
     "multiarticular": false
   },
+  "curl_polea_alta": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "curl_predicador": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [
+      "antebrazos"
+    ],
+    "multiarticular": false
+  },
+  "curl_predicador_mancuerna": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [
+      "antebrazos"
+    ],
+    "multiarticular": false
+  },
+  "curl_zottman": {
     "principal": [
       "biceps"
     ],
@@ -187,6 +457,15 @@
     ],
     "multiarticular": true
   },
+  "dominadas_neutras": {
+    "principal": [
+      "dorsales"
+    ],
+    "ayuda": [
+      "biceps"
+    ],
+    "multiarticular": true
+  },
   "dominadas_supinas": {
     "principal": [
       "dorsales"
@@ -196,7 +475,44 @@
     ],
     "multiarticular": true
   },
+  "dragon_flag": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "elevacion_frontal_disco": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "elevacion_gluteo_isquio": {
+    "principal": [
+      "isquios"
+    ],
+    "ayuda": [
+      "gluteos"
+    ],
+    "multiarticular": true
+  },
   "elevacion_piernas": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "elevacion_piernas_acostado": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "elevacion_piernas_paralelas": {
     "principal": [
       "abdomen"
     ],
@@ -210,6 +526,22 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "elevacion_tibial": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "elevacion_y": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [
+      "trapecio"
+    ],
+    "multiarticular": false
+  },
   "elevaciones_frontales": {
     "principal": [
       "hombros"
@@ -217,7 +549,21 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "elevaciones_frontales_polea": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "elevaciones_laterales": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "elevaciones_laterales_sentado": {
     "principal": [
       "hombros"
     ],
@@ -247,7 +593,29 @@
     ],
     "multiarticular": false
   },
+  "escaladores": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "extension_barra_z": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [],
+    "parte": "tricepsLarga",
+    "multiarticular": false
+  },
   "extension_cuadriceps": {
+    "principal": [
+      "cuadriceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "extension_una_pierna": {
     "principal": [
       "cuadriceps"
     ],
@@ -263,7 +631,34 @@
     ],
     "multiarticular": false
   },
+  "fire_hydrant": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "flexiones": {
+    "principal": [
+      "pecho"
+    ],
+    "ayuda": [
+      "triceps",
+      "hombros"
+    ],
+    "multiarticular": true
+  },
+  "flexiones_diamante": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [
+      "pecho",
+      "hombros"
+    ],
+    "multiarticular": true
+  },
+  "flexiones_pies_elevados": {
     "principal": [
       "pecho"
     ],
@@ -293,7 +688,90 @@
     ],
     "multiarticular": true
   },
+  "fondos_maquina": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [
+      "pecho",
+      "hombros"
+    ],
+    "multiarticular": true
+  },
+  "fondos_triceps": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [
+      "pecho",
+      "hombros"
+    ],
+    "multiarticular": true
+  },
+  "frog_pump": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "gemelos": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_barra": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_burro": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_escalon": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_excentrico": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_hack": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_mancuernas": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_maquina_pie": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_polea": {
     "principal": [
       "pantorrillas"
     ],
@@ -307,7 +785,49 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "gemelos_prensa_una_pierna": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "gemelos_sentado": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_sentado_mancuerna": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_sentado_smith": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_sentado_una_pierna": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_smith": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "gemelos_una_pierna": {
     "principal": [
       "pantorrillas"
     ],
@@ -330,6 +850,71 @@
     ],
     "multiarticular": false
   },
+  "hip_thrust_b": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [
+      "isquios"
+    ],
+    "multiarticular": false
+  },
+  "hip_thrust_mancuerna": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [
+      "isquios"
+    ],
+    "multiarticular": false
+  },
+  "hip_thrust_maquina": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [
+      "isquios"
+    ],
+    "multiarticular": false
+  },
+  "hip_thrust_smith": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [
+      "isquios"
+    ],
+    "multiarticular": false
+  },
+  "hip_thrust_una_pierna": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [
+      "isquios"
+    ],
+    "multiarticular": false
+  },
+  "hiperextension_gluteo": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [
+      "isquios",
+      "espaldaBaja"
+    ],
+    "multiarticular": false
+  },
+  "hiperextension_inversa": {
+    "principal": [
+      "isquios",
+      "gluteos"
+    ],
+    "ayuda": [
+      "espaldaBaja"
+    ],
+    "multiarticular": false
+  },
   "hiperextensiones": {
     "principal": [
       "espaldaBaja"
@@ -338,6 +923,20 @@
       "gluteos",
       "isquios"
     ],
+    "multiarticular": false
+  },
+  "hollow": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "inclinacion_lateral": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
     "multiarticular": false
   },
   "jalon": {
@@ -358,6 +957,15 @@
     ],
     "multiarticular": true
   },
+  "jalon_supino": {
+    "principal": [
+      "dorsales"
+    ],
+    "ayuda": [
+      "biceps"
+    ],
+    "multiarticular": true
+  },
   "jalon_unilateral": {
     "principal": [
       "dorsales"
@@ -367,6 +975,13 @@
     ],
     "multiarticular": true
   },
+  "lenador_polea": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "martillo": {
     "principal": [
       "biceps"
@@ -374,6 +989,22 @@
     "ayuda": [
       "antebrazos"
     ],
+    "multiarticular": false
+  },
+  "martillo_cruzado": {
+    "principal": [
+      "biceps"
+    ],
+    "ayuda": [
+      "antebrazos"
+    ],
+    "multiarticular": false
+  },
+  "monster_walk": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
     "multiarticular": false
   },
   "pajaros": {
@@ -385,6 +1016,31 @@
     ],
     "multiarticular": false
   },
+  "pajaros_maquina": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [
+      "trapecio"
+    ],
+    "multiarticular": false
+  },
+  "pajaros_polea": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [
+      "trapecio"
+    ],
+    "multiarticular": false
+  },
+  "patada_burro": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "patada_gluteo": {
     "principal": [
       "gluteos"
@@ -392,7 +1048,28 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "patada_gluteo_banda": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "patada_gluteo_maquina": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "patada_triceps": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "patada_triceps_polea": {
     "principal": [
       "triceps"
     ],
@@ -463,11 +1140,29 @@
     ],
     "multiarticular": true
   },
+  "pies_a_la_barra": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [
+      "antebrazos"
+    ],
+    "multiarticular": false
+  },
   "plancha": {
     "principal": [
       "abdomen"
     ],
     "ayuda": [],
+    "multiarticular": false
+  },
+  "plancha_copenhague": {
+    "principal": [
+      "aductores"
+    ],
+    "ayuda": [
+      "abdomen"
+    ],
     "multiarticular": false
   },
   "plancha_lateral": {
@@ -477,7 +1172,26 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "plancha_toques": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [
+      "hombros"
+    ],
+    "multiarticular": false
+  },
   "prensa": {
+    "principal": [
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "gluteos",
+      "aductores"
+    ],
+    "multiarticular": true
+  },
+  "prensa_horizontal": {
     "principal": [
       "cuadriceps"
     ],
@@ -526,6 +1240,16 @@
     ],
     "multiarticular": true
   },
+  "press_cerrado_smith": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [
+      "pecho",
+      "hombros"
+    ],
+    "multiarticular": true
+  },
   "press_declinado": {
     "principal": [
       "pecho"
@@ -536,7 +1260,24 @@
     ],
     "multiarticular": true
   },
+  "press_declinado_mancuernas": {
+    "principal": [
+      "pecho"
+    ],
+    "ayuda": [
+      "triceps",
+      "hombros"
+    ],
+    "multiarticular": true
+  },
   "press_frances": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "press_frances_mancuernas": {
     "principal": [
       "triceps"
     ],
@@ -574,6 +1315,17 @@
     "parte": "pechoAlto",
     "multiarticular": true
   },
+  "press_inclinado_maquina": {
+    "principal": [
+      "pecho"
+    ],
+    "ayuda": [
+      "triceps",
+      "hombros"
+    ],
+    "parte": "pechoAlto",
+    "multiarticular": true
+  },
   "press_inclinado_smith": {
     "principal": [
       "pecho"
@@ -583,6 +1335,25 @@
       "hombros"
     ],
     "parte": "pechoAlto",
+    "multiarticular": true
+  },
+  "press_jm": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [
+      "pecho"
+    ],
+    "multiarticular": true
+  },
+  "press_landmine": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [
+      "pecho",
+      "triceps"
+    ],
     "multiarticular": true
   },
   "press_mancuernas": {
@@ -613,6 +1384,24 @@
     ],
     "multiarticular": true
   },
+  "press_militar_sentado": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [
+      "triceps"
+    ],
+    "multiarticular": true
+  },
+  "press_militar_smith": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [
+      "triceps"
+    ],
+    "multiarticular": true
+  },
   "press_pallof": {
     "principal": [
       "abdomen"
@@ -621,6 +1410,16 @@
     "multiarticular": false
   },
   "press_pecho_maquina": {
+    "principal": [
+      "pecho"
+    ],
+    "ayuda": [
+      "triceps",
+      "hombros"
+    ],
+    "multiarticular": true
+  },
+  "press_pecho_polea": {
     "principal": [
       "pecho"
     ],
@@ -640,12 +1439,65 @@
     ],
     "multiarticular": true
   },
+  "press_suelo": {
+    "principal": [
+      "pecho"
+    ],
+    "ayuda": [
+      "triceps",
+      "hombros"
+    ],
+    "multiarticular": true
+  },
+  "press_tate": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "puente_gluteo": {
     "principal": [
       "gluteos"
     ],
     "ayuda": [],
     "multiarticular": false
+  },
+  "puente_isquios": {
+    "principal": [
+      "isquios"
+    ],
+    "ayuda": [
+      "gluteos"
+    ],
+    "multiarticular": false
+  },
+  "puente_pies_elevados": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [
+      "isquios"
+    ],
+    "multiarticular": false
+  },
+  "puente_una_pierna": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [
+      "isquios"
+    ],
+    "multiarticular": false
+  },
+  "pull_through": {
+    "principal": [
+      "gluteos"
+    ],
+    "ayuda": [
+      "isquios"
+    ],
+    "multiarticular": true
   },
   "pullover": {
     "principal": [
@@ -663,6 +1515,16 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "push_press": {
+    "principal": [
+      "hombros"
+    ],
+    "ayuda": [
+      "triceps",
+      "cuadriceps"
+    ],
+    "multiarticular": true
+  },
   "rack_pull": {
     "principal": [
       "espaldaBaja",
@@ -676,6 +1538,18 @@
     "multiarticular": true
   },
   "remo_barra": {
+    "principal": [
+      "dorsales",
+      "trapecio"
+    ],
+    "ayuda": [
+      "biceps",
+      "hombros",
+      "espaldaBaja"
+    ],
+    "multiarticular": true
+  },
+  "remo_barra_supino": {
     "principal": [
       "dorsales",
       "trapecio"
@@ -720,6 +1594,17 @@
     ],
     "multiarticular": true
   },
+  "remo_meadows": {
+    "principal": [
+      "dorsales",
+      "trapecio"
+    ],
+    "ayuda": [
+      "biceps",
+      "hombros"
+    ],
+    "multiarticular": true
+  },
   "remo_menton": {
     "principal": [
       "hombros"
@@ -727,6 +1612,17 @@
     "ayuda": [
       "trapecio",
       "biceps"
+    ],
+    "multiarticular": true
+  },
+  "remo_pecho_apoyado": {
+    "principal": [
+      "dorsales",
+      "trapecio"
+    ],
+    "ayuda": [
+      "biceps",
+      "hombros"
     ],
     "multiarticular": true
   },
@@ -790,12 +1686,60 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "rumano_kettlebell": {
+    "principal": [
+      "isquios",
+      "gluteos"
+    ],
+    "ayuda": [
+      "espaldaBaja"
+    ],
+    "multiarticular": true
+  },
+  "rumano_mancuernas": {
+    "principal": [
+      "isquios",
+      "gluteos"
+    ],
+    "ayuda": [
+      "espaldaBaja"
+    ],
+    "multiarticular": true
+  },
+  "rumano_smith": {
+    "principal": [
+      "isquios",
+      "gluteos"
+    ],
+    "ayuda": [
+      "espaldaBaja"
+    ],
+    "multiarticular": true
+  },
+  "saltos_pogo": {
+    "principal": [
+      "pantorrillas"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "sentadilla": {
     "principal": [
       "cuadriceps",
       "gluteos"
     ],
     "ayuda": [
+      "aductores",
+      "espaldaBaja"
+    ],
+    "multiarticular": true
+  },
+  "sentadilla_barra_seguridad": {
+    "principal": [
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "gluteos",
       "aductores",
       "espaldaBaja"
     ],
@@ -808,6 +1752,37 @@
     ],
     "ayuda": [
       "aductores"
+    ],
+    "multiarticular": true
+  },
+  "sentadilla_cajon": {
+    "principal": [
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "gluteos",
+      "aductores",
+      "espaldaBaja"
+    ],
+    "multiarticular": true
+  },
+  "sentadilla_cinturon": {
+    "principal": [
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "gluteos",
+      "aductores"
+    ],
+    "multiarticular": true
+  },
+  "sentadilla_cosaca": {
+    "principal": [
+      "aductores",
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "gluteos"
     ],
     "multiarticular": true
   },
@@ -841,12 +1816,76 @@
     ],
     "multiarticular": true
   },
+  "sentadilla_mancuernas": {
+    "principal": [
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "gluteos",
+      "aductores"
+    ],
+    "multiarticular": true
+  },
+  "sentadilla_pendulo": {
+    "principal": [
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "gluteos"
+    ],
+    "multiarticular": true
+  },
+  "sentadilla_sissy": {
+    "principal": [
+      "cuadriceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "sentadilla_smith": {
     "principal": [
       "cuadriceps"
     ],
     "ayuda": [
       "gluteos",
+      "aductores"
+    ],
+    "multiarticular": true
+  },
+  "sentadilla_sumo_barra": {
+    "principal": [
+      "aductores",
+      "gluteos"
+    ],
+    "ayuda": [
+      "cuadriceps",
+      "espaldaBaja"
+    ],
+    "multiarticular": true
+  },
+  "sentadilla_sumo_mancuerna": {
+    "principal": [
+      "aductores",
+      "gluteos"
+    ],
+    "ayuda": [
+      "cuadriceps"
+    ],
+    "multiarticular": true
+  },
+  "sit_up": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "step_up_alto": {
+    "principal": [
+      "gluteos",
+      "cuadriceps"
+    ],
+    "ayuda": [
       "aductores"
     ],
     "multiarticular": true
@@ -860,6 +1899,23 @@
       "aductores"
     ],
     "multiarticular": true
+  },
+  "swing_kettlebell": {
+    "principal": [
+      "isquios",
+      "gluteos"
+    ],
+    "ayuda": [
+      "espaldaBaja"
+    ],
+    "multiarticular": true
+  },
+  "triceps_cuerda": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
   },
   "triceps_mancuerna": {
     "principal": [
@@ -882,6 +1938,20 @@
     "ayuda": [],
     "multiarticular": false
   },
+  "triceps_polea_invertido": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "triceps_polea_una_mano": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
   "triceps_sobre_cabeza": {
     "principal": [
       "triceps"
@@ -890,6 +1960,31 @@
     "parte": "tricepsLarga",
     "multiarticular": false
   },
+  "triceps_sobre_cabeza_una_mano": {
+    "principal": [
+      "triceps"
+    ],
+    "ayuda": [],
+    "parte": "tricepsLarga",
+    "multiarticular": false
+  },
+  "v_ups": {
+    "principal": [
+      "abdomen"
+    ],
+    "ayuda": [],
+    "multiarticular": false
+  },
+  "zancada_cruzada": {
+    "principal": [
+      "gluteos",
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "aductores"
+    ],
+    "multiarticular": true
+  },
   "zancada_inversa": {
     "principal": [
       "cuadriceps",
@@ -897,6 +1992,27 @@
     ],
     "ayuda": [
       "aductores"
+    ],
+    "multiarticular": true
+  },
+  "zancada_inversa_deficit": {
+    "principal": [
+      "gluteos",
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "isquios",
+      "aductores"
+    ],
+    "multiarticular": true
+  },
+  "zancada_lateral": {
+    "principal": [
+      "aductores",
+      "cuadriceps"
+    ],
+    "ayuda": [
+      "gluteos"
     ],
     "multiarticular": true
   },
@@ -911,6 +2027,16 @@
     "multiarticular": true
   },
   "zancadas_caminando": {
+    "principal": [
+      "cuadriceps",
+      "gluteos"
+    ],
+    "ayuda": [
+      "aductores"
+    ],
+    "multiarticular": true
+  },
+  "zancadas_smith": {
     "principal": [
       "cuadriceps",
       "gluteos"
