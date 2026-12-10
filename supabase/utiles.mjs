@@ -123,9 +123,10 @@ export const sinCeremoniaDeRango = (page, uid) => page.evaluate((u) => localStor
 
 /**
  * TERMINAR LA SESIÓN EN LA APP (9/12): desde ese día es siempre el botón grande, que se mantiene apretado un segundo,
- * falte o no algo de la lista. Se lo mantiene un poco más, por las veces que la página va lenta.
+ * falte o no algo de la lista. Como una persona, se lo mantiene hasta que se va, no un tiempo fijo: con dos páginas
+ * abiertas el reloj de un segundo de la app tardaba 1,3 a 1,5 s y 1,5 s fijos lo soltaban antes (probar-juntos, 10/12).
  */
-export async function terminarManteniendo(page, ms = 1500) {
+export async function terminarManteniendo(page, ms = 6000) {
   const boton = page.getByTestId('terminar-grande').filter({ visible: true }).first();
   await boton.waitFor({ timeout: 30000 });
   await boton.scrollIntoViewIfNeeded();
@@ -134,7 +135,7 @@ export async function terminarManteniendo(page, ms = 1500) {
   const caja = await boton.boundingBox();
   await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(ms);
+  await boton.waitFor({ state: 'detached', timeout: ms }).catch(() => {});
   await page.mouse.up();
 }
 
