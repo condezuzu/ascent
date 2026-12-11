@@ -198,8 +198,15 @@ try {
   const chico = page.getByText(TX.sesion.terminar, { exact: true }).filter({ visible: true });
   const cuales = async () => [await chico.count() > 0, await grande.count()];
   const conUnoSinHacer = await cuales();
-  await page.getByLabel(TX.inicio.sumarSerie).first().click({ timeout: 30000 });
+  // 11/12, a pedido: se prende (toma color) recién con la rutina de hoy hecha. Lo que se mira es la opacidad de la capa de color.
+  const prendido = async () => Number(await page.getByTestId('terminar-prendido').first().evaluate((n) => getComputedStyle(n).opacity));
+  await grande.scrollIntoViewIfNeeded();
   await page.waitForTimeout(900);
+  await page.screenshot({ path: join(SALIDA, '4b-terminar-apagado.png') });
+  const apagadoAntes = await prendido();
+  await page.getByLabel(TX.inicio.sumarSerie).first().click({ timeout: 30000 });
+  await page.waitForTimeout(1500);
+  chequear('«Terminar entrenamiento» apagado con algo de la rutina sin hacer, y prendido al terminarla', [apagadoAntes < 0.05, (await prendido()) > 0.95], [true, true]);
   // 5/12: con la última serie de lo último contada ya es el grande, sin «Terminar serie» antes; ese queda de enlace.
   const terminarSerie = page.getByText(TX.sesion.terminarSerie, { exact: true }).filter({ visible: true });
   // Enlace: uno solo, y sin la fila grande del − y «Terminar serie».
@@ -210,6 +217,7 @@ try {
   await page.waitForTimeout(900);
   await page.screenshot({ path: join(SALIDA, '5-terminar-grande.png') });
   const caja = await grande.boundingBox();
+  chequear('más chico (11/12): 46 de alto, angosto y al medio, no de borde a borde', [Math.round(caja.height) <= 48, caja.width < 300, Math.abs(caja.x + caja.width / 2 - 195) <= 2], [true, true, true]);
   // Devuelve cuánto estuvo apretado: lo del medio (una foto) cuenta dentro de los `ms`, no se suma.
   const apretar = async (ms, alMedio) => {
     await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
