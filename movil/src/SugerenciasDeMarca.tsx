@@ -8,6 +8,7 @@ import { useTema } from './useTema';
 import { Text } from './Texto';
 import { L } from './fuentes';
 import Tocable from './Tocable';
+import Surgir from './Surgir';
 
 /**
  * "¿LO GUARDO COMO MARCA?", en el resumen nativo. Qué se propone lo decide
@@ -20,16 +21,16 @@ export default function SugerenciasDeMarca({ bloques, unidad }: { bloques: unkno
   return (
     <View style={estilos.todo} onStartShouldSetResponder={() => true}>
       {lista.map((s) => (
-        <View key={s.ejercicio} style={estilos.una}>
+        <Surgir key={s.ejercicio} style={estilos.una}>
           <Text style={estilos.texto}>
             {(s.antes === null ? T.marcaSugerida.primera : T.marcaSugerida.puedeSerMarca)(pesoCorto(s.peso, unidad), unidad, s.nombre)}
           </Text>
           {s.estado === 'guardada' || s.estado === 'fallo' ? (
-            <Text style={estilos.hecho}>{s.estado !== 'guardada'
+            <Surgir><Text style={estilos.hecho}>{s.estado !== 'guardada'
                 ? T.marcaSugerida.fallo
                 : s.esNueva
                   ? T.marcaSugerida.guardadaEsNueva
-                  : T.marcaSugerida.guardada}</Text>
+                  : T.marcaSugerida.guardada}</Text></Surgir>
           ) : s.reps === undefined ? (
             <>
               <Text style={estilos.cuantas}>{T.marcaSugerida.cuantas}</Text>
@@ -45,7 +46,7 @@ export default function SugerenciasDeMarca({ bloques, unidad }: { bloques: unkno
               </View>
             </>
           ) : null}
-        </View>
+        </Surgir>
       ))}
     </View>
   );
