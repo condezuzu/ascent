@@ -20,11 +20,11 @@ const LUZ = 60;
  * Al tocarlo dice «Mantén para terminar» y se llena; soltado antes de tiempo no pasa nada y el texto sigue un momento.
  * Completo, termina con un destello. Con VoiceOver, que no puede mantener, hace la pregunta de siempre.
  */
-export default function MantenerParaTerminar({ ocupado, alTerminar, alPreguntar }: { ocupado: boolean; alTerminar: () => Promise<void>; alPreguntar: () => void }) {
+export default function MantenerParaTerminar({ ocupado, prendido, alTerminar, alPreguntar }: { ocupado: boolean; prendido: boolean; alTerminar: () => Promise<void>; alPreguntar: () => void }) {
   useTema();
   const [avisa, setAvisa] = useState(false);
   const [ancho, setAncho] = useState(0);
-  const [crece, lleno, cambio, luz] = useRef([0, 0, 0, 0].map((x) => new Animated.Value(x))).current;
+  const [crece, lleno, cambio, luz, prende] = useRef([0, 0, 0, 0, prendido ? 1 : 0].map((x) => new Animated.Value(x))).current;
   const quieto = useRef(false);
   const listo = useRef(false);
   const relojes = useRef<{ fin?: ReturnType<typeof setTimeout>; aviso?: ReturnType<typeof setTimeout>; cierre?: ReturnType<typeof setTimeout> }>({});
@@ -43,6 +43,10 @@ export default function MantenerParaTerminar({ ocupado, alTerminar, alPreguntar 
       [r.fin, r.aviso, r.cierre].forEach((x) => clearTimeout(x));
     };
   }, [crece]);
+
+  useEffect(() => {
+    Animated.timing(prende, { toValue: prendido ? 1 : 0, duration: quieto.current ? 1 : 600, easing: LLEGA, useNativeDriver: true }).start();
+  }, [prendido, prende]);
 
   const textoA = (v: number) => Animated.timing(cambio, { toValue: v, duration: quieto.current ? 1 : 180, easing: LLEGA, useNativeDriver: true }).start();
 
@@ -120,7 +124,11 @@ export default function MantenerParaTerminar({ ocupado, alTerminar, alPreguntar 
         onAccessibilityTap={alPreguntar}
         onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
       >
-        <FondoOctogonal relleno={C.claro} luz={C.claro} corte={12} />
+        <FondoOctogonal relleno={C.superficie} superficie borde={C.bordeOcto} corte={12} />
+        {/* SE PRENDE CON LA RUTINA DE HOY HECHA (11/12, a pedido); hasta entonces, apagado. */}
+        <Animated.View testID="terminar-prendido" pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: prende }]}>
+          <FondoOctogonal relleno={C.claro} luz={C.claro} corte={12} />
+        </Animated.View>
         {/* DE BORDE A BORDE, CON LAS ESQUINAS CORTADAS (5/12, «los lados no se llenan»): un octágono quieto que se
             destapa de izquierda a derecha. La ventana avanza y su contenido retrocede lo mismo. */}
         {ancho > 0 && (
@@ -132,10 +140,10 @@ export default function MantenerParaTerminar({ ocupado, alTerminar, alPreguntar 
         )}
         <View style={estilos.textos}>
           <Animated.View style={{ opacity: cambio.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
-            <Text style={estilos.texto}>{ocupado ? T.sesion.guardando : T.sesion.terminarEntrenamiento}</Text>
+            <Text style={[estilos.texto, prendido && estilos.textoPrendido]}>{ocupado ? T.sesion.guardando : T.sesion.terminarEntrenamiento}</Text>
           </Animated.View>
           <Animated.View style={[estilos.encima, { opacity: cambio }]} testID={avisa ? 'terminar-avisa' : undefined}>
-            <Text style={estilos.texto}>{T.sesion.mantenParaTerminar}</Text>
+            <Text style={[estilos.texto, prendido && estilos.textoPrendido]}>{T.sesion.mantenParaTerminar}</Text>
           </Animated.View>
         </View>
       </Tocable>
@@ -146,9 +154,11 @@ export default function MantenerParaTerminar({ ocupado, alTerminar, alPreguntar 
 const estilos = conTema(() => StyleSheet.create({
   caja: { marginTop: 16 },
   luz: { position: 'absolute', left: '50%', top: '50%', width: LUZ, height: LUZ, marginLeft: -LUZ / 2, marginTop: -LUZ / 2 },
-  boton: { minHeight: 60, alignItems: 'center', justifyContent: 'center' },
+  // Chico y al medio (11/12, a pedido: «está muy grande»).
+  boton: { minHeight: 46, paddingHorizontal: 30, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   ventana: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' },
   textos: { alignItems: 'center', justifyContent: 'center' },
   encima: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  texto: { color: C.fondo, fontSize: 17, fontWeight: '600' },
+  texto: { color: C.tinta, fontSize: 15, fontWeight: '600' },
+  textoPrendido: { color: C.fondo },
 }));
