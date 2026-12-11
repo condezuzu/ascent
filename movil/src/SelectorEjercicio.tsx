@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import type { Ejercicio } from '@nucleo/tipos';
 import { GRUPOS_PROPIOS, ORDEN_ZONAS, buscarEjercicios, gruposDeZona, nombreDeGrupo, sinAcentos, zonaDeGrupo, type Zona } from '@nucleo/ejercicios';
 import { disponible } from '@nucleo/esquema';
@@ -21,6 +21,8 @@ import { Text, TextInput } from './Texto';
 import { L } from './fuentes';
 import { R } from './roles';
 import Tocable from './Tocable';
+import AnimacionDeEjercicio, { useAnimaciones, usePaso, type Cuadros } from './AnimacionDeEjercicio';
+import { LLEGA, sinMovimiento } from './movimiento';
 
 /**
  * ELEGIR ENTRE CIEN EJERCICIOS, NAVEGANDO. El mismo árbol que la web
@@ -42,6 +44,94 @@ function Fila({ texto, extra, elegido, onPress }: { texto: string; extra?: strin
       <Text style={[estilos.filaTexto, elegido && estilos.elegido]} numberOfLines={1}>{texto}</Text>
       {extra !== undefined && <Text style={estilos.extra}>{extra}</Text>}
     </Tocable>
+  );
+}
+
+const CHICA = 48;
+const GRANDE = 190;
+const ALTO_PERSIANA = GRANDE + 14;
+const ALTO_FILA = 58;
+
+/**
+ * UN EJERCICIO, CON SU ANIMACIÓN CHICA (9/12, la «3 + 1» de la galería 39). El nombre se elige de un toque, como
+ * siempre; la chica se toca y se abre grande debajo, como una persiana, con «Usar». Sin ventana encima: «si sale el
+ * pop-up siento que es medio molesto». Un propio no tiene dibujo: queda solo el nombre.
+ */
+function FilaEjercicio({
+  ejercicio,
+  extra,
+  elegido,
+  cuadros,
+  esperando,
+  paso,
+  abierta,
+  alAbrir,
+  alElegir,
+  alAbrirse,
+}: {
+  ejercicio: Ejercicio;
+  extra?: string;
+  elegido?: boolean;
+  cuadros?: Cuadros;
+  esperando: boolean;
+  paso: Animated.Value;
+  abierta: boolean;
+  alAbrir: () => void;
+  alElegir: () => void;
+  alAbrirse: (y: number) => void;
+}) {
+  useTema();
+  return (
+    <>
+      <View style={[estilos.filaConDibujo, abierta && estilos.filaAbierta]}>
+        {cuadros ? (
+          <Tocable testID={`ver-${ejercicio.id}`} style={[estilos.chica, abierta && estilos.oculta]} onPress={alAbrir} accessibilityRole="button" accessibilityLabel={T.ejercicios.comoSeHace}>
+            <AnimacionDeEjercicio cuadros={cuadros} paso={paso} lado={CHICA} />
+          </Tocable>
+        ) : (
+          esperando && <View style={estilos.chica} />
+        )}
+        <Tocable style={estilos.filaNombre} onPress={alElegir} accessibilityRole="button">
+          <Text style={[estilos.filaTexto, (elegido || abierta) && estilos.elegido]} numberOfLines={1}>{ejercicio.nombre}</Text>
+          {extra !== undefined && <Text style={estilos.extra}>{extra}</Text>}
+        </Tocable>
+      </View>
+      {cuadros && <Persiana abierta={abierta} cuadros={cuadros} paso={paso} alUsar={alElegir} alAbrirse={alAbrirse} />}
+    </>
+  );
+}
+
+function Persiana({ abierta, cuadros, paso, alUsar, alAbrirse }: { abierta: boolean; cuadros: Cuadros; paso: Animated.Value; alUsar: () => void; alAbrirse: (y: number) => void }) {
+  useTema();
+  const [alto] = useState(() => new Animated.Value(0));
+  const y = useRef(0);
+  // La grande se monta al abrir y se desmonta cuando terminó de cerrarse: montadas todas serían 3 dibujos más por fila.
+  const [montada, setMontada] = useState(false);
+  useEffect(() => {
+    if (abierta) setMontada(true);
+    let vivo = true;
+    void sinMovimiento().then((quieto) => {
+      if (!vivo) return;
+      Animated.timing(alto, { toValue: abierta ? 1 : 0, duration: quieto ? 1 : abierta ? 320 : 220, easing: LLEGA, useNativeDriver: false }).start(({ finished }) => {
+        if (finished && vivo && !abierta) setMontada(false);
+        // Ya abierta del todo: antes, la hoja todavía no tiene lugar para correrse hasta abajo.
+        if (finished && vivo && abierta) alAbrirse(y.current);
+      });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [abierta, alto]);
+  if (!montada) return null;
+  return (
+    <Animated.View testID={abierta ? 'persiana-ejercicio' : undefined} onLayout={(e) => (y.current = e.nativeEvent.layout.y)} style={[estilos.persiana, { height: alto.interpolate({ inputRange: [0, 1], outputRange: [0, ALTO_PERSIANA] }) }]}>
+      <View style={estilos.persianaAdentro}>
+        <AnimacionDeEjercicio cuadros={cuadros} paso={paso} lado={GRANDE} />
+        <Tocable testID="usar-ejercicio" style={estilos.usar} onPress={alUsar} accessibilityRole="button">
+          <Text style={estilos.usarTexto}>{T.ejercicios.usar}</Text>
+        </Tocable>
+      </View>
+    </Animated.View>
   );
 }
 
@@ -114,6 +204,7 @@ function SelectorEjercicio({
 
   function elegir(id: string | null, mide?: 'series' | 'tiempo') {
     setBusqueda('');
+    setAbierto(null);
     setCreando(null);
     alElegir(id, mide);
     alCerrar();
@@ -139,6 +230,29 @@ function SelectorEjercicio({
   // Con uno que ya se llama así, no se ofrece crear otro igual.
   const hayIgual = hallados.coinciden.some((e) => sinAcentos(e.nombre) === sinAcentos(busqueda));
 
+  // Las animaciones de lo que está a la vista, y la que está abierta (una sola a la vez).
+  const delGrupo = grupo ? ejercicios.filter((e) => e.grupo === grupo) : [];
+  const aLaVista = grupo ? delGrupo : zona || creando ? [] : busqueda.trim() !== '' ? [...hallados.coinciden, ...hallados.parecidos] : delDots;
+  const { dibujos, esperando } = useAnimaciones(aLaVista.map((e) => e.grupo));
+  const paso = usePaso(visible);
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const [verEntero, setVerEntero] = useState<{ y: number; alto: number } | null>(null);
+  const fila = (e: Ejercicio) => (
+    <FilaEjercicio
+      key={e.id}
+      ejercicio={e}
+      extra={ultimos[e.id]}
+      elegido={e.id === valor}
+      cuadros={dibujos[e.id]}
+      esperando={esperando(e.grupo)}
+      paso={paso}
+      abierta={abierto === e.id}
+      alAbrir={() => setAbierto(abierto === e.id ? null : e.id)}
+      alElegir={() => elegir(e.id)}
+      alAbrirse={(y) => setVerEntero({ y: y - ALTO_FILA, alto: ALTO_FILA + ALTO_PERSIANA })}
+    />
+  );
+
   function abrirZona(z: Zona) {
     const suyos = gruposDeZona(z, grupos);
     setZona(z);
@@ -157,7 +271,7 @@ function SelectorEjercicio({
 
 
   return (
-    <Hoja visible={visible} alCerrar={alCerrar}>
+    <Hoja visible={visible} alCerrar={alCerrar} verEntero={verEntero}>
       <View style={estilos.cabecera}>
         {zona && (
           <Tocable onPress={volver} style={estilos.volver} accessibilityLabel={T.general.volver}>
@@ -233,16 +347,12 @@ function SelectorEjercicio({
 
       {!zona && !creando && busqueda.trim() !== '' && (
         <>
-          {hallados.coinciden.map((e) => (
-            <Fila key={e.id} texto={e.nombre} extra={ultimos[e.id]} elegido={e.id === valor} onPress={() => elegir(e.id)} />
-          ))}
+          {hallados.coinciden.map(fila)}
           {hallados.coinciden.length === 0 && <Text style={estilos.nota}>{T.ejercicios.nadaConEseNombre}</Text>}
           {/* Antes de los parecidos y no al final: debajo de doce quedaba fuera de la pantalla. */}
           {conPropios && !hayIgual && <Fila texto={T.ejercicios.agregarPropio(busqueda.trim())} onPress={() => setCreando({ nombre: busqueda.trim(), grupo: null })} />}
           {hallados.parecidos.length > 0 && <Text style={estilos.rotulo}>{T.ejercicios.parecidos}</Text>}
-          {hallados.parecidos.map((e) => (
-            <Fila key={e.id} texto={e.nombre} extra={ultimos[e.id]} elegido={e.id === valor} onPress={() => elegir(e.id)} />
-          ))}
+          {hallados.parecidos.map(fila)}
         </>
       )}
 
@@ -250,9 +360,7 @@ function SelectorEjercicio({
         <>
           <Fila texto={T.sesion.sinEjercicio} onPress={() => elegir(null)} />
           <Text style={estilos.rotulo}>{T.marca.cuentanDots}</Text>
-          {delDots.map((e) => (
-            <Fila key={e.id} texto={e.nombre} extra={ultimos[e.id]} elegido={e.id === valor} onPress={() => elegir(e.id)} />
-          ))}
+          {delDots.map(fila)}
           <View style={estilos.separa} />
           {ORDEN_ZONAS.filter((z) => gruposDeZona(z, grupos).length > 0).map((z) => (
             <Fila key={z} texto={T.ejercicios[z]} extra="›" onPress={() => abrirZona(z)} />
@@ -275,10 +383,7 @@ function SelectorEjercicio({
           su grupo: press de banca en pecho, sentadilla en piernas, peso muerto
           en espalda. Su `orden` bajo (10/20/30) los deja primeros del grupo.
           Antes se filtraban con `!e.cuenta_dots` y faltaban donde uno los busca. */}
-      {grupo &&
-        ejercicios
-          .filter((e) => e.grupo === grupo)
-          .map((e) => <Fila key={e.id} texto={e.nombre} extra={ultimos[e.id]} elegido={e.id === valor} onPress={() => elegir(e.id)} />)}
+      {delGrupo.map(fila)}
 
       <Tocable
         style={estilos.cancelar}
@@ -311,6 +416,16 @@ const estilos = conTema(() => StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: C.linea,
   },
+  filaConDibujo: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: C.linea },
+  filaAbierta: { borderBottomColor: 'transparent' },
+  filaNombre: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: ALTO_FILA },
+  // Un poco hacia la izquierda: el dibujo tiene aire propio y así el nombre no queda lejos del borde.
+  chica: { width: CHICA, height: CHICA, marginLeft: -6 },
+  oculta: { opacity: 0 },
+  persiana: { overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: C.linea },
+  persianaAdentro: { height: ALTO_PERSIANA, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginLeft: -8 },
+  usar: { borderWidth: 1.5, borderColor: C.tinta, borderRadius: 999, paddingVertical: 9, paddingHorizontal: 20 },
+  usarTexto: { color: C.tinta, fontSize: 15 },
   // `flexShrink`: con el peso al lado, un nombre largo se corta él y no empuja el número afuera.
   filaTexto: { color: C.sub, fontSize: 16, flexShrink: 1, paddingRight: 12 },
   elegido: { color: C.tinta, fontWeight: '600' },

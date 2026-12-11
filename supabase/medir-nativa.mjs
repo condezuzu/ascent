@@ -9,7 +9,7 @@
 // Una cuenta descartable, que se borra al final.
 import { chromium } from 'playwright';
 import { createClient } from '@supabase/supabase-js';
-import { limiteDeSonda, pasarLaEntradaNativa, borrarCuentaDePrueba } from './utiles.mjs';
+import { limiteDeSonda, pasarLaEntradaNativa, borrarCuentaDePrueba, terminarManteniendo } from './utiles.mjs';
 import { TEXTOS_ES as T } from '../nucleo/textos.ts';
 
 limiteDeSonda(12);
@@ -124,9 +124,7 @@ async function unaCorrida(nav) {
   r.descansoMsTrabado = enDescanso.ms;
   await page.getByText(T.descanso.saltar, { exact: true }).last().click().catch(() => {});
   await page.waitForTimeout(800);
-  await page.getByText('Terminar', { exact: true }).last().click().catch(() => {});
-  await page.waitForTimeout(500);
-  await page.getByText('Terminar', { exact: true }).last().click().catch(() => {});
+  await terminarManteniendo(page).catch(() => {});
   await page.waitForTimeout(2000);
   await page.context().close();
   return r;

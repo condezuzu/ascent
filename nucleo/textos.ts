@@ -500,6 +500,9 @@ const ES = {
     // ¿YA ESTÁ? Antes de crear uno que significa lo mismo que otro ("press plano" y Press de banca).
     yaEsta: (nombre: string) => `Ya está: «${nombre}».`,
     usarEse: 'Usar ese',
+    // La animación de cada ejercicio (9/12, galería 39): la chica se toca y se abre grande, con «Usar».
+    comoSeHace: 'Cómo se hace',
+    usar: 'Usar',
     crearIgual: 'Crear igual',
     queMusculo: '¿Qué entrena?',
     crear: 'Agregar',

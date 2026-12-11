@@ -21,7 +21,7 @@ import { createClient } from '@supabase/supabase-js';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { pasarLaEntrada, pasarLaEntradaNativa, limiteDeSonda, borrarCuentaDePrueba } from './utiles.mjs';
+import { pasarLaEntrada, pasarLaEntradaNativa, limiteDeSonda, borrarCuentaDePrueba, terminarManteniendo } from './utiles.mjs';
 import { T } from '../nucleo/textos.ts';
 import { TOQUE_REPETIDO_MS } from '../movil/src/toques.ts';
 
@@ -332,8 +332,10 @@ async function correr(app) {
     await ctx.setOffline(true);
     await dosToquesEnElMas();
     await ctx.setOffline(false);
-    await tocar('Terminar');
-    await tocar('Terminar'); // la confirmación
+    if (app === 'web') {
+      await tocar('Terminar');
+      await tocar('Terminar'); // la confirmación
+    } else await terminarManteniendo(page);
     await page.getByText(/Listo por hoy/i).first().waitFor({ timeout: 60000 });
   });
 

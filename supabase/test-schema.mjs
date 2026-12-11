@@ -13561,10 +13561,16 @@ console.log('\n175. El peso por modo en el teléfono: la copia del perfil tiene 
   const { readFileSync: leerSel } = await import('node:fs');
   const sel197 = sinComentarios(leerSel(new URL('../movil/src/SelectorEjercicio.tsx', import.meta.url), 'utf8'));
   chequear('la lista de ejercicios lo muestra al lado de cada nombre, en la unidad de la persona', [
+    // Desde el 9/12 las cuatro listas pasan por la misma fila (la de la animación).
     (sel197.match(/extra=\{ultimos\[e\.id\]\}/g) ?? []).length,
+    (sel197.match(/\.map\(fila\)/g) ?? []).length,
     /pesoEnLaLista\(m\.peso, unidad\), claveDeEtiqueta\(m\.carga, id\)/.test(sel197),
     /leerRecordados\(\)\.then\(poner\)\.then\(\(\) => recordadosAlDia\(supabase\)\)\.then\(poner\)/.test(sel197),
-  ], [4, true, true]);
+  ], [1, 4, true, true]);
+  // 9/12: la web ponía «Biceps» y «Gluteos» (la clave con mayúscula); desde la 109 hay grupos con tilde.
+  const conClave = ['src/components/SeccionVolumen.tsx', 'movil/src/SelectorEjercicio.tsx', 'src/components/SelectorEjercicio.tsx']
+    .filter((r) => /grupo\.charAt\(0\)\.toUpperCase\(\)/.test(sinComentarios(leerSel(new URL('../' + r, import.meta.url), 'utf8'))));
+  chequear('el nombre de un grupo sale de nombreDeGrupo, nunca de su clave con mayúscula', [conClave, T166.ejercicios.grupos.gluteos], [[], 'Glúteos']);
 
   // ---- EL CABLEADO: las DOS apps guardan la copia donde cargan el perfil ----
   // `compartido/` la lee desde las dos; si una sola la escribe, en la otra todo
@@ -20978,7 +20984,8 @@ console.log('\n309. Subir el peso: la regla de la sección de Moss también en e
   // Desde el 1/12 se cambia ahí mismo (G1); lo que hace cada opción lo prueba probar-lista-de-hoy, por la pantalla.
   chequear('la lista de hoy está siempre en la sesión; adentro, lo que sigue se cambia ahí mismo, sin el editor de antes', [
     /<Fantasma testID="lista-de-hoy" texto=\{T\.sesion\.verLista\} dato=\{[^}]+\} alTocar=\{\(\) => setLista\(true\)\} estilo=\{globoDelMasVisible \? estilos\.bajoElGlobo : undefined\} \/>/.test(blo309),
-    /useListaDeHoy\(estado, visible\)/.test(lista309) && /useListaDeHoy\(estado, true\)/.test(blo309) && /useListaDeHoy\(sesion\.estado\.bloques, sesion\.estado\.corriendo\)/.test(sinComentarios(deBug('movil', 'src', 'Inicio.tsx'))),
+    // Inicio ya no la usa: desde el 9/12 Terminar es siempre el grande.
+    /useListaDeHoy\(estado, visible\)/.test(lista309) && /useListaDeHoy\(estado, true\)/.test(blo309),
     /MiRutina|editar-este-dia/.test(lista309) || /soloElDia|diaSolo|editar-este-dia/.test(mr309),
     (await import('node:fs')).existsSync(join(aca179, '..', 'movil', 'src', 'HojaDeRutina.tsx')),
   ], [true, true, false, false]);

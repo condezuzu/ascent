@@ -128,6 +128,15 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   toques tus lugares (`logros_elegidos`) son tus tres mejores de fuerza, una por zona, y se ponen al día solas; la que
   sacas no vuelve. **Solo en la app**: la web sigue con las de marca. Sin tarjeta de Novedades. Sondas:
   `probar-medallas` (las tres solas, sacarla y que no vuelva, el ranking del amigo), sección 354 de `test:db`.
+- **Tanda B del 8/12: el catálogo por músculo** (a pedido; **publicada el 9/12**: a8ac980, OTA a la 7, grupo iOS
+  09e93955, y a la 10, 4f667ac4, de 1caf3e1 = 3f0b77e + a8ac980, anotada en build-8-nativo como c808c66; después la
+  migración 109, aplicada; test:real entero antes en la copia sin Metas, 58 bien y una de tiempos en `probar-rir` que
+  sola pasó). Doce categorías para elegir y para el propio: pecho, espalda, hombros, bíceps, tríceps, cuádriceps,
+  isquiotibiales, glúteos, «Abductores / Aductores», gemelos, core y cardio; 263 ejercicios (151 nuevos, al menos 20
+  por categoría). Moss publicó antes su parte (los grupos finos y `catalogoMuscular.json` de 238 claves). Stats por
+  músculo, «Tu año», el resumen del año y el título del día siguen en los seis grupos de antes (`grupoGrueso`). Para
+  sacar la OTA de una copia, `movil/node_modules` tiene que ser una instalación propia (`npm ci`): con un enlace a
+  la carpeta principal la huella da otra (3c8e8332) y el publicador la frena.
 - **Tanda A del 8/12: al abrir, todo ya está** (a pedido; **publicada el 8/12**: d85e992, OTA a la 7, grupo iOS
   0fcbee9a, y a la 10, 6936e043, de 3f0b77e = 141ff02 + d85e992, anotada en build-8-nativo como a86164a; test:real
   entero antes en la copia sin Metas, 58 bien y una de tiempos en `probar-forma` que sola pasó y quedó esperando las

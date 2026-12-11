@@ -21,6 +21,7 @@ import {
   type MarcaParaMaximo,
   type SesionConBloques,
 } from '@nucleo/volumen';
+import { nombreDeGrupo } from '@nucleo/ejercicios';
 import HojaDelDia from '@/components/HojaDelDia';
 import { T } from '@nucleo/textos';
 
@@ -293,7 +294,7 @@ export default function SeccionVolumen({
                   aria-expanded={abiertoGrupo}
                   onClick={() => setPlegados((p) => ({ ...p, [clave]: !abiertoGrupo }))}
                 >
-                  <span>{g.grupo ? g.grupo.charAt(0).toUpperCase() + g.grupo.slice(1) : T.marca.cuentanDots}</span>
+                  <span>{g.grupo ? nombreDeGrupo(g.grupo) : T.marca.cuentanDots}</span>
                   <span className="apagado">
                     {T.volumen.conPesoDe(g.conPeso, g.filas.length)} {abiertoGrupo ? '▾' : '›'}
                   </span>
