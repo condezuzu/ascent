@@ -128,6 +128,14 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   toques tus lugares (`logros_elegidos`) son tus tres mejores de fuerza, una por zona, y se ponen al día solas; la que
   sacas no vuelve. **Solo en la app**: la web sigue con las de marca. Sin tarjeta de Novedades. Sondas:
   `probar-medallas` (las tres solas, sacarla y que no vuelva, el ranking del amigo), sección 354 de `test:db`.
+- **Terminar siempre manteniendo y las animaciones del selector** (aprobados el 9/12; **publicados el 11/12**:
+  62a74ce, OTA a la 7, grupo iOS 6450b24d, y a la 10, d9feb64a, de c09d2ab = 1caf3e1 + 62a74ce, anotada en
+  build-8-nativo como 236f71f; test:real entero antes en la copia sin Metas, todo bien). «Terminar entrenamiento» es
+  siempre el grande que se mantiene, falte o no algo de la lista (la pregunta queda para VoiceOver). En el selector,
+  cada ejercicio con su animación chica; tocada, se abre grande debajo con «Usar». Los 263 dibujos van como 12 assets
+  `.xml` (bajados del servidor, los 12 de la 10 llegan bien). La web nombra los grupos con `nombreDeGrupo`. Las
+  pruebas mantienen Terminar hasta que se va: con dos páginas el reloj de 1 s de la app tarda hasta 1,5 s.
+  `bajar-paquete` necesita los `assetRequestHeaders` de la parte `extensions` del manifiesto (sin ellos, 403).
 - **Tanda B del 8/12: el catálogo por músculo** (a pedido; **publicada el 9/12**: a8ac980, OTA a la 7, grupo iOS
   09e93955, y a la 10, 4f667ac4, de 1caf3e1 = 3f0b77e + a8ac980, anotada en build-8-nativo como c808c66; después la
   migración 109, aplicada; test:real entero antes en la copia sin Metas, 58 bien y una de tiempos en `probar-rir` que
