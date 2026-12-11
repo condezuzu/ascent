@@ -128,6 +128,11 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   toques tus lugares (`logros_elegidos`) son tus tres mejores de fuerza, una por zona, y se ponen al día solas; la que
   sacas no vuelve. **Solo en la app**: la web sigue con las de marca. Sin tarjeta de Novedades. Sondas:
   `probar-medallas` (las tres solas, sacarla y que no vuelva, el ranking del amigo), sección 354 de `test:db`.
+- **«Terminar entrenamiento» más chico, que se prende** (a pedido el 11/12; **publicado el 11/12**: 953719c, OTA a la
+  7, grupo iOS 1211bd19, y a la 10, 8d5c71b2, de 391e7da = c09d2ab + 953719c, anotada en build-8-nativo como e1a04b0;
+  test:real entero antes en la copia sin Metas: 59 bien y dos de tiempos, `probar-juntos` (un `fill` que no llegó) y
+  `probar-entrar-con-todo` («Tu año»), que solas pasan). 46 de alto, al medio; apagado mientras falta algo de la lista
+  de hoy, toma el color en 0,6 s al completarla. Los dos paquetes bajados del servidor lo tienen y no Metas.
 - **Terminar siempre manteniendo y las animaciones del selector** (aprobados el 9/12; **publicados el 11/12**:
   62a74ce, OTA a la 7, grupo iOS 6450b24d, y a la 10, d9feb64a, de c09d2ab = 1caf3e1 + 62a74ce, anotada en
   build-8-nativo como 236f71f; test:real entero antes en la copia sin Metas, todo bien). «Terminar entrenamiento» es
