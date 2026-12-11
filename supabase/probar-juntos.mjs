@@ -14,7 +14,7 @@
 //   node --env-file=.env.local supabase/probar-juntos.mjs [api]
 import { TEXTOS_ES } from '../nucleo/textos.ts';
 import { createClient } from '@supabase/supabase-js';
-import { limiteDeSonda, pasarLaEntradaNativa, borrarCuentaDePrueba } from './utiles.mjs';
+import { limiteDeSonda, pasarLaEntradaNativa, borrarCuentaDePrueba, terminarManteniendo } from './utiles.mjs';
 
 // Dos navegadores esperando a que el otro haga algo: si uno no llega, esto no
 // puede quedar colgado para siempre. Ver la sección 123 de `test:db`.
@@ -253,8 +253,7 @@ try {
       chequear('lo de B quedó intacto: una sesión corriendo, una serie, de press de banca', ses.map((x) => [x.estado, x.series, (x.bloques ?? []).map((b) => [b.ejercicio, b.series])]), [['corriendo', 1, [['press_banca', 1]]]]);
 
       // B termina: A deja de verlo.
-      await pb.getByText('Terminar', { exact: true }).last().click({ timeout: 30000 });
-      await pb.getByText('Terminar', { exact: true }).last().click({ timeout: 30000 });
+      await terminarManteniendo(pb);
       const seFue = await pa.getByTestId('juntos-en-vivo').first().waitFor({ state: 'detached', timeout: 45000 }).then(() => true, () => false);
       chequear('B termina y A deja de verlo en "Entrenando contigo"', seFue, true);
       const yaNoEntrena = await pa.getByText(`${B.nombre} está entrenando`, { exact: true }).first().waitFor({ state: 'detached', timeout: 30000 }).then(() => true, () => false);

@@ -13,7 +13,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './utiles.mjs';
+import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, terminarManteniendo } from './utiles.mjs';
 
 limiteDeSonda(10);
 
@@ -108,8 +108,7 @@ try {
     }
   }
   await page.waitForTimeout(1500);
-  await texto('Terminar').click({ timeout: 30000 });
-  await texto('Terminar').click({ timeout: 30000 });
+  await terminarManteniendo(page);
   await page.getByTestId('ventana-rutina').first().waitFor({ timeout: 30000 });
   await page.screenshot({ path: join(SALIDA, 'ventana.png') });
   await page.getByTestId('ventana-rutina-nueva').first().click();

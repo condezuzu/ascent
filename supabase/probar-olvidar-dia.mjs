@@ -12,7 +12,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './utiles.mjs';
+import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, terminarManteniendo } from './utiles.mjs';
 
 limiteDeSonda(8);
 
@@ -64,8 +64,7 @@ async function sesionDePress() {
   await page.waitForTimeout(1500);
   const no = page.getByText('No', { exact: true }).first();
   if (await page.getByText(/La guardo como marca/i).first().isVisible().catch(() => false)) await no.click().catch(() => {});
-  await texto('Terminar').click({ timeout: 30000 });
-  await texto('Terminar').click({ timeout: 30000 });
+  await terminarManteniendo(page);
   await page.getByText(/Listo por hoy/i).first().waitFor({ timeout: 60000 });
 }
 try {

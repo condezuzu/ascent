@@ -35,7 +35,7 @@ import { chromium } from 'playwright';
 import { createClient } from '@supabase/supabase-js';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { limiteDeSonda, pasarLaEntradaNativa, borrarCuentaDePrueba } from './utiles.mjs';
+import { limiteDeSonda, pasarLaEntradaNativa, borrarCuentaDePrueba, terminarManteniendo } from './utiles.mjs';
 
 // Lo que espera para siempre no falla: desaparece. Ver la seccion 123.
 limiteDeSonda(15);
@@ -366,7 +366,7 @@ await mirar('con la red de vuelta', () => texto('Inicio').click());
 
 // ---- 5. CERRAR LA SESIÓN Y LAS HOJAS QUE CUELGAN ----
 await mirar('sesión: terminar', async () => {
-  await tocarSiEsta('Terminar');
+  await terminarManteniendo(page).catch(() => {});
   await page.waitForTimeout(1500);
 });
 await mirar('anotar el peso', () => tocarSiEsta('Anotar peso'));

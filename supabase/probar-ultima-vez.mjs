@@ -18,7 +18,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './utiles.mjs';
+import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, terminarManteniendo } from './utiles.mjs';
 
 limiteDeSonda(8);
 
@@ -85,8 +85,7 @@ async function entrar() {
   await page.waitForTimeout(2500);
 }
 async function terminar() {
-  await texto('Terminar').click({ timeout: 30000 });
-  await texto('Terminar').click({ timeout: 30000 });
+  await terminarManteniendo(page);
   await page.waitForTimeout(2500);
   await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 120000 });
 }

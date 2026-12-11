@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import sharp from 'sharp';
-import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, sinCeremoniaDeRango } from './utiles.mjs';
+import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, sinCeremoniaDeRango, terminarManteniendo } from './utiles.mjs';
 
 limiteDeSonda(20);
 
@@ -298,9 +298,7 @@ try {
     await medir(page, r, 'descanso');
     await page.getByText(TX.descanso.saltar, { exact: true }).last().click({ timeout: 8000 });
     await page.waitForTimeout(900);
-    await texto(TX.sesion.terminar).click({ timeout: 20000 });
-    await page.waitForTimeout(1000);
-    await texto(TX.sesion.terminar).click({ timeout: 20000 });
+    await terminarManteniendo(page);
     await page.getByText(TX.sesion.resumenTitulo, { exact: true }).first().waitFor({ timeout: 30000 });
     await page.waitForTimeout(1500);
     await medir(page, r, 'resumen');

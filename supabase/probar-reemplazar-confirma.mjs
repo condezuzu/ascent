@@ -12,7 +12,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './utiles.mjs';
+import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, terminarManteniendo } from './utiles.mjs';
 
 limiteDeSonda(8);
 
@@ -70,8 +70,7 @@ try {
   await page.getByText(/^Dominadas · /).first().waitFor({ timeout: 30000 });
   await page.getByLabel('Sumar una serie').first().click();
   await page.waitForTimeout(2000);
-  await texto('Terminar').click({ timeout: 30000 });
-  await texto('Terminar').click({ timeout: 30000 });
+  await terminarManteniendo(page);
   await page.getByTestId('ventana-rutina').first().waitFor({ timeout: 30000 });
   const antes = await guardada();
 

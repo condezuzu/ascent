@@ -12,7 +12,7 @@ import { createClient } from '@supabase/supabase-js';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './utiles.mjs';
+import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, terminarManteniendo } from './utiles.mjs';
 
 limiteDeSonda(12);
 
@@ -112,10 +112,7 @@ try {
   await foto('entrenando-rueda');
   await page.waitForTimeout(900);
   chequear('al sumar, se llena un puntito', await llenos(), 1);
-  const terminar = texto(TX.sesion.terminar);
-  await terminar.click({ timeout: 10000 });
-  await page.waitForTimeout(700);
-  await terminar.click({ timeout: 10000 });
+  await terminarManteniendo(page);
   await page.waitForTimeout(2200);
 
   console.log('El número grande de Inicio');

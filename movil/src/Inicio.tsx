@@ -52,7 +52,6 @@ import { diaDeLaSesion } from '@nucleo/subir';
 import { dejarDeEntrenar, invitarAlGrupo } from '@compartido/enVivo';
 import { irAPestana } from './irAPestana';
 import MantenerParaTerminar from './MantenerParaTerminar';
-import { useListaDeHoy } from './useListaDeHoy';
 import PesoHoja from './PesoHoja';
 import TimbreDePildora from './TimbreDePildora';
 import { pasadoDe, queMuestraLaPildora } from '@nucleo/avisoDescanso';
@@ -497,7 +496,6 @@ export default function Inicio({
     // rango: es el camino mas comun de los tres en un gimnasio.
     if (r) setSubida(subidaDeRango(rachaVista.current, r.racha));
   }, { repintarCadaSegundo: false });
-  const deHoy = useListaDeHoy(sesion.estado.bloques, sesion.estado.corriendo);
   // La marca de la serie: la pregunta va en el bloque y la marca nueva, en el cajón sobre la racha.
   const marca = useMarcaEnElMomento(sesion.estado.bloques, sesion.estado.inicio);
   // Un bloque con cronómetro o con minutos solo puede ser cardio.
@@ -1091,13 +1089,9 @@ export default function Inicio({
             </>
           ) : (
             <Surgir demora={MS.terminar}>
-              {deHoy.completa ? (
-                // CON TODO LO DE LA LISTA HECHO, CRECE (30/11, D + B de la galería 35): ya no hay + que tocar doce veces.
-                <MantenerParaTerminar ocupado={sesion.estado.ocupado} alTerminar={terminarEntrenamiento} alPreguntar={() => setTerminando(true)} />
-              ) : (
-                // Un enlace (2/11, «Cifras»): lo sólido de esta pantalla es el +, que se toca doce veces.
-                <Fantasma texto={T.sesion.terminar} alTocar={() => setTerminando(true)} estilo={estilos.terminar} />
-              )}
+              {/* SIEMPRE EL QUE SE MANTIENE (9/12, a pedido: «que tenga siempre el mismo efecto»), falte o no algo de
+                  la lista. La pregunta de abajo queda para VoiceOver, que no puede mantener. */}
+              <MantenerParaTerminar ocupado={sesion.estado.ocupado} alTerminar={terminarEntrenamiento} alPreguntar={() => setTerminando(true)} />
             </Surgir>
           )}
         </View>
@@ -1404,7 +1398,6 @@ const estilos = conTema(() => StyleSheet.create({
   tiraBajoVidas: { marginTop: 14 },
   alFondo: { marginTop: 'auto' },
   // Pegado a «Ver lista» y «Editar la rutina» (5/11, a pedido). El que baja con el globo del + a la vista es «Editar la rutina».
-  terminar: { marginTop: 8 },
   filaTerminar: { flexDirection: 'row', gap: 8, marginTop: 18 },
   terminarAhora: { width: 116, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
   terminarAhoraTexto: { color: C.tinta, fontSize: 15 },

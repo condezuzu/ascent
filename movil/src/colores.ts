@@ -185,6 +185,9 @@ export function luz(color: string, opacidad: number, radio: number) {
 /** Un botón que no se puede tocar. Más bajo y el texto oscuro sobre el sólido del rango 1 pierde el piso de 4,5:1. */
 export const DESHABILITADO = 0.85;
 
+/** Los músculos en las animaciones de los ejercicios (galería 39): el que más trabaja, el que sigue y el que ayuda. */
+export const MUSCULOS = { m1: '#F0443A', m2: '#FF8A1F', m3: '#FFD23F' };
+
 /** Lo que separa un texto del motor cuando el planeta le pasa por detrás. */
 export const HALO = {
   textShadowColor: 'rgba(5, 6, 10, 0.95)',

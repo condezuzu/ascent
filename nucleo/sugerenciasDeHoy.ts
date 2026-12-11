@@ -17,7 +17,7 @@ export type EntradaDeHoy = {
   deuda: 'sinDeuda' | 'baja' | 'media' | 'alta' | null;
   /** Cuánto necesitas dormir, en minutos: lo que elegiste o lo de fábrica. */
   necesidad: number;
-  /** A qué hora acostarte esta noche, en minutos desde la medianoche (el periodo de melatonina de Moss). */
+  /** A qué hora acostarte esta noche, en minutos desde la medianoche (la de los avisos, horasDeSueno). */
   acostarse: number | null;
   /** Lo comido ayer contra la meta de ayer, con los tres macros; sin datos, null. */
   ayer: {

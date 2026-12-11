@@ -16,7 +16,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './utiles.mjs';
+import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, terminarManteniendo } from './utiles.mjs';
 
 limiteDeSonda(6);
 
@@ -146,16 +146,14 @@ try {
   await page.waitForTimeout(1000);
 
   // La última sesión con una serie de 7: no llega al objetivo. Se vuelve a entrar con el historial nuevo.
-  await texto(TX.sesion.terminar).click({ timeout: 30000 });
-  await texto(TX.sesion.terminar).click({ timeout: 30000 });
+  await terminarManteniendo(page);
   await page.waitForTimeout(2500);
   ultimaSerie = 7;
   await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 120000 });
   await pasarLaEntradaNativa(page).catch(() => {});
   await entrar();
   chequear('con una serie de 7 en la sesión anterior, no parpadea ni avisa', [await globito(), await page.getByTestId('peso-parpadea').count()], [null, 0]);
-  await texto(TX.sesion.terminar).click({ timeout: 30000 });
-  await texto(TX.sesion.terminar).click({ timeout: 30000 });
+  await terminarManteniendo(page);
   await page.waitForTimeout(2500);
 
   // EDITARLA DE VERDAD EN MEDIO DEL ENTRENAMIENTO: sin dobles, en un navegador limpio. La rutina real tiene sentadilla
