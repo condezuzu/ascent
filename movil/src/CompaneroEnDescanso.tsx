@@ -6,6 +6,7 @@ import { nombreVisible } from '@nucleo/propios';
 import { useUniones } from './useUniones';
 import { useNombresDeEjercicios } from './useNombresDeEjercicios';
 import Avatar from './Avatar';
+import Surgir from './Surgir';
 import { C, conTema } from './colores';
 import { useTema } from './useTema';
 import { Text } from './Texto';
@@ -36,7 +37,7 @@ export default function CompaneroEnDescanso({ visible, ahora }: { visible: boole
         const r = renglonDe(u, ahora - recibidoEn);
         const ejercicio = r.ejercicio ? nombreVisible(r.ejercicio, nombres[r.ejercicio], '…') : T.sesion.sinEjercicio;
         return (
-          <View key={u.id} style={estilos.fila}>
+          <Surgir key={u.id} style={estilos.fila}>
             <Avatar url={u.otro.avatar_url} nombre={u.otro.username} tam={34} />
             <View style={{ flex: 1 }}>
               {/* La cuenta va en el renglón del nombre: al costado le sacaba ancho al detalle y se cortaba. */}
@@ -58,7 +59,7 @@ export default function CompaneroEnDescanso({ visible, ahora }: { visible: boole
                 {r.sinDatos ? T.social.enVivoSinDatos : T.social.enVivoSerie(ejercicio, r.serie, r.meta)}
               </Text>
             </View>
-          </View>
+          </Surgir>
         );
       })}
     </View>

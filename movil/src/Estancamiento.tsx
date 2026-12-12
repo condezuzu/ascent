@@ -11,6 +11,7 @@ import { useRecargarAlVolver } from './irAPestana';
 import { Text } from './Texto';
 import { L } from './fuentes';
 import Tocable from './Tocable';
+import Aparece from './Aparece';
 
 /**
  * EL AVISO DE ESTANCAMIENTO, en la app nativa. Uno, o ninguno. El mismo que
@@ -73,6 +74,7 @@ export default function Estancamiento({
   const nombre = (id: string) => ejercicios.find((e) => e.id === id)?.nombre ?? id;
 
   return (
+    <Aparece>
     <View style={[estilos.aviso, { borderColor: conAlfa(paleta.principal, 0.45) }]}>
       {senal.tipo === 'sesion_mas_corta' ? (
         <View>
@@ -98,6 +100,7 @@ export default function Estancamiento({
         <Text style={estilos.descartar}>{T.estancamiento.descartar}</Text>
       </Tocable>
     </View>
+    </Aparece>
   );
 }
 

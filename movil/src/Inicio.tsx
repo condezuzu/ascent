@@ -1059,7 +1059,7 @@ export default function Inicio({
             }
           />
           </Surgir>
-          {sesion.estado.porUbicacion && <Text style={estilos.nota}>{T.inicio.sesionSola}</Text>}
+          {sesion.estado.porUbicacion && <Aparece><Text style={estilos.nota}>{T.inicio.sesionSola}</Text></Aparece>}
 
           {terminando ? (
             <>
@@ -1175,6 +1175,7 @@ export default function Inicio({
               abrir. Solo si hubo entrenamiento con bloques: un día a mano no
               tiene resumen que mostrar. */}
           {bloquesDeHoy && bloquesDeHoy.length > 0 && (
+            <Aparece>
             <Tocable
               onPress={() => {
                 const series = bloquesDeHoy.reduce((t, b) => t + (b.series ?? 0), 0);
@@ -1193,18 +1194,21 @@ export default function Inicio({
                 <Text style={estilos.verResumenTexto}>{T.inicio.verResumen}</Text>
               </View>
             </Tocable>
+            </Aparece>
           )}
           {/* Y ACÁ SE INSISTE CON EL PUNTO DEL GIMNASIO: pegado al día que se
               acaba de anotar a mano, que es el único momento en que la oferta
               se puede demostrar en vez de explicar. Tres veces como mucho, una
               por día; la regla está en `nucleo/insistirGimnasio.ts`. */}
           {insistirGimnasio && (
+            <Aparece>
             <InsistirGimnasio
               alMarcar={() => {
                 irAPestana('ajustes');
                 pedirResaltarGimnasio();
               }}
             />
+            </Aparece>
           )}
         </>
       ) : (

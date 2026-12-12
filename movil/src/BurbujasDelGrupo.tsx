@@ -9,6 +9,7 @@ import { grupoDelAmigo, pedirUnirse, type GrupoDelAmigo, type RespuestaDeInvitar
 import { supabase } from './supabase';
 import Avatar from './Avatar';
 import Aparece from './Aparece';
+import Surgir from './Surgir';
 import Tocable from './Tocable';
 import { irAPestana, useRecargarAlVolver } from './irAPestana';
 import { C, conTema, conAlfa } from './colores';
@@ -90,8 +91,8 @@ export default function BurbujasDelGrupo({
             </Tocable>
           )}
           {amigos.map((a) => (
+            <Surgir key={a.id}>
             <Tocable
-              key={a.id}
               testID="burbuja-amigo"
               style={estilos.burbuja}
               onPress={() => tocar(a)}
@@ -105,6 +106,7 @@ export default function BurbujasDelGrupo({
                 {a.username}
               </Text>
             </Tocable>
+            </Surgir>
           ))}
         </ScrollView>
       </Aparece>

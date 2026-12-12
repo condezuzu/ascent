@@ -20851,9 +20851,9 @@ console.log('\n307. El cardio: un cronómetro que cuenta para arriba, y la dista
   // contando para arriba después, y la distancia que llega a la base.
   const blo307 = sinCom307(deBug('movil', 'src', 'Bloque.tsx'));
   chequear('antes de arrancar, el reloj en 0:00 y la meta de la rutina; los minutos se corrigen recién después de la vuelta', [
-    /esTiempo && !corriendoCardio && estado\.hechas === 0 && \(\s*<View testID="cronometro-cardio-quieto"/.test(blo307),
+    /esTiempo && !corriendoCardio && estado\.hechas === 0 && \(\s*(?:<Surgir>\s*)?<View testID="cronometro-cardio-quieto"/.test(blo307),
     /\{cronoLindo\(0\)\}/.test(blo307),
-    /esTiempo && !corriendoCardio && estado\.hechas > 0 && \(\s*<View testID="minutos-de-cardio"/.test(blo307),
+    /esTiempo && !corriendoCardio && estado\.hechas > 0 && \(\s*(?:<Surgir>\s*)?<View testID="minutos-de-cardio"/.test(blo307),
   ], [true, true, true]);
 }
 console.log('\n308. Las vidas: se dibujan las tres, también la que falta ganar (21/10)');
