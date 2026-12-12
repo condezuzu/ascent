@@ -132,6 +132,8 @@
 //      cuadro, y Ajustes y Social completos al llegar (8/12).
 //  60. probar-animaciones — en el selector, cada ejercicio con su animación chica que se mueve sola; el nombre elige
 //      de un toque, la chica abre la grande debajo (entera a la vista) y «Usar» la elige (9/12).
+//  61. probar-microanimaciones — lo que aparecía de golpe ahora entra: el globo del +, «Terminar serie» en el + y
+//      «Sumar otra», medidos cuadro por cuadro desde que aparecen (11/12).
 //
 // NECESITA LOS DOS DEV SERVERS PRENDIDOS: la web en :3020 y la nativa en
 // :8090. No los levanta: compilar mientras otro dev server corre es justo lo
@@ -214,6 +216,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'un propio creado en plena sesión', archivo: 'probar-propio-en-la-sesion.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'al abrir la app, todo ya está', archivo: 'probar-entrar-con-todo.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'las animaciones de los ejercicios en el selector', archivo: 'probar-animaciones.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: 'lo que aparecía de golpe, con su microanimación', archivo: 'probar-microanimaciones.mjs', args: [], navegador: true }]),
 ];
 
 if (!soloApi) {

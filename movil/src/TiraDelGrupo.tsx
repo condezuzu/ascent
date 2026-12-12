@@ -8,6 +8,7 @@ import { irAPestana } from './irAPestana';
 import { C, conTema } from './colores';
 import { useTema } from './useTema';
 import Aparece from './Aparece';
+import Surgir from './Surgir';
 import { Text } from './Texto';
 import { L } from './fuentes';
 import Tocable from './Tocable';
@@ -39,7 +40,8 @@ export default function TiraDelGrupo({ uniones, recibidoEn }: { uniones: Union[]
                     ? '…'
                     : T.social.tiraSerie(r.serie, r.meta || 0);
               return (
-                <View key={u.otro.id} style={estilos.persona}>
+                // Cada uno que se suma entra solo; los que ya estaban no se mueven.
+                <Surgir key={u.otro.id} style={estilos.persona}>
                   <Avatar url={u.otro.avatar_url} nombre={u.otro.username} tam={26} />
                   <View>
                     <Text style={estilos.nombre} numberOfLines={1}>
@@ -47,7 +49,7 @@ export default function TiraDelGrupo({ uniones, recibidoEn }: { uniones: Union[]
                     </Text>
                     <Text style={[estilos.que, r.descanso !== null && estilos.descansa]}>{que}</Text>
                   </View>
-                </View>
+                </Surgir>
               );
             })
           }

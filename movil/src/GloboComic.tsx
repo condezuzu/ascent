@@ -6,6 +6,7 @@ import { useTema } from './useTema';
 import { Text } from './Texto';
 import FondoOctogonal from './FondoOctogonal';
 import Tocable from './Tocable';
+import { DESPLAZA, LLEGA, sinMovimiento } from './movimiento';
 
 /**
  * EL GLOBO DE CÓMIC (15/10, aprobado en la galería): el globito de siempre, del
@@ -37,11 +38,17 @@ export default function GloboComic({
   const cerrando = useRef(false);
   const [ancho, setAncho] = useState(0);
   const [anchoGlobo, setAnchoGlobo] = useState(0);
+  const [viaja, setViaja] = useState(false);
   const medido = ancho > 0 && anchoGlobo > 0;
 
   // Aparece recién medido: centrado sin medir saltaría de lugar.
   useEffect(() => {
-    if (medido) Animated.timing(opacidad, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+    if (!medido) return;
+    // Baja desde lo que explica, como si saliera de la cola (11/12, «microanimaciones»). Quieto con «Reducir movimiento».
+    void sinMovimiento().then((quieto) => {
+      setViaja(!quieto);
+      Animated.timing(opacidad, { toValue: 1, duration: quieto ? 220 : 280, easing: LLEGA, useNativeDriver: true }).start();
+    });
   }, [medido, opacidad]);
 
   function cerrar() {
@@ -59,7 +66,7 @@ export default function GloboComic({
 
   return (
     <View style={estilos.ancla} pointerEvents="box-none">
-      <Animated.View style={[estilos.capa, { top: 9 - subir, opacity: opacidad }]} pointerEvents="box-none" onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
+      <Animated.View style={[estilos.capa, { top: 9 - subir, opacity: opacidad, transform: [{ translateY: viaja ? opacidad.interpolate({ inputRange: [0, 1], outputRange: [-DESPLAZA, 0] }) : 0 }] }]} pointerEvents="box-none" onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
         <Tocable
           testID={testID}
           onLayout={(e) => setAnchoGlobo(e.nativeEvent.layout.width)}

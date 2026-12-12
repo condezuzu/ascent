@@ -23,6 +23,7 @@ import { LLEGA } from './movimiento';
 export default function Surgir({
   indice = 0,
   demora,
+  desde = SURGIR_PX,
   style,
   children,
 }: {
@@ -30,6 +31,8 @@ export default function Surgir({
   demora?: number;
   /** La posición en la lista: de ahí sale cuándo le toca entrar. */
   indice?: number;
+  /** De dónde viene: negativo baja desde arriba (un globo que sale de lo que explica). */
+  desde?: number;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
@@ -61,7 +64,7 @@ export default function Surgir({
         style,
         {
           opacity: t,
-          transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [SURGIR_PX, 0] }) }],
+          transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [desde, 0] }) }],
         },
       ]}
     >

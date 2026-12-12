@@ -24,6 +24,7 @@ import CampoPeso from './CampoPeso';
 import CampoReps from './CampoReps';
 import CampoDistancia from './CampoDistancia';
 import Aparece from './Aparece';
+import Surgir from './Surgir';
 import Tocable from './Tocable';
 import FondoOctogonal from './FondoOctogonal';
 
@@ -52,7 +53,7 @@ import { irAPestana } from './irAPestana';
 import { pedirEntrenamiento } from './abrirEntrenamiento';
 import { useListaDeHoy } from './useListaDeHoy';
 import Tic from './Tic';
-import { LLEGA } from './movimiento';
+import { DESPLAZA, LLEGA } from './movimiento';
 import Svg, { Line } from 'react-native-svg';
 
 /**
@@ -444,6 +445,7 @@ export default function Bloque({
         {/* LA ÚLTIMA VEZ (12/11, galería 21): un botón con la fecha; lo de antes se ve solo al tocarlo.
             Solo con «Mostrar la última vez» prendido en Ajustes. VoiceOver dice el renglón entero. */}
         {verUltimaVez && !!estado.ejercicio && !!ultimaVez && ultimaVez.series > 0 && (
+          <Surgir style={estilos.alMedio}>
           <Tocable
             testID="ultima-vez"
             style={estilos.chip}
@@ -454,39 +456,48 @@ export default function Bloque({
           >
             <Text style={estilos.chipTexto}>↺ {fechaCorta(ultimaVez.fecha)}</Text>
           </Tocable>
+          </Surgir>
         )}
       </View>
       {/* Flota: no empuja nada de lo que hay abajo. */}
       <View style={estilos.ancla}>
+        {/* LOS GLOBOS BAJAN DESDE LO QUE LOS ABRIÓ (11/12, «microanimaciones»), como los de la primera vez. */}
         {ultimaAbierta && verUltimaVez && !!ultimaVez && (
+          <Surgir desde={-DESPLAZA} style={StyleSheet.absoluteFill}>
           <Tocable testID="ultima-vez-abierta" style={[estilos.globo, estilos.globoUltima]} onPress={() => setUltimaAbierta(false)}>
             <Text style={estilos.globoTitulo}>{fechaLinda(ultimaVez.fecha)}</Text>
             {seriesDeLaUltimaVez(ultimaVez, unidad).map((l, i) => (
               <Text key={i} style={estilos.globoSerie}>{l}</Text>
             ))}
           </Tocable>
+          </Surgir>
         )}
       </View>
 
 
       {corriendoCardio && (
+        <Surgir>
         <View testID="cronometro-cardio" style={estilos.cardio}>
           <Text style={estilos.cardioReloj}>{cronoLindo(segundosDeCardio)}</Text>
           <Text style={estilos.cardioNota}>{T.sesion.cardioCorriendo}</Text>
         </View>
+        </Surgir>
       )}
 
       {/* UN CRONÓMETRO, NO UN TIMER (21/10, a pedido): antes de arrancar se veía «20 min» con
           − y +, que se leía como una cuenta para atrás. Ahora el reloj está en 0:00 y los minutos
           de la rutina, si los hay, son la meta. Se corrigen recién después de la vuelta. */}
       {esTiempo && !corriendoCardio && estado.hechas === 0 && (
+        <Surgir>
         <View testID="cronometro-cardio-quieto" style={estilos.cardio}>
           <Text style={[estilos.cardioReloj, estilos.cardioQuieto]}>{cronoLindo(0)}</Text>
           <Text style={estilos.cardioNota}>{estado.minutos ? T.sesion.cardioMeta(estado.minutos) : T.sesion.cardioCuentaArriba}</Text>
         </View>
+        </Surgir>
       )}
 
       {esTiempo && !corriendoCardio && estado.hechas > 0 && (
+        <Surgir>
         <View testID="minutos-de-cardio" style={estilos.minutos} accessibilityLabel={T.sesion.minutosDeCardio}>
           <Tocable hitSlop={10} style={estilos.minutosPaso} onPress={() => alElegirMinutos?.(Math.max(1, Math.ceil(minutos / 5) * 5 - 5))} accessibilityLabel="−5">
             <Text style={estilos.minutosPasoTexto}>−</Text>
@@ -496,6 +507,7 @@ export default function Bloque({
             <Text style={estilos.minutosPasoTexto}>+</Text>
           </Tocable>
         </View>
+        </Surgir>
       )}
       {/* LA DISTANCIA DE LA VUELTA (21/10), con la migración 95. */}
       {esTiempo && !corriendoCardio && estado.hechas > 0 && conDistancia && alElegirDistancia && (
@@ -564,6 +576,7 @@ export default function Bloque({
       {/* «Rep. en Reserva»: flota debajo de las metas y no empuja nada. */}
       <View style={estilos.ancla}>
         {rirAbierto && conRir && alElegirRir && (
+          <Surgir desde={-DESPLAZA} style={StyleSheet.absoluteFill}>
           <View testID="rir-abierto" style={[estilos.globo, estilos.globoRir]}>
             <Text style={estilos.globoTitulo}>{T.sesion.rirTitulo}</Text>
             <View style={estilos.rirFila}>
@@ -583,6 +596,7 @@ export default function Bloque({
               ))}
             </View>
           </View>
+          </Surgir>
         )}
       </View>
       {!esTiempo && metaEscrita !== null && (
@@ -635,9 +649,11 @@ export default function Bloque({
       <View style={estilos.ancla}>
         {/* Con el RIR abierto se corre: su globo cae en el mismo lugar. */}
         {parpadea && subirPeso && !rirAbierto && (
+          <Surgir desde={-DESPLAZA} style={StyleSheet.absoluteFill}>
           <Tocable testID="globito-subir" style={[estilos.globo, estilos.globoSubir]} onPress={() => alElegirPeso(subirPeso.siguiente)} accessibilityRole="button">
             <Text style={estilos.globoSubirTexto}>↑ {T.sesion.puedesSubirA(pesoCorto(subirPeso.siguiente, unidad), unidad)}</Text>
           </Tocable>
+          </Surgir>
         )}
       </View>
       {/* La primera vez que parpadea, qué quiere decir: debajo del globito, sin correr nada. */}
@@ -657,6 +673,7 @@ export default function Bloque({
 
       {/* CON QUÉ LO HACÉS, la primera vez. No bloquea: el + anda igual. */}
       {preguntar && actual && (
+        <Aparece>
         <View style={estilos.pregunta}>
           <Text style={estilos.preguntaTexto}>{T.sesion.conQueLoHaces(actual.nombre)}</Text>
           <View style={estilos.opciones}>
@@ -668,10 +685,12 @@ export default function Bloque({
           </View>
           <Text style={estilos.nota}>{T.sesion.conQueNota}</Text>
         </View>
+        </Aparece>
       )}
 
       {/* ¿DE CUÁL ERAN? Se cambió de ejercicio con series sin cerrar. */}
       {aDonde !== undefined && (
+        <Aparece>
         <View style={estilos.pregunta}>
           <Text style={estilos.preguntaTexto}>{T.sesion.deCual(estado.hechas)}</Text>
           <View style={estilos.opciones}>
@@ -695,6 +714,7 @@ export default function Bloque({
             </Tocable>
           </View>
         </View>
+        </Aparece>
       )}
 
       {/* El cardio no tiene meta de series: solo el total. */}
@@ -736,7 +756,10 @@ export default function Bloque({
           </Tocable>
           <Tocable style={[estilos.mas, estilos.masCerrar]} onPress={cerrarBloque}>
             <FondoOctogonal relleno={C.claro} luz={C.claro} corte={CORTE} />
-            <Text style={estilos.cerrarTexto}>{T.sesion.terminarSerie}</Text>
+            {/* El + se vuelve «Terminar serie»: el botón queda y la palabra entra. */}
+            <Surgir>
+              <Text style={estilos.cerrarTexto}>{T.sesion.terminarSerie}</Text>
+            </Surgir>
           </Tocable>
         </View>
       ) : (
@@ -770,6 +793,7 @@ export default function Bloque({
       {debajoDelMas}
 
       {oferta && (
+        <Aparece>
         <Tocable
           testID="la-proxima-mas"
           style={[estilos.subir, marcada && estilos.subirPrendido]}
@@ -783,9 +807,11 @@ export default function Bloque({
             {marcada ? T.sesion.proximaMasMarcada(enUnidad(pasoDelCampo(oferta.peso, unidad, 1) ?? oferta.peso)) : T.sesion.proximaMas}
           </Text>
         </Tocable>
+        </Aparece>
       )}
 
       {esTiempo && !corriendoCardio && estado.hechas > 0 && (
+        <Surgir>
         <Fantasma
           testID="cardio-terminar"
           texto={T.sesion.cardioTerminar}
@@ -794,15 +820,16 @@ export default function Bloque({
             setLista(true);
           }}
         />
+        </Surgir>
       )}
       {/* Quien se olvidó del cronómetro anota los minutos a mano. */}
       {esTiempo && !corriendoCardio && estado.hechas === 0 && (
-        <Fantasma testID="cardio-sin-cronometro" texto={T.sesion.cardioSinCronometro} alTocar={sumar} />
+        <Surgir><Fantasma testID="cardio-sin-cronometro" texto={T.sesion.cardioSinCronometro} alTocar={sumar} /></Surgir>
       )}
       {/* Una segunda vuelta de cardio en el mismo bloque no suma minutos: se corrigen arriba. */}
-      {cumplida && !esTiempo && deHoy.completa && <Fantasma texto={T.sesion.terminarSerie} alTocar={cerrarBloque} />}
+      {cumplida && !esTiempo && deHoy.completa && <Aparece><Fantasma texto={T.sesion.terminarSerie} alTocar={cerrarBloque} /></Aparece>}
       {cumplida && !esTiempo && (
-        <Fantasma texto={T.sesion.sumarOtra} alTocar={sumar} />
+        <Aparece><Fantasma texto={T.sesion.sumarOtra} alTocar={sumar} /></Aparece>
       )}
       {/* LA LISTA DE HOY (22/11, a pedido): siempre a mano, también antes de la primera serie; adentro está lo hecho, lo
           que sigue y «Editar este día». */}
@@ -1028,6 +1055,7 @@ const estilos = conTema(() => StyleSheet.create({
   chipTexto: { color: C.sub, fontSize: 12, fontFamily: L.dato },
   chipTextoPrendido: { color: C.tinta },
   ancla: { height: 0, zIndex: 20, elevation: 20 },
+  alMedio: { alignSelf: 'center' },
   globo: { position: 'absolute', backgroundColor: C.globo, borderWidth: 1, borderColor: C.bordeGlobo, borderRadius: 2, padding: 12 },
   globoUltima: { top: 6, right: 0, minWidth: 180, gap: 4 },
   globoRir: { top: 6, left: 0, right: 0, gap: 8 },
