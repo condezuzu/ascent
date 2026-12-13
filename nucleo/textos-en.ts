@@ -1650,7 +1650,6 @@ export const EN: Textos = {
     mensaje: (anio: number, dias: number, toneladas: number | null, horas: number | null) =>
       [`My ${anio} in Ascent: ${dias} days training`, toneladas ? `${toneladas} tonnes moved` : '', horas ? `${horas} hours` : ''].filter(Boolean).join(', ') + '.',
     cerrar: 'Close',
-    verAntes: 'See my year (with today’s data)',
     sinResumen: 'No summary yet: it takes 10 trained days.',
     noCargo: "Couldn't load your year. Try again.",
   },

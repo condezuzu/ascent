@@ -2404,7 +2404,6 @@ const ES = {
     mensaje: (anio: number, dias: number, toneladas: number | null, horas: number | null) =>
       [`Mi ${anio} en Ascent: ${dias} días entrenando`, toneladas ? `${toneladas} toneladas movidas` : '', horas ? `${horas} horas` : ''].filter(Boolean).join(', ') + '.',
     cerrar: 'Cerrar',
-    verAntes: 'Ver mi año (con lo de hoy)',
     sinResumen: 'Todavía no hay resumen: hacen falta 10 días entrenados.',
     noCargo: 'No se pudo traer tu año. Prueba de nuevo.',
   },

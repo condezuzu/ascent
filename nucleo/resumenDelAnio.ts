@@ -13,21 +13,22 @@ import { numeroDeRango, type ConfigDescanso } from './reglas.ts';
 import type { DiaDeSemana } from './rutinas.ts';
 import { kilosDelBloque, leerBloques, type Catalogo, type MarcaParaMaximo, type SesionConBloques } from './volumen.ts';
 
-/** Del 25/12 a las 00:00 (la fecha del teléfono), cuántos días se ve. */
-// Del 1/12 al 8/1 (adelantado el 3/12, a pedido: los resúmenes de Spotify y YouTube salen en diciembre).
-export const SE_VE_DESDE = '12-01';
+// Del 20/12 al 8/1 (13/12, a pedido: «más o menos la fecha en la que todas las apps tiran su resumen»).
+export const SE_VE_DESDE = '12-20';
 export const SE_VE_HASTA = '01-08';
+/** El de 2026 se sacó el 13/12, a pedido, ya visto; el primero que sale solo es el de 2027. */
+export const PRIMER_ANIO = 2027;
 /** Con menos días entrenados no hay resumen. */
 export const DIAS_MINIMOS = 10;
 
 const navidad = (anio: number) => `${anio}-12-25`;
 
-/** El año cuyo resumen se ve hoy; fuera del 1/12 al 8/1, null. El año sale de la fecha: no se escribe en ningún lado. */
+/** El año cuyo resumen se ve hoy; fuera del 20/12 al 8/1, null. El año sale de la fecha: no se escribe en ningún lado. */
 export function anioALaVista(hoy: string): number | null {
   const a = Number(hoy.slice(0, 4));
   const dia = hoy.slice(5);
-  if (dia >= SE_VE_DESDE) return a;
-  return dia <= SE_VE_HASTA ? a - 1 : null;
+  const cual = dia >= SE_VE_DESDE ? a : dia <= SE_VE_HASTA ? a - 1 : null;
+  return cual !== null && cual >= PRIMER_ANIO ? cual : null;
 }
 
 /** Hasta dónde cuenta: hoy, mientras no termine el año (se va sumando); desde el 25/12, el 24/12. */
@@ -40,7 +41,7 @@ export type Periodo = { anio: number; desde: string; hasta: string };
 
 /**
  * Lo que cuenta el resumen de `anio`, con los dos extremos: el primero desde el alta («no sabemos lo que pasó
- * antes»), los siguientes de Navidad a Navidad. `hasta` es el 24/12, u hoy para verlo antes (Diagnóstico).
+ * antes»), los siguientes de Navidad a Navidad. `hasta` es el 24/12, u hoy para verlo antes (el enlace de las pruebas).
  */
 export function periodoDelAnio(anio: number, alta: string, hasta = restarDias(navidad(anio), 1)): Periodo | null {
   const desde = alta > navidad(anio - 1) ? alta : navidad(anio - 1);

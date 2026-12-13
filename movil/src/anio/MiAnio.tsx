@@ -31,7 +31,7 @@ export default function MiAnio({ antes, alCerrar }: { antes: boolean; alCerrar: 
       .then(([d, quieto]) => {
         Quieto.si = quieto;
         setEstado(d ?? 'sin');
-        // Abierto de verdad (no el adelanto de Diagnóstico): el aviso de Inicio ya no sale.
+        // Abierto de verdad (no el enlace de las pruebas): el aviso de Inicio ya no sale.
         if (d && !antes) void plataforma.almacenamiento.guardar(claveAnioAbierto(d.uid, d.resumen.periodo.anio), '1').catch(() => {});
       })
       .catch(() => setEstado('error'));

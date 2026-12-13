@@ -4,7 +4,7 @@ import { volverOInicio } from '../src/volver';
 
 /**
  * `/mi-anio` — el resumen del año, a pantalla entera. Se llega desde Novedades en Ajustes y desde el aviso de Inicio;
- * `?antes=1` es el adelanto de Diagnóstico, con lo de hoy.
+ * `?antes=1` es el enlace de las pruebas (probar-mi-anio), con lo de hoy: ya no hay botón que lleve acá.
  */
 export default function Pantalla() {
   const router = useRouter();
