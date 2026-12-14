@@ -20,7 +20,7 @@ import { eventos } from '@compartido/eventos';
 import { DIA_CAMBIO, SUBIO_RANGO } from '@compartido/gimnasio';
 import { guardarPerfilCache } from '@compartido/cache';
 import LogrosAlLado from './logros/LogrosAlLado';
-import { puestasDe } from './logros/usoDeLogros';
+import { LOGROS_PUESTOS, puestasDe } from './logros/usoDeLogros';
 import { useRecargarAlVolver } from './irAPestana';
 import { useMisMedallas } from '@compartido/misMedallas';
 import { CERRO_SOLA } from './VigilanteDeGimnasio';
@@ -625,7 +625,10 @@ export default function Inicio({
   const [puestas, setPuestas] = useState<(string | null)[]>([]);
   const miId = cargado?.perfil.id;
   useEffect(() => {
-    if (miId) void puestasDe(miId).then(setPuestas).catch(() => undefined);
+    if (!miId) return;
+    const pedir = () => void puestasDe(miId).then(setPuestas).catch(() => undefined);
+    pedir();
+    return eventos.escuchar(LOGROS_PUESTOS, pedir);
   }, [miId, medallas, vueltas]);
 
   // «INVITAR A UN GRUPO» (29/10): el grupo es de quien entrena, así que primero empieza a entrenar.

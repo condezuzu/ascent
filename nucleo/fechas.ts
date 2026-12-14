@@ -35,6 +35,12 @@ export function fechaCorta(iso: string): string {
   return `${d.getDate()}/${d.getMonth() + 1}`;
 }
 
+/** «9 dic 2026»: el día que se ganó la medalla, en el sello de la foto (galería 40). */
+export function fechaDelSello(iso: string): string {
+  const d = deISO(iso);
+  return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`;
+}
+
 export function fechaLinda(iso: string): string {
   const d = deISO(iso);
   return T.fechas.delMes(d.getDate(), MESES[d.getMonth()]);

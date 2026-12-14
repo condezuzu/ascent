@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { disponible } from '@nucleo/esquema';
-import type { MisLogros } from '@nucleo/logros';
+import { conPrimera, type MisLogros } from '@nucleo/logros';
 import { versionDelEsquema } from '@compartido/esquema';
+import { eventos } from '@compartido/eventos';
+import { miId } from '@compartido/quienSoy';
 import { supabase } from '../supabase';
+
+/** Cambiaron tus tres desde afuera de Medallas («Mostrar a todos»): Inicio las vuelve a pedir. */
+export const LOGROS_PUESTOS = 'ascent:logros-puestos';
 
 /** Tus medallas, de la base (`mis_logros`). `null` mientras carga, y siempre antes de la migración 106. */
 export function useMisLogros() {
@@ -36,6 +41,39 @@ export function useMisLogros() {
     [mis]
   );
   return { mis, error, cargar, poner };
+}
+
+/**
+ * Las tuyas que todavía no tuvieron su aviso, de la más vieja a la más nueva. Antes pasa por `mis_logros`, que es la que
+ * anota las que acabas de ganar.
+ */
+export async function logrosSinAviso(): Promise<string[]> {
+  if (!disponible('avisoDeLogro', await versionDelEsquema(supabase))) return [];
+  const uid = await miId(supabase);
+  if (!uid) return [];
+  if ((await supabase.rpc('mis_logros')).error) return [];
+  // Con el user_id: la RLS también deja leer las de tus amigos.
+  const { data } = await supabase.from('logros').select('id').eq('user_id', uid).eq('avisada', false).order('ganada').order('id');
+  return ((data ?? []) as { id: string }[]).map((f) => f.id);
+}
+
+export async function marcarAvisados(ids: string[]): Promise<void> {
+  await supabase.rpc('logros_avisados', { p_ids: ids });
+}
+
+/** «Mostrar a todos»: la pone primera de tus tres y las otras bajan un lugar (`conPrimera`). */
+export async function mostrarATodos(id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('mis_logros');
+  if (error || !data) return false;
+  const antes = (data as MisLogros).puestas;
+  const despues = conPrimera(antes, id);
+  // De a un lugar y en orden: `poner_logro` saca la medalla de donde estaba, así que nunca queda repetida.
+  for (let i = 0; i < 3; i++) {
+    if (despues[i] === (antes[i] ?? null)) continue;
+    if ((await supabase.rpc('poner_logro', { p_lugar: i + 1, p_id: despues[i] })).error) return false;
+  }
+  eventos.emitir(LOGROS_PUESTOS);
+  return true;
 }
 
 /** Las tres de alguien, tuyas o de un amigo (la base no deja ver las de otros). */

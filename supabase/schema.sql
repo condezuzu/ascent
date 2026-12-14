@@ -187,7 +187,9 @@ create table public.photos (
   storage_path text not null,
   visibilidad text not null default 'privada' check (visibilidad in ('privada','amigos')),
   es_subida_de_rango boolean not null default false,
-  creado timestamptz not null default now()
+  creado timestamptz not null default now(),
+  -- La medalla de la foto de «Guarda este momento» (110); la clave foránea va con `logros`, más abajo.
+  logro text
 );
 
 -- Tabla propia (NO columna en logs): los días de descanso no generan log
@@ -5306,6 +5308,8 @@ create table if not exists public.logros (
   user_id uuid not null references public.profiles(id) on delete cascade,
   id text not null,
   ganada date not null,
+  -- Si ya bajó su aviso (110).
+  avisada boolean not null default false,
   primary key (user_id, id),
   constraint logros_id_valido check (id ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(id) <= 40)
 );
@@ -5668,8 +5672,18 @@ revoke execute on function public.mis_logros(), public.poner_logro(int, text) fr
 grant execute on function public.mis_logros(), public.poner_logro(int, text) to authenticated;
 revoke execute on function public.fuerza_de(uuid), public.fuerza_al_dia(uuid), public.medallas_a_logros() from public, anon, authenticated;
 
+-- El aviso del logro (110): la foto lleva una medalla tuya, y cada aviso baja una sola vez.
+alter table public.photos add constraint photos_logro_tuyo foreign key (user_id, logro) references public.logros (user_id, id);
+
+create or replace function public.logros_avisados(p_ids text[])
+returns void language sql security definer set search_path = public as $$
+  update logros set avisada = true where user_id = auth.uid() and id = any(p_ids) and not avisada;
+$$;
+revoke execute on function public.logros_avisados(text[]) from public, anon;
+grant execute on function public.logros_avisados(text[]) to authenticated;
+
 create or replace function public.version_del_esquema()
-returns int language sql immutable as $$ select 109; $$;
+returns int language sql immutable as $$ select 110; $$;
 
 revoke execute on function public.version_del_esquema() from public;
 grant execute on function public.version_del_esquema() to anon, authenticated;

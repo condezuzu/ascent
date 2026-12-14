@@ -1353,6 +1353,16 @@ export const EN: Textos = {
     vasEn: (pct: number) => `You're at ${pct} %`,
     masQue: (pct: number) => `More than ${pct} %`,
     noSePudo: "Couldn't wear it. Try again.",
+    aviso: {
+      etiqueta: 'Congratulations',
+      guardar: 'Save this moment',
+      mostrar: 'Show everyone',
+      mostrada: 'Next to your name',
+      guardando: 'Saving…',
+      guardada: 'In your album',
+      noSeGuardo: "It wasn't saved.",
+      reintentar: 'Try again',
+    },
     familias: {
       especiales: 'Special',
       delAnio: (anio: number) => `From ${anio}`,

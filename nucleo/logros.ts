@@ -147,6 +147,12 @@ export const DEL_ANIO: readonly Logro[] = [
   { id: 'amigos-vidas', familia: 'delAnio', material: 'luna' },
 ];
 
+/** La medalla de un id de la base (`racha-60`, `2026-asistencia-80`), o `null` si no está en el catálogo. */
+export function logroDe(idBase: string): Logro | null {
+  const delAnio = /^\d{4}-(.+)$/.exec(idBase);
+  return (delAnio ? DEL_ANIO.find((l) => l.id === delAnio[1]) : DE_VIDA.find((l) => l.id === idBase)) ?? null;
+}
+
 /** El id que usa la base: las del año llevan el año adelante. */
 export const idEnLaBase = (l: Logro, anio: number) => (l.familia === 'delAnio' ? `${anio}-${l.id}` : l.id);
 
@@ -154,6 +160,10 @@ export const idEnLaBase = (l: Logro, anio: number) => (l.familia === 'delAnio' ?
 
 /** Lo que devuelve `mis_logros`: las ganadas con su fecha, cuánto va de cada una y tus tres lugares. */
 export type MisLogros = { ganadas: Record<string, string>; progreso: Record<string, [number, number]>; puestas: (string | null)[] };
+
+/** «Mostrar a todos» (aviso del logro): la nueva va primera y las otras bajan un lugar; la tercera sale. */
+export const conPrimera = (puestas: readonly (string | null)[], id: string): (string | null)[] =>
+  [id, ...puestas.filter((x) => x !== id), null, null].slice(0, 3);
 
 /** El año que se está jugando: desde el 25/12 ya es el que viene (de Navidad a Navidad, como el resumen). */
 export const anioEnCurso = (hoy: string) => Number(hoy.slice(0, 4)) + (hoy.slice(5) >= '12-25' ? 1 : 0);

@@ -9,6 +9,7 @@ import LienzoSubida from './LienzoSubida';
 import { C, conAlfa, conTema } from './colores';
 import { useTema } from './useTema';
 import { taparElFondo } from './desenfoqueDelFondo';
+import { ocuparAviso, soltarAviso } from './avisoArriba';
 import { Text, TextoAnimado } from './Texto';
 import { L } from './fuentes';
 import { R } from './roles';
@@ -90,6 +91,11 @@ export default function SubidaRango({
   alCerrar: () => void;
 }) {
   useTema();
+  // La medalla de rango se gana justo ahora: su aviso espera a que esto se cierre.
+  useEffect(() => {
+    ocuparAviso('subida');
+    return () => soltarAviso('subida');
+  }, []);
   const [formado, setFormado] = useState(false);
   // LA PULIDA (15/10, elegida en la galería): el fondo se cierra mientras se deshace
   // el viejo y se abre al formarse el nuevo, un anillo de luz sale una vez, el objeto

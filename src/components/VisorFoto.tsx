@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { fechaLinda } from '@nucleo/fechas';
 import { T } from '@nucleo/textos';
+import SelloDeLogro from './SelloDeLogro';
 
 export type FotoDelVisor = {
   id: string;
@@ -11,6 +12,7 @@ export type FotoDelVisor = {
   planeta: string | null;
   visibilidad: 'privada' | 'amigos';
   esSubida: boolean;
+  logro?: { id: string; ganada: string } | null;
 };
 
 /**
@@ -163,6 +165,7 @@ export default function VisorFoto({
       <div className="visor-marco" ref={marcoRef}>
         {/* <img> y no next/image: son URLs firmadas de Supabase que vencen en una hora, y el optimizador las cachearia vencidas. */}
         <img src={foto.url} alt="" />
+        {foto.logro && <SelloDeLogro logro={foto.logro} conDia />}
       </div>
 
       {hayAnterior && (
