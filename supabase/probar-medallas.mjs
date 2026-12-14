@@ -11,7 +11,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './utiles.mjs';
+import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, sinAvisoDeLogro } from './utiles.mjs';
 limiteDeSonda(10);
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const { TEXTOS_ES: TX } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'textos.ts')).href);
@@ -56,6 +56,8 @@ const enLaBase = async () => (await yo.s.rpc('mis_logros')).data;
 let mis = await enLaBase();
 let { tengo, de } = cuantas(mis, HOY);
 chequear('la base da las de los datos (días, marcas, kilos, total, las de tu peso, amigo)', ['dias-1', 'marcas-1', 'banca-100', 'total-400', 'muerto-doble', 'amigo-1'].map((id) => !!mis.ganadas[id]), [true, true, true, true, true, true]);
+await sinAvisoDeLogro(yo.s);
+await sinAvisoDeLogro(amigo.s);
 
 const nav = await chromium.launch();
 const contexto = () => nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-UY', timezoneId: 'America/Montevideo' });
