@@ -9,6 +9,7 @@ import { leerViva } from '@compartido/sesionViva';
 import { hoyISO } from '@nucleo/fechas';
 import { tocaElAviso } from '@nucleo/resumenDelAnio';
 import { T } from '@nucleo/textos';
+import { AVISO_LIBRE, avisoLibre, ocuparAviso, soltarAviso } from '../avisoArriba';
 import { useCartelVisible } from '../cartelVisible';
 import { C, conAlfa, conTema } from '../colores';
 import { DEL_ANIO } from '../coloresFijos';
@@ -91,7 +92,7 @@ export default function AvisoDelAnio({ enInicio }: { enInicio: boolean }) {
   ahora.current = { enInicio, cartel: !!cartel };
 
   const mirar = useCallback(async () => {
-    const puede = () => !mostrando.current && ahora.current.enInicio && !ahora.current.cartel && entradaTermino() && !leerViva().inicio;
+    const puede = () => !mostrando.current && ahora.current.enInicio && !ahora.current.cartel && entradaTermino() && !leerViva().inicio && avisoLibre();
     if (!puede()) return;
     const n = await novedadDelAnio().catch(() => null);
     if (!n) return;
@@ -104,6 +105,7 @@ export default function AvisoDelAnio({ enInicio }: { enInicio: boolean }) {
     // Mientras se preguntaba pudo empezar un entrenamiento, llegar un pedido o cambiar de pestaña.
     if (!puede()) return;
     mostrando.current = true;
+    ocuparAviso('anio');
     void plataforma.almacenamiento.guardar(clave, hoyISO()).catch(() => undefined);
     setVisible(true);
   }, []);
@@ -113,11 +115,13 @@ export default function AvisoDelAnio({ enInicio }: { enInicio: boolean }) {
   }, [enInicio, cartel, mirar]);
   useEffect(() => {
     const alMirar = eventos.escuchar(ANIO_MIRAR, () => void mirar());
+    const alLiberarse = eventos.escuchar(AVISO_LIBRE, () => void mirar());
     const alVolver = plataforma.ciclo.alCambiar((si) => {
       if (si) void mirar();
     });
     return () => {
       alMirar();
+      alLiberarse();
       alVolver();
     };
   }, [mirar]);
@@ -125,6 +129,7 @@ export default function AvisoDelAnio({ enInicio }: { enInicio: boolean }) {
   const cerrar = useCallback(() => {
     corriendo.current = null;
     mostrando.current = false;
+    soltarAviso('anio');
     setVisible(false);
   }, []);
 

@@ -128,6 +128,12 @@ las cuentas las pinea la sección 330 de `test:db`. **Nada de esto se vio en un 
   toques tus lugares (`logros_elegidos`) son tus tres mejores de fuerza, una por zona, y se ponen al día solas; la que
   sacas no vuelve. **Solo en la app**: la web sigue con las de marca. Sin tarjeta de Novedades. Sondas:
   `probar-medallas` (las tres solas, sacarla y que no vuelva, el ranking del amigo), sección 354 de `test:db`.
+- **Microanimaciones para lo que aparecía de golpe** (a pedido el 11/12, «Todos»; **publicadas el 12/12**: c015507,
+  OTA a la 7, grupo iOS 58ecce51, y a la 10, e3f411ea, de 3178023 = 391e7da + c015507, anotada en build-8-nativo como
+  ac8fe13; test:real entero antes en la copia sin Metas: todo bien salvo 1 px del + en `probar-rir` con la máquina
+  cargada, que sola pasa dos veces). Globitos, la sesión, Inicio, amigos en vivo y Stats; ver el commit 66bbbdf.
+  `probar-microanimaciones` mide el corrimiento propio, no el de la pantalla de la sesión, que también entra
+  deslizándose. Sin texto nuevo que buscar en el paquete: se comprobó por el id de la OTA y el tamaño.
 - **«Terminar entrenamiento» más chico, que se prende** (a pedido el 11/12; **publicado el 11/12**: 953719c, OTA a la
   7, grupo iOS 1211bd19, y a la 10, 8d5c71b2, de 391e7da = c09d2ab + 953719c, anotada en build-8-nativo como e1a04b0;
   test:real entero antes en la copia sin Metas: 59 bien y dos de tiempos, `probar-juntos` (un `fill` que no llegó) y

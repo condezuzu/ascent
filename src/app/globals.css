@@ -3371,6 +3371,38 @@ body.con-franja .pantalla {
   inset: 0;
   background: color-mix(in srgb, var(--fondo) 94%, transparent);
 }
+/* La medalla de «Guarda este momento», abajo a la derecha de la foto (galería 40). */
+.sello-logro {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 24%;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  pointer-events: none;
+}
+.sello-logro svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.visor-marco .sello-logro {
+  right: 14px;
+  bottom: 16px;
+  width: auto;
+}
+.visor-marco .sello-logro svg {
+  width: 56px;
+}
+/* Sobre una foto: blanco con sombra, sin el color del rango. */
+.sello-dia {
+  font-family: var(--f-mono), monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #e8ecf6;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
 .visor-marco {
   position: relative;
   z-index: 1;

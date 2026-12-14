@@ -96,6 +96,8 @@ export const REQUIERE = {
   anioDeAmigos: 104,
   /** Las medallas (galería 29): las calcula la base (`mis_logros`) y eliges tres (`poner_logro`). */
   logros: 106,
+  /** El aviso del logro (galería 40): `logros.avisada`, `logros_avisados` y la medalla de la foto (`photos.logro`). */
+  avisoDeLogro: 110,
 } as const;
 
 export type Funcion = keyof typeof REQUIERE;

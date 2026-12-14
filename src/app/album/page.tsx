@@ -15,6 +15,7 @@ import PantallaDeslizable, { useEsperar } from '@/components/PantallaDeslizable'
 import VisorFoto from '@/components/VisorFoto';
 import NoCargo from '@/components/NoCargo';
 import GloboPrimeraVez from '@/components/GloboPrimeraVez';
+import SelloDeLogro from '@/components/SelloDeLogro';
 import { T } from '@nucleo/textos';
 
 export default function Album() {
@@ -212,6 +213,7 @@ function Grilla({ meses, alAbrir }: { meses: ReturnType<typeof porMes>; alAbrir:
                       encima de una miniatura de un tercio de pantalla no
                       se lee: tapa la foto y no se entiende. */}
                   {c.visibilidad === 'amigos' && <span className="album-punto" />}
+                  {c.logro && <SelloDeLogro logro={c.logro} />}
                 </button>
               );
             })}

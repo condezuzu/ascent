@@ -42,7 +42,7 @@ export type MiAnio = {
 };
 
 /**
- * EL AÑO DE LA PERSONA, con lo mismo que trae Stats. `antes`: para verlo antes del 25/12 (Diagnóstico), contando
+ * EL AÑO DE LA PERSONA, con lo mismo que trae Stats. `antes`: para verlo fuera de fecha (el enlace de las pruebas; el botón de Diagnóstico se sacó el 13/12), contando
  * hasta hoy. Sin resumen (fuera de fecha o con menos de 10 días), `null`; si algo no llegó, tira.
  */
 /** Lo que guarda el teléfono cuando se abrió «Mi año» de verdad: el aviso de Inicio deja de salir (uno por cuenta). */

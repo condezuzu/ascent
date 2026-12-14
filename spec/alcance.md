@@ -405,11 +405,16 @@ humano.
     - **Todos los años, solo, sin publicar nada** (pedido el 27/11): el año sale de la fecha, no se escribe a
       mano en ningún lado (textos, tarjeta de Novedades, aviso, la cinta de las medallas del año).
     - ~~Aparece el 25/12 a las 00:00 y se va a los 15 días.~~ **Cambiado el 3/12 (a pedido, «ya empezaron a salir
-      todos los resúmenes»): se ve del 1/12 al 8/1, hora del teléfono, todos los años.** Antes de Navidad cuenta
+      todos los resúmenes»): se ve del 1/12 al 8/1, hora del teléfono, todos los años.** **Cambiado otra vez el 13/12
+      (a pedido): el de 2026 no sale más (ya lo vio); desde 2027 se ve del 20/12 al 8/1, «más o menos la fecha en
+      la que todas las apps tiran su resumen», y queda programado para que salga solo («capaz que me llevo una
+      sorpresa»). Se sacó el botón de Diagnóstico para verlo antes.** Antes de Navidad cuenta
       hasta el día en que lo abres y se va sumando; desde el 25/12, el año entero. Las medallas del año se siguen
       ganando el 25/12 (antes, la lámina muestra las ya alcanzadas). El primero cuenta desde que se creó la cuenta;
       después, de Navidad a Navidad. Sin al menos 10 días entrenados no hay resumen, y una lámina sin datos se
       saltea (pasos sin Apple Salud).
+    - **El de 2027, mejorado** (pedido el 13/12): «en un año quiero hacer lo mismo pero mejorarlo». Se hace
+      después de terminar todo lo importante, y queda escondido hasta el 20/12/2027.
     - 13 láminas. El «%» de pierna es la encuesta de Tonal (2023, 52 %), con la fuente abajo; no hay estadística
       mundial seria de saltear pierna. Pasos sobre un mapa de la comparación (Tour de Francia, Camino…).
     - Una sola lámina de amigos (más de 3): podio de fuerza con el top 3, puntos DOTS por ejercicio, días y

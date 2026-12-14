@@ -11,7 +11,7 @@ import { createClient } from '@supabase/supabase-js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda } from './utiles.mjs';
+import { pasarLaEntradaNativa, borrarCuentaDePrueba, limiteDeSonda, sinAvisoDeLogro } from './utiles.mjs';
 limiteDeSonda(10);
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const { TEXTOS_ES: TX } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'textos.ts')).href);
@@ -56,6 +56,8 @@ const enLaBase = async () => (await yo.s.rpc('mis_logros')).data;
 let mis = await enLaBase();
 let { tengo, de } = cuantas(mis, HOY);
 chequear('la base da las de los datos (días, marcas, kilos, total, las de tu peso, amigo)', ['dias-1', 'marcas-1', 'banca-100', 'total-400', 'muerto-doble', 'amigo-1'].map((id) => !!mis.ganadas[id]), [true, true, true, true, true, true]);
+await sinAvisoDeLogro(yo.s);
+await sinAvisoDeLogro(amigo.s);
 
 const nav = await chromium.launch();
 const contexto = () => nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-UY', timezoneId: 'America/Montevideo' });
@@ -74,6 +76,14 @@ const entrar = async (quien) => {
   return page;
 };
 const visible = (page, id) => page.getByTestId(id).filter({ visible: true }).first();
+// 14/12: ganar una medalla baja el aviso del logro, que tapa tu nombre y el de arriba; varias, de a una. Se espera a
+// que no quede ninguno (tres vueltas seguidas sin aviso), como el que mira sin tocar.
+const sinAviso = async (page) => {
+  for (let quieto = 0, i = 0; quieto < 3 && i < 150; i++) {
+    quieto = (await page.getByTestId('aviso-logro').filter({ visible: true }).count()) ? 0 : quieto + 1;
+    await page.waitForTimeout(700);
+  }
+};
 try {
   const page = await entrar(yo);
   // Abrir la app deja tu percentil en `medallas`: con eso la base te da las de fuerza y te llena los tres lugares.
@@ -96,7 +106,7 @@ try {
     return n ? n.querySelectorAll('svg').length : 0;
   });
   const alLadoEnInicio = () => alLado(page);
-  await page.waitForTimeout(1500);
+  await sinAviso(page);
   chequear('en Inicio, al lado de tu nombre, ya están las tres de fuerza (las pide después de guardar tu percentil)', await alLadoEnInicio(), 3);
   await page.goto('http://localhost:8090/yo', { waitUntil: 'domcontentloaded', timeout: 120000 });
   await visible(page, 'abrir-medallas').waitFor({ timeout: 60000 });
@@ -210,6 +220,8 @@ try {
   // 8/12, como el dueño: Social abierto, cambias una medalla desde tu perfil y vuelves a Social sin cerrar la app. Las
   // del ranking se pedían solo cuando cambiaba la lista de amigos: seguían las de antes.
   await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await page.getByText(TX.inicio.iniciarEntrenamiento, { exact: true }).first().waitFor({ timeout: 180000 });
+  await sinAviso(page);
   const social = page.getByText(TX.nav.social, { exact: true }).filter({ visible: true }).last();
   await social.click({ timeout: 60000 });
   const miFila = page.getByTestId('ranking-fila').filter({ hasText: yo.username }).filter({ visible: true }).first();

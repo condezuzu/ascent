@@ -18,6 +18,7 @@ limiteDeSonda(8);
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const { TEXTOS_ES: TX } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'textos.ts')).href);
 const { restarDias, hoyISO } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'fechas.ts')).href);
+const { anioALaVista } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'resumenDelAnio.ts')).href);
 const SALIDA = join(AQUI, '..', 'capturas', 'entrar-con-todo');
 mkdirSync(SALIDA, { recursive: true });
 let fallos = 0;
@@ -111,7 +112,9 @@ try {
   const tarjeta = () => page.getByTestId('novedad-anio').filter({ visible: true }).count();
   const enAjustes = await llegar(TX.nav.ajustes, tarjeta);
   await page.screenshot({ path: join(SALIDA, '2-ajustes-al-llegar.png') });
-  chequear('en Ajustes, «Tu año» ya está al llegar (no aparece después)', enAjustes, [1, 1]);
+  // Fuera de la fecha del resumen no hay tarjeta: [0, 0] daría verde sin probar nada.
+  if (anioALaVista(hoy) !== null) chequear('en Ajustes, «Tu año» ya está al llegar (no aparece después)', enAjustes, [1, 1]);
+  else console.log('  --   «Tu año» en Ajustes: hoy no es fecha del resumen (del 20/12 al 8/1, desde 2027), no hay tarjeta que mirar');
   // Sin amigos, Social es su pantalla vacía: lo que dice al llegar es lo mismo que dice después.
   const social = () => page.getByTestId('carril-ranking').innerText().then((t) => t.replace(/\s+/g, ' ').trim());
   const [socialAlLlegar, socialDespues] = await llegar(TX.nav.social, social);

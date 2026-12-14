@@ -26,6 +26,7 @@ export async function subirFotoDelDia(
     visible,
     subioRango,
     sello,
+    logro,
   }: {
     datos: Blob | ArrayBuffer | Uint8Array;
     /** La misma foto a 400 px (`rutaDeMiniatura`). Si no viene o no sube, se hace después. */
@@ -42,6 +43,8 @@ export async function subirFotoDelDia(
      * segundo dejaba dos fotos iguales en el álbum (13/10).
      */
     sello?: number;
+    /** La medalla de «Guarda este momento» (migración 110): el álbum la dibuja abajo a la derecha. */
+    logro?: string | null;
   }
 ): Promise<'ok' | 'sin-sesion' | 'no-subio'> {
   // El id sale de la sesión guardada, sin viaje: la RLS es la que cuida la
@@ -74,6 +77,8 @@ export async function subirFotoDelDia(
     storage_path: ruta,
     visibilidad: visible ? 'amigos' : 'privada',
     es_subida_de_rango: subioRango,
+    // Solo si viene: antes de la 110 la columna no existe.
+    ...(logro ? { logro } : {}),
   });
   if (error) return 'no-subio';
   eventos.emitir(FOTOS_CAMBIO);
