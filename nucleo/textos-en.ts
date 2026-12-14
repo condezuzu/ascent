@@ -1364,6 +1364,18 @@ export const EN: Textos = {
     vasEn: (pct: number) => `You're at ${pct} %`,
     masQue: (pct: number) => `More than ${pct} %`,
     noSePudo: "Couldn't wear it. Try again.",
+    aviso: {
+      etiqueta: 'Congratulations',
+      guardar: 'Save this moment',
+      equipar: 'Equip',
+      donde: 'Which spot?',
+      lugar: (n: number) => `Spot ${n}`,
+      mostrada: 'Next to your name',
+      guardando: 'Saving…',
+      guardada: 'In your album',
+      noSeGuardo: "It wasn't saved.",
+      reintentar: 'Try again',
+    },
     familias: {
       especiales: 'Special',
       delAnio: (anio: number) => `From ${anio}`,
@@ -1661,7 +1673,6 @@ export const EN: Textos = {
     mensaje: (anio: number, dias: number, toneladas: number | null, horas: number | null) =>
       [`My ${anio} in Ascent: ${dias} days training`, toneladas ? `${toneladas} tonnes moved` : '', horas ? `${horas} hours` : ''].filter(Boolean).join(', ') + '.',
     cerrar: 'Close',
-    verAntes: 'See my year (with today’s data)',
     sinResumen: 'No summary yet: it takes 10 trained days.',
     noCargo: "Couldn't load your year. Try again.",
   },

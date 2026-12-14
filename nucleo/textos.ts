@@ -2110,6 +2110,19 @@ const ES = {
     vasEn: (pct: number) => `Vas en ${pct} %`,
     masQue: (pct: number) => `Más que el ${pct} %`,
     noSePudo: 'No se pudo poner. Prueba de nuevo.',
+    // El aviso que baja al ganar una (galería 40, la B).
+    aviso: {
+      etiqueta: 'Felicidades',
+      guardar: 'Guarda este momento',
+      equipar: 'Equipar',
+      donde: '¿En qué lugar?',
+      lugar: (n: number) => `Lugar ${n}`,
+      mostrada: 'Junto a tu nombre',
+      guardando: 'Guardando…',
+      guardada: 'En tu álbum',
+      noSeGuardo: 'No se guardó.',
+      reintentar: 'Reintentar',
+    },
     familias: {
       especiales: 'Especiales',
       delAnio: (anio: number) => `De ${anio}`,
@@ -2421,7 +2434,6 @@ const ES = {
     mensaje: (anio: number, dias: number, toneladas: number | null, horas: number | null) =>
       [`Mi ${anio} en Ascent: ${dias} días entrenando`, toneladas ? `${toneladas} toneladas movidas` : '', horas ? `${horas} horas` : ''].filter(Boolean).join(', ') + '.',
     cerrar: 'Cerrar',
-    verAntes: 'Ver mi año (con lo de hoy)',
     sinResumen: 'Todavía no hay resumen: hacen falta 10 días entrenados.',
     noCargo: 'No se pudo traer tu año. Prueba de nuevo.',
   },

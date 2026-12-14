@@ -36,6 +36,8 @@ export type Celda = {
   dia: number | null;
   visibilidad: 'privada' | 'amigos';
   esSubida: boolean;
+  /** La medalla de «Guarda este momento» y el día que se ganó (110): se dibuja abajo a la derecha. */
+  logro: { id: string; ganada: string } | null;
 };
 
 export type DatosDeAlbum = { celdas: Celda[]; miRango: number; miPlaneta: string | null };
@@ -69,17 +71,24 @@ export async function firmarConMiniaturas(supabase: Cliente, rutas: string[]): P
 export async function cargarAlbum(supabase: Cliente, uid: string): Promise<DatosDeAlbum | null> {
   // El perfil y las fotos A LA VEZ (19/9): uno no depende del otro, y en fila
   // eran dos viajes esperando uno detrás del otro.
-  const [{ data: p }, { data: fotos, error: errFotos }] = await Promise.all([
+  const version = await versionDelEsquema(supabase).catch(() => null);
+  // Como `racha_del_dia`, más abajo: antes de la 110 la columna no está y pedirla tira toda la consulta.
+  const conLogro = disponible('avisoDeLogro', version);
+  const cols: string = 'id, storage_path, visibilidad, es_subida_de_rango, log_id, creado' + (conLogro ? ', logro' : '');
+  const [{ data: p }, { data: filas, error: errFotos }] = await Promise.all([
     supabase.from('profiles').select('racha_actual').eq('id', uid).single(),
     supabase
       .from('photos')
-      .select('id, storage_path, visibilidad, es_subida_de_rango, log_id, creado')
+      .select(cols)
       .eq('user_id', uid)
       .order('creado', { ascending: false }),
   ]);
   // El rango y el planeta, los dos de la racha: ver `cuerpoDe`.
   const { rango: miRango, planeta: miPlaneta } = cuerpoDe(p?.racha_actual);
   if (errFotos) return null;
+  // Con las columnas en una variable supabase-js pierde el tipo (ver `colsLog`).
+  type FotoFila = { id: string; storage_path: string; visibilidad: string; es_subida_de_rango: boolean; log_id: string | null; creado: string; logro?: string | null };
+  const fotos = filas as unknown as FotoFila[] | null;
   if (!fotos || fotos.length === 0) return { celdas: [], miRango, miPlaneta };
 
   const logIds = fotos.map((f) => f.log_id).filter(Boolean) as string[];
@@ -87,15 +96,20 @@ export async function cargarAlbum(supabase: Cliente, uid: string): Promise<Datos
   // `racha_del_dia` recién existe con la migración 57 (item 6.4). Sin ella, la
   // columna no está y pedirla haría fallar TODA la consulta: se pide solo cuando
   // el esquema ya la tiene; hasta entonces el álbum anda igual, sin el "día N".
-  const conDia = disponible('diaDeRacha', await versionDelEsquema(supabase).catch(() => null));
+  const conDia = disponible('diaDeRacha', version);
+  const logros = [...new Set(fotos.map((f) => f.logro).filter(Boolean))] as string[];
   const colsLog = conDia ? 'id, fecha, planeta_del_dia, racha_del_dia' : 'id, fecha, planeta_del_dia';
   // Los días, las URL y las miniaturas, también a la vez.
-  const [{ data: logsDatos }, { enteras, minis: chicas }] = await Promise.all([
+  const [{ data: logsDatos }, { enteras, minis: chicas }, { data: ganadas }] = await Promise.all([
     logIds.length
       ? supabase.from('logs').select(colsLog).in('id', logIds)
       : Promise.resolve({ data: [] as { id: string; fecha: string; planeta_del_dia: string | null; racha_del_dia: number | null }[] }),
     firmarConMiniaturas(supabase, rutas),
+    logros.length
+      ? supabase.from('logros').select('id, ganada').eq('user_id', uid).in('id', logros)
+      : Promise.resolve({ data: [] as { id: string; ganada: string }[] }),
   ]);
+  const ganadaDe = new Map(((ganadas ?? []) as { id: string; ganada: string }[]).map((g) => [g.id, g.ganada]));
   // El cast: `select(colsLog)` con una columna variable le saca el tipo a
   // supabase-js (no puede parsear un string de runtime). Es la misma forma en los
   // dos casos, con `racha_del_dia` opcional según el esquema.
@@ -121,6 +135,11 @@ export async function cargarAlbum(supabase: Cliente, uid: string): Promise<Datos
         dia: (log?.racha_del_dia as number | null | undefined) ?? null,
         visibilidad: f.visibilidad as 'privada' | 'amigos',
         esSubida: !!f.es_subida_de_rango,
+        logro: (() => {
+          const l = f.logro;
+          const ganada = l ? ganadaDe.get(l) : undefined;
+          return l && ganada ? { id: l, ganada } : null;
+        })(),
       };
     }),
   };

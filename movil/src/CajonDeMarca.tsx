@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, PanResponder, StyleSheet, View } from 'rea
 import { redondear } from '@nucleo/fuerza';
 import { T } from '@nucleo/textos';
 import type { MarcaEnElMomento } from '@compartido/marcaSugerida';
+import { ocuparAviso, soltarAviso } from './avisoArriba';
 import { C, conTema } from './colores';
 import { useTema } from './useTema';
 import { Text } from './Texto';
@@ -31,6 +32,13 @@ export default function CajonDeMarca({ marca, alCerrar }: { marca: MarcaEnElMome
       if (finished) cerrarRef.current();
     });
   }).current;
+
+  // Mientras está, el lugar de arriba es suyo: el aviso de la medalla que da esa misma marca baja después (14/12).
+  useEffect(() => {
+    if (!clave) return;
+    ocuparAviso('marca');
+    return () => soltarAviso('marca');
+  }, [clave]);
 
   useEffect(() => {
     if (!clave) return;

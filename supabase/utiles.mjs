@@ -122,6 +122,18 @@ export function retrocesosEnTemplate(codigo) {
 export const sinCeremoniaDeRango = (page, uid) => page.evaluate((u) => localStorage.setItem(`ascent:rango-festejado:${u}`, '7'), uid);
 
 /**
+ * LO MISMO CON EL AVISO DEL LOGRO (14/12): una cuenta que se carga por fuera gana quince medallas de golpe, y el aviso
+ * las baja de a una, 6,4 s cada una, tapando lo de arriba. Las da por vistas, como la migración 110 con las que ya había.
+ */
+export async function sinAvisoDeLogro(s) {
+  // Las ganadas se anotan recién cuando alguien pregunta: sin esto, las de la última carga todavía no están.
+  await s.rpc('mis_logros');
+  const { data, error } = await s.from('logros').select('id').eq('avisada', false);
+  if (error) throw new Error(`logros sin aviso: ${error.message}`);
+  if (data.length) await s.rpc('logros_avisados', { p_ids: data.map((x) => x.id) });
+}
+
+/**
  * TERMINAR LA SESIÓN EN LA APP (9/12): desde ese día es siempre el botón grande, que se mantiene apretado un segundo,
  * falte o no algo de la lista. Como una persona, se lo mantiene hasta que se va, no un tiempo fijo: con dos páginas
  * abiertas el reloj de un segundo de la app tardaba 1,3 a 1,5 s y 1,5 s fijos lo soltaban antes (probar-juntos, 10/12).

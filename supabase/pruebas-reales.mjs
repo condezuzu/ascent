@@ -134,6 +134,8 @@
 //      de un toque, la chica abre la grande debajo (entera a la vista) y «Usar» la elige (9/12).
 //  61. probar-microanimaciones — lo que aparecía de golpe ahora entra: el globo del +, «Terminar serie» en el + y
 //      «Sumar otra», medidos cuadro por cuadro desde que aparecen (11/12).
+//  62. probar-aviso-de-logro — la medalla nueva baja desde arriba, una vez; «Mostrar a todos» la pone primera y
+//      «Guarda este momento» deja la foto en el álbum con la medalla y el día (13/12, migración 110).
 //
 // NECESITA LOS DOS DEV SERVERS PRENDIDOS: la web en :3020 y la nativa en
 // :8090. No los levanta: compilar mientras otro dev server corre es justo lo
@@ -217,6 +219,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'al abrir la app, todo ya está', archivo: 'probar-entrar-con-todo.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'las animaciones de los ejercicios en el selector', archivo: 'probar-animaciones.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'lo que aparecía de golpe, con su microanimación', archivo: 'probar-microanimaciones.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: 'el aviso del logro, su foto y «Mostrar a todos»', archivo: 'probar-aviso-de-logro.mjs', args: [], navegador: true }]),
 ];
 
 if (!soloApi) {

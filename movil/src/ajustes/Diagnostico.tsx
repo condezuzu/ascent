@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { subioLoDeLaSesion } from '@compartido/antesDePreguntar';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { hoyISO } from '@nucleo/fechas';
 import { numeroDeRango } from '@nucleo/rangos';
 import { mirarElGimnasio } from '@compartido/gimnasio';
@@ -58,7 +57,6 @@ import Tocable from '../Tocable';
  */
 export default function Diagnostico({ perfil }: { perfil: Perfil }) {
   useTema();
-  const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [dia, setDia] = useState<{ origen: string } | null>(null);
   const [sinDia, setSinDia] = useState(false);
@@ -295,11 +293,6 @@ export default function Diagnostico({ perfil }: { perfil: Perfil }) {
               estás como si acabaras de llegar. */}
           <Tocable style={estilos.boton} onPress={() => setVerSubida(true)}>
             <Text style={estilos.botonTexto}>{T.ajustes.diagVerSubida}</Text>
-          </Tocable>
-
-          {/* El resumen del año sale el 25/12: esto lo muestra antes, contando hasta hoy, sin marcarlo como visto. */}
-          <Tocable testID="diag-mi-anio" style={estilos.boton} onPress={() => router.push('/mi-anio?antes=1')}>
-            <Text style={estilos.botonTexto}>{T.anio.verAntes}</Text>
           </Tocable>
 
           <Tocable style={estilos.boton} onPress={revisarZona}>

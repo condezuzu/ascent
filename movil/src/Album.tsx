@@ -25,6 +25,7 @@ import { completarMiniaturas } from './miniaturas';
 import { useFotoLocal } from './fotoLocal';
 import { useArriba } from './zonaSegura';
 import GloboPrimeraVez from './GloboPrimeraVez';
+import SelloDeLogro from './logros/SelloDeLogro';
 import { Text } from './Texto';
 import { L } from './fuentes';
 import { R } from './roles';
@@ -351,6 +352,7 @@ export default function Album({ alSalir }: { alSalir: () => void }) {
                           tercio de pantalla y bajaba la foto de 1600 px. La
                           entera queda de respaldo para la que todavía no tiene. */}
                       {!!(c.miniatura || c.url) && <Foto celda={c} lado={lado} />}
+                      {c.logro && <SelloDeLogro logro={c.logro} tam={Math.round(lado * 0.24)} style={{ right: 6, bottom: 6 }} />}
                       {/* Un punto y nada más: quién ve la foto, de un vistazo. */}
                       {c.visibilidad === 'amigos' && <View style={estilos.punto} />}
                     </Tocable>
@@ -506,7 +508,21 @@ const claveDe = (c: Celda) => (c.miniatura ? 'mini-' : 'entera-') + c.ruta;
 function FotoEntera({ celda, lado }: { celda: Celda; lado: number }) {
   useTema();
   const uri = useFotoLocal('entera-' + celda.ruta, celda.url);
-  return uri ? <Image source={{ uri }} style={{ width: lado, height: lado }} resizeMode="contain" /> : null;
+  const [medida, setMedida] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    if (uri && celda.logro) Image.getSize(uri, (w, h) => setMedida({ w, h }), () => undefined);
+  }, [uri, celda.logro]);
+  if (!uri) return null;
+  // La foto va contenida en el cuadrado: el sello va en la esquina de la foto, no en la del cuadrado.
+  const esc = medida ? Math.min(lado / medida.w, lado / medida.h) : 1;
+  return (
+    <View style={{ width: lado, height: lado }}>
+      <Image source={{ uri }} style={{ width: lado, height: lado }} resizeMode="contain" />
+      {celda.logro && medida && (
+        <SelloDeLogro logro={celda.logro} tam={56} conDia style={{ right: (lado - medida.w * esc) / 2 + 14, bottom: (lado - medida.h * esc) / 2 + 16 }} />
+      )}
+    </View>
+  );
 }
 
 function FotoMitad({ celda }: { celda: Celda }) {

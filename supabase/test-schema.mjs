@@ -22965,9 +22965,10 @@ console.log('\n349. El resumen del año: cuándo se ve, qué cuenta y con qué s
 {
   const A = await import('../nucleo/resumenDelAnio.ts');
   const { restarDias } = await import('../nucleo/fechas.ts');
-  chequear('se ve del 1/12 al 8/1 (adelantado el 3/12), con el año de la fecha', [
-    A.anioALaVista('2026-11-30'), A.anioALaVista('2026-12-01'), A.anioALaVista('2026-12-24'), A.anioALaVista('2026-12-25'), A.anioALaVista('2027-01-08'), A.anioALaVista('2027-01-09'), A.anioALaVista('2027-06-01'), A.anioALaVista('2027-12-01'),
-  ], [null, 2026, 2026, 2026, 2026, null, null, 2027]);
+  chequear('el de 2026 ya no sale (13/12, a pedido); desde 2027, del 20/12 al 8/1, con el año de la fecha', [
+    A.anioALaVista('2026-12-01'), A.anioALaVista('2026-12-20'), A.anioALaVista('2026-12-25'), A.anioALaVista('2027-01-08'),
+    A.anioALaVista('2027-12-19'), A.anioALaVista('2027-12-20'), A.anioALaVista('2028-01-08'), A.anioALaVista('2028-01-09'), A.anioALaVista('2028-06-01'), A.anioALaVista('2028-12-20'),
+  ], [null, null, null, null, null, 2027, 2027, null, null, 2028]);
   chequear('antes de Navidad cuenta hasta hoy; desde el 25/12, el año entero', [
     A.hastaDelResumen(2026, '2026-12-03'), A.hastaDelResumen(2026, '2026-12-24'), A.hastaDelResumen(2026, '2026-12-25'), A.hastaDelResumen(2026, '2027-01-05'),
   ], ['2026-12-03', '2026-12-24', '2026-12-24', '2026-12-24']);
@@ -23432,6 +23433,39 @@ console.log('\n354. Las medallas de fuerza: al muro, y tus tres lugares solos ha
   const lugares354 = async (u) => (await db.query('select lugar, id from logros_puestos where user_id = $1 order by lugar', [u])).rows.map((f) => `${f.lugar}:${f.id}`);
   chequear('la 108 sobre datos de antes: lo guardado ya da medallas y lugares; quien había elegido sigue igual aunque mejore',
     [await lugares354(viejo354), await lugares354(eligio354)], [['1:fuerza-pecho-planeta'], ['2:dias-1']]);
+}
+console.log('\n355. El aviso del logro: baja una vez, y la foto lleva una medalla tuya (13/12, galería 40, migración 110)');
+{
+  const como355 = async (u, sql, params = []) => {
+    await comoUsuario(u);
+    await db.exec('set role authenticated');
+    try {
+      return await db.query(sql, params).then((x) => x.rows, (e) => (/permission denied|row-level|foreign key/.test(e.message) ? 'no' : e.message));
+    } finally {
+      await db.exec('reset role');
+    }
+  };
+  const [yo355, amigo355] = [await nuevoUsuario(), await nuevoUsuario()];
+  await db.query(`insert into friendships (solicitante, destinatario, estado) values ($1, $2, 'aceptada')`, [yo355, amigo355]);
+  await rachaDe(yo355, 8, 1);
+  await rachaDe(amigo355, 8, 1);
+  // Lo que ya estaba antes de la 110 se da por avisado al correrla: si no, llegaban todas juntas el primer día.
+  await db.query(`insert into logros (user_id, id, ganada) values ($1, 'dias-50', mi_hoy() - 30)`, [yo355]);
+  await db.exec(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'migracion-110-aviso-del-logro.sql'), 'utf8'));
+  await comoUsuario(yo355);
+  await db.query('select mis_logros()');
+  await comoUsuario(amigo355);
+  await db.query('select mis_logros()');
+  const sinAvisar355 = async (u) => (await como355(u, 'select id from logros where user_id = $1 and not avisada order by id', [u])).map((f) => f.id);
+  chequear('las ganadas después de la 110 esperan su aviso; las de antes, no', await sinAvisar355(yo355), ['amigo-1', 'dias-1', 'racha-7', 'rango-2']);
+  await como355(yo355, 'select logros_avisados($1)', [['dias-1', 'racha-7']]);
+  chequear('avisada una, no vuelve; y las mismas de un amigo siguen esperando el suyo', [await sinAvisar355(yo355), await sinAvisar355(amigo355)], [['amigo-1', 'rango-2'], ['amigo-1', 'dias-1', 'racha-7', 'rango-2']]);
+  const foto355 = (u, logro) =>
+    como355(u, `insert into photos (user_id, storage_path, logro) values ($1, $2, $3) returning logro`, [u, `${u}/logro-${logro}.jpg`, logro]).then((r) => (Array.isArray(r) ? r[0].logro : r));
+  chequear('la foto lleva una medalla tuya, no una que no ganaste', [await foto355(yo355, 'racha-7'), await foto355(yo355, 'dias-1000')], ['racha-7', 'no']);
+  await como355(yo355, `update photos set visibilidad = 'amigos' where user_id = $1`, [yo355]);
+  const vistas355 = await como355(amigo355, 'select p.logro, l.ganada = mi_hoy() as hoy from photos p join logros l on l.user_id = p.user_id and l.id = p.logro where p.user_id = $1', [yo355]);
+  chequear('un amigo ve la medalla de la foto compartida y el día que la ganaste', vistas355, [{ logro: 'racha-7', hoy: true }]);
 }
 console.log(`\n${ok} pasaron, ${fallos.length} fallaron`);
 if (rojos.length) console.log(`${rojos.length} rojos conocidos, esperando su arreglo: ${rojos.join(' | ')}`);

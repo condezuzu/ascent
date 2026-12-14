@@ -1,4 +1,9 @@
 import type { Cliente } from '@cliente';
+import { eventos } from '@compartido/eventos';
+import { cargarMisMedallas } from '@compartido/perfil';
+
+/** Quedó guardada una marca nueva y tu percentil ya está escrito: el aviso del logro mira si ganaste una (14/12). */
+export const MARCA_GUARDADA = 'ascent:marca-guardada';
 
 export type FilaDeMarca = { ejercicio: string; peso: number; reps: number; es_real: boolean; fecha: string };
 
@@ -26,7 +31,16 @@ export async function guardarMarcaUnaVez(supabase: Cliente, uid: string, fila: F
   if (eMirar) return false;
   if (ya && ya.length > 0) return true;
   const { error } = await supabase.from('prs').insert({ user_id: uid, ...fila });
+  if (!error) void conPercentilNuevo(supabase, uid);
   return !error;
+}
+
+// Lo mismo que hace Inicio al recargar, pero ya: la base da las de fuerza al escribir el percentil, y así la medalla
+// baja en el momento de la serie y no recién al volver a Inicio (14/12, pedido del dueño).
+async function conPercentilNuevo(supabase: Cliente, uid: string): Promise<void> {
+  const { data } = await supabase.from('profiles').select('sexo').eq('id', uid).maybeSingle();
+  await cargarMisMedallas(supabase, uid, (data as { sexo: string | null } | null)?.sexo ?? null).catch(() => undefined);
+  eventos.emitir(MARCA_GUARDADA);
 }
 
 /**
