@@ -1,7 +1,8 @@
 // EL AVISO DEL LOGRO (13/12, galería 40, la B; migración 110). En la vista web de la nativa (:8090), con dos cuentas
 // descartables: la base dice qué medallas faltan avisar y la app las baja de a una. Se prueba lo que ve quien la gana:
-// que baje (desde arriba, no de golpe), que no vuelva, que «Mostrar a todos» la ponga primera de tus tres y que
-// «Guarda este momento» deje la foto en el álbum con la medalla y el día.
+// que baje (desde arriba, no de golpe), que no vuelva, que «Equipar» la ponga en el lugar que tocas (14/12), que
+// «Guarda este momento» deje la foto en el álbum con la medalla y el día, y que con un entrenamiento andando la serie
+// que queda como marca baje la de fuerza en el momento (14/12).
 //
 //   node --env-file=.env.local supabase/probar-aviso-de-logro.mjs
 import { chromium } from 'playwright';
@@ -111,11 +112,15 @@ try {
   });
   await aviso.waitFor({ timeout: 30000 });
   chequear('al volver, baja «Primer día»', await page.getByTestId('aviso-logro-nombre').textContent(), TX.logros.deVida['dias-1'].nombre);
-  await page.getByTestId('aviso-logro-mostrar').click();
+  await page.getByTestId('aviso-logro-equipar').click();
+  await page.getByTestId('aviso-logro-lugar-3').waitFor({ timeout: 15000 });
+  await page.screenshot({ path: join(SALIDA, '2-lugares.png') });
+  const lugares = await page.locator('[data-testid^="aviso-logro-lugar-"]').count();
+  await page.getByTestId('aviso-logro-lugar-2').click();
   await page.getByTestId('aviso-logro-mostrada').waitFor({ timeout: 15000 });
-  const puestas = (await A.c.from('logros_puestos').select('lugar, id').eq('user_id', A.id).order('lugar')).data;
-  chequear('«Mostrar a todos» la pone primera de tus tres', puestas.map((p) => `${p.lugar}:${p.id}`)[0], '1:dias-1');
-  await page.screenshot({ path: join(SALIDA, '2-mostrada.png') });
+  const puestas = ((await A.c.from('logros_puestos').select('lugar, id').eq('user_id', A.id).order('lugar')).data ?? []).map((p) => `${p.lugar}:${p.id}`);
+  chequear('«Equipar» muestra tus tres lugares y la pone en el que tocas (el 2), una sola vez', [lugares, puestas.filter((p) => p.endsWith(':dias-1'))], [3, ['2:dias-1']]);
+  await page.screenshot({ path: join(SALIDA, '2-equipada.png') });
 
   const [elegir] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15000 }), page.getByTestId('aviso-logro-guardar').click()]);
   const foto = await page.screenshot({ type: 'jpeg', quality: 80 });
@@ -143,6 +148,44 @@ try {
   await texto(TX.inicio.iniciarEntrenamiento).waitFor({ timeout: 120000 });
   await page.waitForTimeout(6000);
   chequear('al volver a abrir, ningún aviso repetido', await aviso.count(), 0);
+
+  // 5. Con un entrenamiento andando: la serie que queda como marca deja tu percentil, la base te da la de fuerza y el
+  // aviso baja ahí mismo, sin esperar a volver a Inicio. Sin marcas de antes, la primera serie con peso ya es marca.
+  await A.c.from('profiles').update({ sexo: 'm' }).eq('id', A.id);
+  await A.c.rpc('anotar_peso', { p_valor: 80 });
+  const banca = Array.from({ length: 7 }, () => ({ descanso: false, ejercicios: [{ ejercicio: 'press_banca', series: 3 }] }));
+  await A.c.rpc('guardar_rutina', { p_id: null, p_nombre: 'Pecho', p_dias: banca });
+  // Con las reps prendidas se guarda sola, sin preguntar; y sin el globo semanal de reps y RIR, que sale del +.
+  await page.evaluate((hoy) => {
+    localStorage.setItem('ascent:registrar-reps', 'si');
+    localStorage.setItem('ascent:aviso-reps-rir', hoy);
+  }, hoyISO());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await texto(TX.inicio.iniciarEntrenamiento).click({ timeout: 120000 });
+  await page.getByLabel('Sumar una serie').first().waitFor({ timeout: 90000 });
+  await page.waitForTimeout(1500);
+  const campo = page.getByLabel('Peso de las próximas series').first();
+  await campo.fill('120', { timeout: 30000 });
+  await campo.press('Enter');
+  await page.waitForTimeout(500);
+  await page.getByTestId('campo-reps').first().fill('3');
+  await page.getByLabel('Sumar una serie').first().click({ timeout: 30000 });
+  // Primero el cajón «Marca nueva», que dura 5 s; el aviso espera a que se vaya y no lo tapa.
+  const cajon = page.getByTestId('cajon-de-marca');
+  await cajon.waitFor({ timeout: 15000 }).catch(() => {});
+  await page.screenshot({ path: join(SALIDA, '6-cajon.png') });
+  const juntos = [];
+  const vigia = setInterval(() => void Promise.all([cajon.count(), aviso.count()]).then(([c, a]) => c && a && juntos.push(1)).catch(() => {}), 250);
+  const bajo = await aviso.waitFor({ timeout: 25000 }).then(() => true).catch(() => false);
+  await page.waitForTimeout(800);
+  clearInterval(vigia);
+  const nombre = bajo ? await page.getByTestId('aviso-logro-nombre').textContent() : null;
+  const andando = await page.getByLabel('Sumar una serie').first().isVisible();
+  await page.screenshot({ path: join(SALIDA, '6-en-la-serie.png') });
+  chequear('el aviso no tapa el cajón «Marca nueva»: baja cuando se fue', juntos.length, 0);
+  const deFuerza = ((await A.c.from('logros').select('id').eq('user_id', A.id)).data ?? []).map((f) => f.id).filter((x) => x.startsWith('fuerza-'));
+  console.log(`    (bajó: ${nombre}; de fuerza en la base: ${deFuerza.join(', ')})`);
+  chequear('en plena sesión, la serie que es marca baja el aviso con la de fuerza que acaba de dar la base', [bajo, andando, deFuerza.length > 0], [true, true, true]);
   chequear('sin errores de la página', errores, []);
 } catch (e) {
   fallos++;

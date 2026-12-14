@@ -161,9 +161,14 @@ export const idEnLaBase = (l: Logro, anio: number) => (l.familia === 'delAnio' ?
 /** Lo que devuelve `mis_logros`: las ganadas con su fecha, cuánto va de cada una y tus tres lugares. */
 export type MisLogros = { ganadas: Record<string, string>; progreso: Record<string, [number, number]>; puestas: (string | null)[] };
 
-/** «Mostrar a todos» (aviso del logro): la nueva va primera y las otras bajan un lugar; la tercera sale. */
-export const conPrimera = (puestas: readonly (string | null)[], id: string): (string | null)[] =>
-  [id, ...puestas.filter((x) => x !== id), null, null].slice(0, 3);
+/** «Equipar» (aviso del logro, 14/12): la nueva va al lugar elegido; si ya estaba en otro, cambian de lugar. */
+export const equipadaEn = (puestas: readonly (string | null)[], id: string, lugar: number): (string | null)[] => {
+  const p = [0, 1, 2].map((i) => puestas[i] ?? null);
+  const donde = p.indexOf(id);
+  if (donde >= 0) p[donde] = p[lugar - 1];
+  p[lugar - 1] = id;
+  return p;
+};
 
 /** El año que se está jugando: desde el 25/12 ya es el que viene (de Navidad a Navidad, como el resumen). */
 export const anioEnCurso = (hoy: string) => Number(hoy.slice(0, 4)) + (hoy.slice(5) >= '12-25' ? 1 : 0);

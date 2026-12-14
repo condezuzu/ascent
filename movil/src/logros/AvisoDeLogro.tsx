@@ -7,8 +7,8 @@ import { plataforma } from '@plataforma';
 import { eventos } from '@compartido/eventos';
 import { subirFotoDelDia } from '@compartido/foto';
 import { DIA_CAMBIO } from '@compartido/gimnasio';
+import { MARCA_GUARDADA } from '@compartido/guardarMarca';
 import { miId } from '@compartido/quienSoy';
-import { leerViva } from '@compartido/sesionViva';
 import { hoyISO } from '@nucleo/fechas';
 import { fotoCompartida, selloAlAzar } from '@nucleo/foto';
 import { T } from '@nucleo/textos';
@@ -25,7 +25,7 @@ import { Text } from '../Texto';
 import Tocable from '../Tocable';
 import { useTema } from '../useTema';
 import DiscoDeLogro, { logroDe, textosDe } from './DiscoDeLogro';
-import { logrosSinAviso, marcarAvisados, mostrarATodos } from './usoDeLogros';
+import { equipar, logrosSinAviso, marcarAvisados, misPuestas } from './usoDeLogros';
 
 /** Cuánto queda a la vista la línea de tiempo, sin contar cómo baja y cómo sube (galería 40). */
 const QUEDA_MS = 6400;
@@ -34,13 +34,14 @@ const MARGEN = 14;
 const BAJA = Easing.bezier(0.2, 0.9, 0.25, 1.12);
 const GIRA = Easing.bezier(0.2, 0.9, 0.3, 1.3);
 
-type Fase = 'normal' | 'camara' | 'guardando' | 'guardada' | 'fallo';
+type Fase = 'normal' | 'camara' | 'equipar' | 'guardando' | 'guardada' | 'fallo';
 type Foto = { uri: string; ancho: number; alto: number; sello: number };
 
 /**
  * EL AVISO DEL LOGRO (galería 40, la B, 13/12): al ganar una medalla baja de arriba con la medalla a la izquierda,
- * «Felicidades» y su nombre. «Guarda este momento» abre la cámara y la foto va al álbum con la medalla; «Mostrar a
- * todos» la pone primera de tus tres. Si ganaste varias, bajan de a una.
+ * «Felicidades» y su nombre. «Guarda este momento» abre la cámara y la foto va al álbum con la medalla; «Equipar»
+ * muestra tus tres lugares y la pone en el que toques (14/12). Si ganaste varias, bajan de a una. También con un
+ * entrenamiento andando: la de fuerza baja al guardar la serie que la gana.
  *
  * La base dice cuáles faltan avisar (`logros.avisada`, 110). Se marca al irse o al tocar un botón: si un pedido de
  * amistad lo tapa antes, vuelve la próxima vez.
@@ -53,6 +54,7 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
   const [cola, setCola] = useState<string[]>([]);
   const [fase, setFase] = useState<Fase>('normal');
   const [mostrada, setMostrada] = useState<'no' | 'si' | 'fallo'>('no');
+  const [puestas, setPuestas] = useState<(string | null)[] | null>(null);
   const [alto, setAlto] = useState(160);
   const [baja, disco, brillo, tiempo] = useRef([0, 0, 0, 1].map((x) => new Animated.Value(x))).current;
   const quieto = useRef(false);
@@ -69,12 +71,12 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
   const logro = id ? logroDe(id) : null;
 
   const mirar = useCallback(async () => {
-    const puede = () => ahora.current.enInicio && !ahora.current.cartel && entradaTermino() && !leerViva().inicio && avisoLibre();
+    const puede = () => ahora.current.enInicio && !ahora.current.cartel && entradaTermino() && avisoLibre();
     if (mostrando.current || !puede()) return;
     mostrando.current = true;
     // Las que esta versión no sabe dibujar esperan a una que sí.
     const ids = (await logrosSinAviso().catch(() => [] as string[])).filter((x) => logroDe(x));
-    // Mientras se preguntaba pudo empezar un entrenamiento, llegar un pedido o bajar otro aviso.
+    // Mientras se preguntaba pudo llegar un pedido o bajar otro aviso.
     if (!ids.length || !puede()) {
       mostrando.current = false;
       return;
@@ -92,6 +94,8 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
     const dejar = [
       eventos.escuchar(ANIO_MIRAR, () => void mirar()),
       eventos.escuchar(AVISO_LIBRE, () => void mirar()),
+      // Una serie que quedó como marca ya dejó tu percentil: la base te da la de fuerza en el momento.
+      eventos.escuchar(MARCA_GUARDADA, () => void mirar()),
       // Al anotar el día se ganan muchas; la hoja de registrar todavía se está cerrando.
       eventos.escuchar(DIA_CAMBIO, () => {
         clearTimeout(reloj);
@@ -124,6 +128,7 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
     Animated.timing(baja, { toValue: 0, duration: quieto.current ? 1 : 420, easing: SE_VA, useNativeDriver: true, isInteraction: false }).start(() => {
       setFase('normal');
       setMostrada('no');
+      setPuestas(null);
       foto.current = null;
       setCola((c) => c.slice(1));
     });
@@ -228,11 +233,24 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
     }
   }
 
-  async function mostrar() {
-    const cual = idActual.current;
-    if (!cual) return;
+  // Mientras eliges, la línea de tiempo vuelve a empezar: sin elegir, se va igual y no queda trabado arriba.
+  async function abrirLugares() {
     marcar();
-    setMostrada((await mostrarATodos(cual).catch(() => false)) ? 'si' : 'fallo');
+    const p = await misPuestas().catch(() => null);
+    if (!p) return setMostrada('fallo');
+    setPuestas(p);
+    setFase('equipar');
+    correrTiempo(0);
+  }
+
+  async function ponerEn(lugar: number) {
+    const cual = idActual.current;
+    if (!cual || !puestas) return;
+    tiempo.stopAnimation();
+    const bien = await equipar(cual, lugar, puestas).catch(() => false);
+    setMostrada(bien ? 'si' : 'fallo');
+    setFase('normal');
+    correrTiempo(0);
   }
 
   if (!id || !logro) return null;
@@ -273,10 +291,23 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
                   {T.logros.aviso.mostrada}
                 </Text>
               ) : (
-                <Tocable testID="aviso-logro-mostrar" onPress={() => void mostrar()} accessibilityRole="button">
-                  <Text style={estilos.todos}>{mostrada === 'fallo' ? T.logros.noSePudo : T.logros.aviso.mostrar}</Text>
+                <Tocable testID="aviso-logro-equipar" onPress={() => void abrirLugares()} accessibilityRole="button">
+                  <Text style={estilos.todos}>{mostrada === 'fallo' ? T.logros.noSePudo : T.logros.aviso.equipar}</Text>
                 </Tocable>
               )}
+            </>
+          ) : fase === 'equipar' && puestas ? (
+            <>
+              <Text style={estilos.estado}>{T.logros.aviso.donde}</Text>
+              {puestas.map((p, i) => {
+                const suya = p ? logroDe(p) : null;
+                return (
+                  <Tocable key={i} testID={`aviso-logro-lugar-${i + 1}`} hundir={0.92} style={estilos.lugar} onPress={() => void ponerEn(i + 1)} accessibilityRole="button" accessibilityLabel={T.logros.aviso.lugar(i + 1)}>
+                    {suya ? <DiscoDeLogro logro={suya} tam={30} /> : <View style={estilos.vacio} />}
+                    <Text style={estilos.numero}>{i + 1}</Text>
+                  </Tocable>
+                );
+              })}
             </>
           ) : fase === 'fallo' ? (
             <>
@@ -295,7 +326,7 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
           <Animated.View style={[estilos.brillo, { transform: [{ translateX: brillo.interpolate({ inputRange: [0, 1], outputRange: [-130, ancho + 40] }) }, { skewX: '-18deg' }] }]}>
             <LinearGradient colors={[conAlfa(C.tinta, 0), conAlfa(C.tinta, 0.18), conAlfa(C.tinta, 0)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
           </Animated.View>
-          {(fase === 'normal' || fase === 'fallo') && <Animated.View style={[estilos.tiempo, { transform: [{ scaleX: tiempo }] }]} />}
+          {(fase === 'normal' || fase === 'fallo' || fase === 'equipar') && <Animated.View style={[estilos.tiempo, { transform: [{ scaleX: tiempo }] }]} />}
         </View>
       </View>
     </Animated.View>
@@ -309,12 +340,15 @@ const estilos = conTema(() => StyleSheet.create({
   textos: { flex: 1 },
   etiqueta: { color: C.claro, fontSize: 11, letterSpacing: 2.4, textTransform: 'uppercase' },
   nombre: { color: C.tinta, fontSize: 19, fontWeight: '500', marginTop: 2 },
-  // En un teléfono angosto, «Mostrar a todos» baja abajo del botón.
+  // En un teléfono angosto, «Equipar» baja abajo del botón.
   botones: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 8, marginTop: 13, minHeight: 36 },
   guardar: { borderWidth: 1, borderColor: C.tinta, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 16 },
   guardarTexto: { color: C.tinta, fontSize: 14 },
   todos: { color: C.sub, fontSize: 14 },
   hecho: { color: C.claro, fontSize: 14 },
+  lugar: { alignItems: 'center', gap: 3 },
+  vacio: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderStyle: 'dashed', borderColor: C.sub },
+  numero: { color: C.sub, fontSize: 11 },
   estado: { color: C.sub, fontSize: 14 },
   brilloCaja: { position: 'absolute', left: 11, right: 11, top: 0, bottom: 0, overflow: 'hidden' },
   brillo: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 120 },

@@ -1356,7 +1356,9 @@ export const EN: Textos = {
     aviso: {
       etiqueta: 'Congratulations',
       guardar: 'Save this moment',
-      mostrar: 'Show everyone',
+      equipar: 'Equip',
+      donde: 'Which spot?',
+      lugar: (n: number) => `Spot ${n}`,
       mostrada: 'Next to your name',
       guardando: 'Saving…',
       guardada: 'In your album',

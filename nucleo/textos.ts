@@ -2097,7 +2097,9 @@ const ES = {
     aviso: {
       etiqueta: 'Felicidades',
       guardar: 'Guarda este momento',
-      mostrar: 'Mostrar a todos',
+      equipar: 'Equipar',
+      donde: '¿En qué lugar?',
+      lugar: (n: number) => `Lugar ${n}`,
       mostrada: 'Junto a tu nombre',
       guardando: 'Guardando…',
       guardada: 'En tu álbum',

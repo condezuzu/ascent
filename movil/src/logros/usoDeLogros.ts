@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { disponible } from '@nucleo/esquema';
-import { conPrimera, type MisLogros } from '@nucleo/logros';
+import { equipadaEn, type MisLogros } from '@nucleo/logros';
 import { versionDelEsquema } from '@compartido/esquema';
 import { eventos } from '@compartido/eventos';
 import { miId } from '@compartido/quienSoy';
 import { supabase } from '../supabase';
 
-/** Cambiaron tus tres desde afuera de Medallas («Mostrar a todos»): Inicio las vuelve a pedir. */
+/** Cambiaron tus tres desde afuera de Medallas («Equipar»): Inicio las vuelve a pedir. */
 export const LOGROS_PUESTOS = 'ascent:logros-puestos';
 
 /** Tus medallas, de la base (`mis_logros`). `null` mientras carga, y siempre antes de la migración 106. */
@@ -61,12 +61,15 @@ export async function marcarAvisados(ids: string[]): Promise<void> {
   await supabase.rpc('logros_avisados', { p_ids: ids });
 }
 
-/** «Mostrar a todos»: la pone primera de tus tres y las otras bajan un lugar (`conPrimera`). */
-export async function mostrarATodos(id: string): Promise<boolean> {
+/** Tus tres lugares, como están en la base; `null` si no se pudo leer. */
+export async function misPuestas(): Promise<(string | null)[] | null> {
   const { data, error } = await supabase.rpc('mis_logros');
-  if (error || !data) return false;
-  const antes = (data as MisLogros).puestas;
-  const despues = conPrimera(antes, id);
+  return error || !data ? null : [0, 1, 2].map((i) => (data as MisLogros).puestas[i] ?? null);
+}
+
+/** «Equipar»: la pone en el lugar elegido de los que viste (`equipadaEn`). */
+export async function equipar(id: string, lugar: number, antes: readonly (string | null)[]): Promise<boolean> {
+  const despues = equipadaEn(antes, id, lugar);
   // De a un lugar y en orden: `poner_logro` saca la medalla de donde estaba, así que nunca queda repetida.
   for (let i = 0; i < 3; i++) {
     if (despues[i] === (antes[i] ?? null)) continue;
