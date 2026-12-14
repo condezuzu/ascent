@@ -121,7 +121,7 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
   const irse = useCallback(() => {
     tiempo.stopAnimation();
     marcar();
-    Animated.timing(baja, { toValue: 0, duration: quieto.current ? 1 : 420, easing: SE_VA, useNativeDriver: true }).start(() => {
+    Animated.timing(baja, { toValue: 0, duration: quieto.current ? 1 : 420, easing: SE_VA, useNativeDriver: true, isInteraction: false }).start(() => {
       setFase('normal');
       setMostrada('no');
       foto.current = null;
@@ -132,7 +132,8 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
   const correrTiempo = useCallback(
     (demora: number) => {
       tiempo.setValue(1);
-      Animated.timing(tiempo, { toValue: 0, duration: QUEDA_MS, delay: demora, easing: (x) => x, useNativeDriver: true }).start(({ finished }) => {
+      // Ninguna cuenta como interacción: si no, las otras pestañas esperaban 6,4 s para montarse (lo cazó entrar-con-todo).
+      Animated.timing(tiempo, { toValue: 0, duration: QUEDA_MS, delay: demora, easing: (x) => x, useNativeDriver: true, isInteraction: false }).start(({ finished }) => {
         if (finished) irse();
       });
     },
@@ -149,9 +150,9 @@ export default function AvisoDeLogro({ enInicio }: { enInicio: boolean }) {
       quieto.current = q;
       const d = (ms: number) => (q ? 1 : ms);
       Animated.parallel([
-        Animated.timing(baja, { toValue: 1, duration: d(620), easing: BAJA, useNativeDriver: true }),
-        Animated.timing(disco, { toValue: 1, duration: d(700), delay: q ? 0 : 220, easing: GIRA, useNativeDriver: true }),
-        Animated.timing(brillo, { toValue: 1, duration: d(900), delay: q ? 0 : 750, easing: LLEGA, useNativeDriver: true }),
+        Animated.timing(baja, { toValue: 1, duration: d(620), easing: BAJA, useNativeDriver: true, isInteraction: false }),
+        Animated.timing(disco, { toValue: 1, duration: d(700), delay: q ? 0 : 220, easing: GIRA, useNativeDriver: true, isInteraction: false }),
+        Animated.timing(brillo, { toValue: 1, duration: d(900), delay: q ? 0 : 750, easing: LLEGA, useNativeDriver: true, isInteraction: false }),
       ]).start();
       correrTiempo(q ? 0 : 800);
     });
