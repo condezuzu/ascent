@@ -427,8 +427,26 @@ export function rutinaConElDiaHecho<D extends DiaConEjercicios>(dias: D[], dia: 
 /** Lo que «Solo hoy» puso y sacó del día de la rutina (1/12). */
 export type SoloHoy = { puesto: string[]; sacado: string[] };
 
-export function cambiosDeSoloHoy(guardado: string[], deHoy: string[]): SoloHoy {
-  return { puesto: deHoy.filter((e) => !guardado.includes(e)), sacado: guardado.filter((e) => !deHoy.includes(e)) };
+/** Un ejercicio de la lista cambiado desde el bloque (14/12). */
+export type CambioDelBloque = { sale: string; entra: string };
+
+/**
+ * `delBloque` (14/12): lo cambiado desde el bloque también se reemplaza en la lista de hoy —si no, el bloque volvía a
+ * proponer el de antes al final—, pero no es «Solo hoy»: la ventana del final lo sigue ofreciendo para la rutina.
+ * Solo vale si lo que entró sigue en la lista.
+ */
+export function cambiosDeSoloHoy(guardado: string[], deHoy: string[], delBloque: CambioDelBloque[] = []): SoloHoy {
+  const vale = delBloque.filter((c) => deHoy.includes(c.entra));
+  return {
+    puesto: deHoy.filter((e) => !guardado.includes(e) && !vale.some((c) => c.entra === e)),
+    sacado: guardado.filter((e) => !deHoy.includes(e) && !vale.some((c) => c.sale === e)),
+  };
+}
+
+/** Cambiar otra vez el que ya había entrado desde el bloque sigue siendo un cambio del de la rutina. */
+export function sumarCambioDelBloque(cambios: CambioDelBloque[], nuevo: CambioDelBloque): CambioDelBloque[] {
+  const previo = cambios.find((c) => c.entra === nuevo.sale);
+  return previo ? cambios.map((c) => (c === previo ? { sale: previo.sale, entra: nuevo.entra } : c)) : [...cambios, nuevo];
 }
 
 /**

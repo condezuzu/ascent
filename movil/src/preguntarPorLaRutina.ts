@@ -2,7 +2,7 @@ import { T } from '@nucleo/textos';
 import { hoyISO } from '@nucleo/fechas';
 import { cambiosDeSoloHoy, diaDeLaSesion, hayQuePreguntarPorLaRutina, rutinaTrasLaVentana, sinSoloHoy, type EjercicioDeRutina, type SoloHoy } from '@nucleo/rutina';
 import { nombreNuevo, type DiaDeSemana, type Rutina } from '@nucleo/rutinas';
-import { cargarMisRutinas, guardarRutina, olvidarSoloHoy, rutinaActivaDelTelefono } from '@compartido/rutinas';
+import { cambiosDelBloqueDeHoy, cargarMisRutinas, guardarRutina, olvidarSoloHoy, rutinaActivaDelTelefono } from '@compartido/rutinas';
 import { historialConPesosRef, sesionesRutinaRef } from '@compartido/sesionViva';
 import { plataforma } from '@plataforma';
 import { supabase } from './supabase';
@@ -32,7 +32,7 @@ export async function rutinaParaPreguntar(bloques: BloqueGuardado[]): Promise<Pr
   // La rutina como está, sin lo de «Solo hoy»: lo que se puso solo por hoy no se pregunta (1/12).
   const activa = await rutinaActivaDelTelefono(true);
   const ids = (r: { dias: DiaDeSemana[] } | null) => r?.dias[dia]?.ejercicios.map((e) => e.ejercicio) ?? [];
-  const soloHoy = cambiosDeSoloHoy(ids(activa), ids(await rutinaActivaDelTelefono()));
+  const soloHoy = cambiosDeSoloHoy(ids(activa), ids(await rutinaActivaDelTelefono()), await cambiosDelBloqueDeHoy());
   const paraLaRutina = sinSoloHoy(hecho, [], soloHoy).hecho;
   if (!activa || !hayQuePreguntarPorLaRutina(activa.dias[dia], paraLaRutina)) return null;
   // El nombre va en la pregunta, y guardar pide señal: sin ella no se pregunta.

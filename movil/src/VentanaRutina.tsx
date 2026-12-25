@@ -107,6 +107,7 @@ export default function VentanaRutina({ pregunta, alCerrar }: { pregunta: Pregun
                 <Text style={estilos.tenueTexto}>{T.rutina.olvidarDia}</Text>
               </Tocable>
             )}
+            {!seguro && <Text style={estilos.nota}>{T.rutina.olvidarDiaNota}</Text>}
           </View>
         </View>
       </View>
@@ -137,4 +138,5 @@ const estilos = conTema(() => StyleSheet.create({
   bordeTexto: { color: C.tinta, fontSize: 14 },
   tenue: { borderWidth: 1, borderColor: C.lineaFuerte },
   tenueTexto: { color: C.sub, fontSize: 14 },
+  nota: { color: C.sub, fontSize: 12, lineHeight: 16, textAlign: 'center', paddingHorizontal: 6 },
 }));

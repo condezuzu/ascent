@@ -136,6 +136,9 @@
 //      «Sumar otra», medidos cuadro por cuadro desde que aparecen (11/12).
 //  62. probar-aviso-de-logro — la medalla nueva baja desde arriba, una vez; «Mostrar a todos» la pone primera y
 //      «Guarda este momento» deja la foto en el álbum con la medalla y el día (13/12, migración 110).
+//  64. probar-cambiar-desde-el-bloque — cambiar desde el bloque el que tocaba de la lista lo reemplaza en ella: el de
+//      antes no vuelve al final, y «Reemplazar» lo deja en su lugar; lo mismo al corregir en la lista uno hecho por uno
+//      de afuera (14/12, del gimnasio).
 //
 // NECESITA LOS DOS DEV SERVERS PRENDIDOS: la web en :3020 y la nativa en
 // :8090. No los levanta: compilar mientras otro dev server corre es justo lo
@@ -220,6 +223,7 @@ const PRUEBAS = [
   ...(soloApi ? [] : [{ nombre: 'las animaciones de los ejercicios en el selector', archivo: 'probar-animaciones.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'lo que aparecía de golpe, con su microanimación', archivo: 'probar-microanimaciones.mjs', args: [], navegador: true }]),
   ...(soloApi ? [] : [{ nombre: 'el aviso del logro, su foto y «Mostrar a todos»', archivo: 'probar-aviso-de-logro.mjs', args: [], navegador: true }]),
+  ...(soloApi ? [] : [{ nombre: 'cambiar desde el bloque el que tocaba de la lista', archivo: 'probar-cambiar-desde-el-bloque.mjs', args: [], navegador: true }]),
 ];
 
 if (!soloApi) {

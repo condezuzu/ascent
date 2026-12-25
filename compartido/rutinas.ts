@@ -1,7 +1,7 @@
 import type { Cliente } from '@cliente';
 import { plataforma } from '@plataforma';
 import { disponible } from '@nucleo/esquema';
-import { rutinaPorDia } from '@nucleo/rutina';
+import { rutinaPorDia, sumarCambioDelBloque, type CambioDelBloque } from '@nucleo/rutina';
 import { diaConLaLista, diasLimpios, ejerciciosDeHoy, entrenamientoParaCopiar, hayAlgo, semanaDeLaDeducida, type DiaDeSemana, type EjercicioDelDia, type Rutina } from '@nucleo/rutinas';
 import { hoyISO, restarDias } from '@nucleo/fechas';
 import { versionDelEsquema } from '@compartido/esquema';
@@ -73,31 +73,42 @@ async function idDeLaActiva(): Promise<string | null> {
 // cuenta o con otra activa, no cuenta.
 const CLAVE_SOLO_HOY = 'ascent:rutina-solo-hoy';
 
-async function leerSoloHoy(rutina: string | null): Promise<EjercicioDelDia[] | null> {
+async function leerSoloHoy(rutina: string | null): Promise<{ ejercicios: EjercicioDelDia[]; delBloque: CambioDelBloque[] } | null> {
   try {
     const de = (await leerPerfilCache())?.id;
-    const g = JSON.parse((await plataforma.almacenamiento.leer(CLAVE_SOLO_HOY)) ?? 'null') as { de?: unknown; fecha?: unknown; rutina?: unknown; ejercicios?: unknown } | null;
+    const g = JSON.parse((await plataforma.almacenamiento.leer(CLAVE_SOLO_HOY)) ?? 'null') as { de?: unknown; fecha?: unknown; rutina?: unknown; ejercicios?: unknown; delBloque?: unknown } | null;
     if (!g || !de || !rutina || g.de !== de || g.fecha !== hoyISO() || g.rutina !== rutina || !Array.isArray(g.ejercicios)) return null;
-    return diasLimpios([{ ejercicios: g.ejercicios }])[0].ejercicios;
+    const delBloque = (Array.isArray(g.delBloque) ? (g.delBloque as Partial<CambioDelBloque>[]) : []).filter((c): c is CambioDelBloque => typeof c?.sale === 'string' && typeof c?.entra === 'string');
+    return { ejercicios: diasLimpios([{ ejercicios: g.ejercicios }])[0].ejercicios, delBloque };
   } catch {
     return null;
   }
 }
 
+/** Lo que se cambió hoy desde el bloque (14/12): la ventana del final lo sigue ofreciendo. */
+export async function cambiosDelBloqueDeHoy(): Promise<CambioDelBloque[]> {
+  return (await leerSoloHoy(await idDeLaActiva()))?.delBloque ?? [];
+}
+
 /** Los días de esa rutina, con lo de «Solo hoy» en su lugar si es de hoy y de ella. */
 export async function conLoDeHoy(dias: DiaDeSemana[], rutina: string | null): Promise<DiaDeSemana[]> {
-  const ejercicios = await leerSoloHoy(rutina);
+  const ejercicios = (await leerSoloHoy(rutina))?.ejercicios;
   const hoy = new Date().getDay();
   return ejercicios ? dias.map((d, i) => (i === hoy ? { descanso: false, ejercicios } : d)) : dias;
 }
 
-/** Deja la lista de hoy así, solo por hoy. `false` si no hay rutina activa en el teléfono o no se pudo guardar. */
-export async function guardarSoloHoy(ejercicios: EjercicioDelDia[]): Promise<boolean> {
+/**
+ * Deja la lista de hoy así, solo por hoy. `false` si no hay rutina activa en el teléfono o no se pudo guardar.
+ * `delBloque`: el cambio vino del bloque, no de la lista. Los de antes, de hoy, se conservan.
+ */
+export async function guardarSoloHoy(ejercicios: EjercicioDelDia[], delBloque?: CambioDelBloque): Promise<boolean> {
   try {
     const de = (await leerPerfilCache())?.id;
     const rutina = await idDeLaActiva();
     if (!de || !rutina) return false;
-    await plataforma.almacenamiento.guardar(CLAVE_SOLO_HOY, JSON.stringify({ de, fecha: hoyISO(), rutina, ejercicios }));
+    const antes = (await leerSoloHoy(rutina))?.delBloque ?? [];
+    const cambios = delBloque ? sumarCambioDelBloque(antes, delBloque) : antes;
+    await plataforma.almacenamiento.guardar(CLAVE_SOLO_HOY, JSON.stringify({ de, fecha: hoyISO(), rutina, ejercicios, delBloque: cambios }));
   } catch {
     return false;
   }

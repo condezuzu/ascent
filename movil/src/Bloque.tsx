@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { nombreDeGrupo } from '@nucleo/ejercicios';
 import { eventos, EJERCICIOS_CAMBIO, LISTA_DE_HOY_CAMBIO, RUTINA_CAMBIO } from '@compartido/eventos';
 import { Animated, Keyboard, Platform, StyleSheet, View, type GestureResponderEvent, Pressable } from 'react-native';
-import { metaDeRutina, type EjercicioDelDia } from '@nucleo/rutinas';
+import { cambiarEnLaLista, metaDeRutina, type EjercicioDelDia } from '@nucleo/rutinas';
+import { guardarSoloHoy } from '@compartido/rutinas';
 import { supabase } from './supabase';
 import { metaAMano, metaCumplida, pildorasDeMeta, type EstadoBloques } from '@nucleo/bloques';
 import type { Ejercicio } from '@nucleo/tipos';
@@ -333,6 +334,14 @@ export default function Bloque({
   const elegir = async (id: string | null, mide?: 'series' | 'tiempo', meta?: number) => {
     await alElegirEjercicio(id, meta);
     if (id && (ejercicios.find((e) => e.id === id)?.mide ?? mide) === 'tiempo') alArrancarCardio?.();
+  };
+  // CAMBIAR DESDE EL BLOQUE EL QUE TOCABA DE LA LISTA (14/12, del gimnasio: «se reemplaza, pero también se añade el mismo
+  // al final»): el nuevo toma su lugar en la lista de hoy, como «Cambiar»; la lista lo seguía esperando y el bloque lo
+  // volvía a proponer al final. Elegir otro que ya está en la lista es cambiar el orden, no reemplazar.
+  const reemplazarEnLaLista = (viejo: string | null, id: string | null, mide?: 'series' | 'tiempo') => {
+    const lista = [...deHoy.hechos, ...deHoy.pendientes];
+    if (!viejo || !id || !lista.some((e) => e.ejercicio === viejo) || lista.some((e) => e.ejercicio === id) || estado.cerrados.some((b) => b.ejercicio === viejo)) return;
+    void guardarSoloHoy(cambiarEnLaLista(lista, viejo, id, (ejercicios.find((e) => e.id === id)?.mide ?? mide) === 'tiempo'), { sale: viejo, entra: id });
   };
   // «HACER AHORA», desde la lista: cambiar de ejercicio ya cierra lo contado, y lo hace antes de salir a la red.
   // Cerrando primero con «Terminar serie» se esperaba a la red: sin señal, saltaba de ejercicio con una serie ya contada.
@@ -707,6 +716,8 @@ export default function Bloque({
               style={estilos.opcion}
               onPress={() => {
                 alMudarSeries(aDonde, conCarga ? cargaVista : undefined);
+                // Las series eran del nuevo: el de la lista no se hizo, se cambió.
+                reemplazarEnLaLista(estado.ejercicio, aDonde);
                 setADonde(undefined);
               }}
             >
@@ -844,7 +855,10 @@ export default function Bloque({
           // son series de press (cacería del 15/10). Se cierra el bloque y se sigue.
           const esCardio = (x: string | null) => ejercicios.find((e) => e.id === x)?.mide === 'tiempo';
           if (estado.hechas > 0 && id !== estado.ejercicio && (esCardio(id) || mide === 'tiempo') === esCardio(estado.ejercicio)) setADonde(id);
-          else void elegir(id, mide);
+          else {
+            void elegir(id, mide);
+            if (estado.hechas === 0) reemplazarEnLaLista(estado.ejercicio, id, mide);
+          }
         }}
         alCerrar={() => setEligiendo(false)}
       />

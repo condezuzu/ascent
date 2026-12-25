@@ -77,7 +77,8 @@ try {
   await page.getByTestId('ventana-rutina').first().waitFor({ timeout: 30000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: join(SALIDA, 'ventana.png') });
-  chequear('la ventana tiene «Olvidar este día» aparte, al final', (await page.getByTestId('ventana-rutina').first().innerText()).trim().split('\n').at(-1), 'Olvidar este día');
+  // Abajo de todo, la nota (14/12): lo registrado cuenta igual.
+  chequear('la ventana tiene «Olvidar este día» aparte, al final, y la nota debajo', (await page.getByTestId('ventana-rutina').first().innerText()).trim().split('\n').slice(-2), ['Olvidar este día', 'Lo que registraste hoy cuenta igual; solo se olvida el cambio de ejercicios.']);
   await page.getByTestId('ventana-rutina-olvidar').first().click();
   await page.getByTestId('ventana-rutina').first().waitFor({ state: 'detached', timeout: 15000 });
   await page.waitForTimeout(1500);
