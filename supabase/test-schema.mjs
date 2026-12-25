@@ -23129,7 +23129,10 @@ console.log('\n353. Las medallas: las decide la base (3/12, galería 29, migraci
   chequear('2025 cerrado: el % es el del resumen y gana «más del»; los doce meses y diez marcas; con la fecha del 25/12', [pct353, deAnio353], [
     90, ['2025-asistencia-50', '2025-asistencia-80', '2025-doce-meses', '2025-marcas-10'].map((id) => [id, '2025-12-25']),
   ]);
-  chequear('el año abierto (2026) no se gana: dice cuánto falta', [anioL353.ganadas['2026-marcas-10'] ?? null, (anioL353.progreso['2026-marcas-10'] ?? []).map(Number)], [null, [0, 10]]);
+  // El año abierto pasa al siguiente el 25/12, como en la base: escrito a mano, el 25/12/2026 la rompió.
+  const hoy353 = new Date();
+  const abierto353 = hoy353.getFullYear() + (hoy353.getMonth() === 11 && hoy353.getDate() >= 25 ? 1 : 0);
+  chequear(`el año abierto (${abierto353}) no se gana: dice cuánto falta`, [anioL353.ganadas[`${abierto353}-marcas-10`] ?? null, (anioL353.progreso[`${abierto353}-marcas-10`] ?? []).map(Number)], [null, [0, 10]]);
 
   // ---- 7. Lo que da la base, el teléfono lo sabe nombrar y dibujar ----
   const { DE_VIDA, DEL_ANIO, idEnLaBase, claveDeDibujo } = await import('../nucleo/logros.ts');
