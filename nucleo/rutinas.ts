@@ -149,6 +149,12 @@ export function agregarEjercicio(dias: DiaDeSemana[], dia: number, ejercicio: st
   );
 }
 
+/** «Cambiar» en la lista de hoy: el nuevo en el lugar del otro. Las series se quedan si los dos se cuentan en series; las repeticiones eran del otro. */
+export function cambiarEnLaLista(lista: EjercicioDelDia[], cambia: string, id: string, comoTiempo: boolean): EjercicioDelDia[] {
+  const nuevo = agregarEjercicio(semanaVacia(), 0, id, comoTiempo)[0].ejercicios[0];
+  return lista.map((e) => (e.ejercicio !== cambia ? e : e.minutos === undefined && nuevo.minutos === undefined ? { ...nuevo, series: e.series } : nuevo));
+}
+
 export function quitarEjercicio(dias: DiaDeSemana[], dia: number, indice: number): DiaDeSemana[] {
   return conDia(dias, dia, (d) => ({ ...d, ejercicios: d.ejercicios.filter((_, i) => i !== indice) }));
 }

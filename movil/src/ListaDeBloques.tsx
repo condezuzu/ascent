@@ -7,7 +7,7 @@ import { cargaVigente, llevaNumero, type Carga } from '@nucleo/carga';
 import { useEnVuelo } from '@compartido/useEnVuelo';
 import { T } from '@nucleo/textos';
 import { nombreVisible } from '@nucleo/propios';
-import { agregarEjercicio, semanaVacia, type EjercicioDelDia } from '@nucleo/rutinas';
+import { agregarEjercicio, cambiarEnLaLista, semanaVacia, type EjercicioDelDia } from '@nucleo/rutinas';
 import { guardarListaEnLaRutina, guardarSoloHoy } from '@compartido/rutinas';
 import { supabase } from './supabase';
 import { useListaDeHoy } from './useListaDeHoy';
@@ -214,15 +214,13 @@ function ListaDeBloques({
   const elegido = (id: string | null, mide?: 'series' | 'tiempo') => {
     const cambia = eligiendo?.cambia ?? null;
     setEligiendo(null);
-    // Uno que ya está en el día no se repite: por su id, hecho uno quedaban hechos los dos.
-    if (!id || [...hechos, ...loQueSigue].some((e) => e.ejercicio === id)) return;
-    const nuevo = agregarEjercicio(semanaVacia(), 0, id, (del(id)?.mide ?? mide) === 'tiempo')[0].ejercicios[0];
-    if (!cambia) return void aplicar([...loQueSigue, nuevo], T.sesion.listaAgregaste(nombre(id)));
-    // Las series se quedan si los dos se cuentan en series; las repeticiones eran del otro.
-    void aplicar(
-      loQueSigue.map((e) => (e.ejercicio !== cambia ? e : e.minutos === undefined && nuevo.minutos === undefined ? { ...nuevo, series: e.series } : nuevo)),
-      T.sesion.listaCambiaste(nombre(cambia))
-    );
+    // Uno que ya está en el día no se repite: por su id, hecho uno quedaban hechos los dos. Tampoco uno ya hecho en
+    // esta sesión fuera de la lista (14/12): entraba como hecho y el cambiado desaparecía de lo que sigue.
+    const hechoAfuera = estado.cerrados.some((b) => b.ejercicio === id) || (estado.hechas > 0 && estado.ejercicio === id);
+    if (!id || hechoAfuera || [...hechos, ...loQueSigue].some((e) => e.ejercicio === id)) return;
+    const comoTiempo = (del(id)?.mide ?? mide) === 'tiempo';
+    if (!cambia) return void aplicar([...loQueSigue, agregarEjercicio(semanaVacia(), 0, id, comoTiempo)[0].ejercicios[0]], T.sesion.listaAgregaste(nombre(id)));
+    void aplicar(cambiarEnLaLista(loQueSigue, cambia, id, comoTiempo), T.sesion.listaCambiaste(nombre(cambia)));
   };
   const opcion = (testID: string, texto: string, tocar: () => void, baja = false) => (
     <Tocable testID={testID} style={estilos.opcionDeFila} onPress={tocar} accessibilityRole="button">
@@ -402,7 +400,14 @@ function ListaDeBloques({
             // El modo que se veía viaja con las series: los números se
             // escribieron leyendo esa etiqueta.
             const vista = conCarga && b.pesos ? cargaVigente(b.carga, del(b.ejercicio)?.carga) : undefined;
-            if (id) alCorregirEjercicio(cambiando, id, vista);
+            if (!id) return;
+            alCorregirEjercicio(cambiando, id, vista);
+            // Uno hecho de la lista corregido por uno de afuera (14/12): es cambiarlo, como «eran de» en el bloque. Si
+            // no, el corregido volvía a lo que sigue y el bloque lo proponía al final.
+            const lista = [...hechos, ...loQueSigue];
+            const otraVez = estado.cerrados.some((x, k) => k !== cambiando && x.ejercicio === b.ejercicio) || (estado.hechas > 0 && estado.ejercicio === b.ejercicio);
+            if (b.ejercicio && !otraVez && lista.some((e) => e.ejercicio === b.ejercicio) && !lista.some((e) => e.ejercicio === id))
+              void guardarSoloHoy(cambiarEnLaLista(lista, b.ejercicio, id, del(id)?.mide === 'tiempo'), { sale: b.ejercicio, entra: id });
           }}
           alCerrar={() => setCambiando(null)}
         />

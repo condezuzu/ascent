@@ -1827,6 +1827,8 @@ const ES = {
     crearRutinaNueva: 'Crear rutina nueva',
     // AL FINAL DE LA VENTANA, APARTE (20/10): no cambia la rutina y ese día no vuelve a preguntar.
     olvidarDia: 'Olvidar este día',
+    // Debajo, chico (14/12): que no parezca que lo registrado ese día deja de contar.
+    olvidarDiaNota: 'Lo que registraste hoy cuenta igual; solo se olvida el cambio de ejercicios.',
     estasSeguro: '¿Estás seguro?',
     // La confirmación de «Reemplazar» (26/10) lista la rutina entera como va a quedar.
     asiQueda: (rutina: string) => `Así va a quedar «${rutina}»:`,

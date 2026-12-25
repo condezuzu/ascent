@@ -20345,6 +20345,10 @@ console.log('\n288. «Olvidar este día», aparte y al final de la ventana de re
     /onPress=\{\(\) => void guardar\('olvidar'\)\}/.test(vr),
     /<Text style=\{estilos\.tenueTexto\}>\{T\.rutina\.olvidarDia\}<\/Text>/.test(vr),
   ], [true, true, true, true]);
+  chequear('debajo, solo en la pregunta, la nota de que lo registrado cuenta igual (14/12)', [
+    pos('{!seguro && <Text style={estilos.nota}>{T.rutina.olvidarDiaNota}</Text>}') > pos('testID="ventana-rutina-olvidar"'),
+    /cuenta igual/.test(T288.rutina.olvidarDiaNota),
+  ], [true, true]);
   chequear('el texto no dice borrar', [T288.rutina.olvidarDia, /borr/i.test(T288.rutina.olvidarDia), /delet/i.test(T288en.rutina.olvidarDia)], ['Olvidar este día', false, false]);
 }
 console.log('\n289. Las repeticiones de la última vez: de la marca de la última sesión de ese ejercicio, con un ajuste apagado (20/10)');
@@ -23303,7 +23307,10 @@ console.log('\n353. Las medallas: las decide la base (3/12, galería 29, migraci
   chequear('2025 cerrado: el % es el del resumen y gana «más del»; los doce meses y diez marcas; con la fecha del 25/12', [pct353, deAnio353], [
     90, ['2025-asistencia-50', '2025-asistencia-80', '2025-doce-meses', '2025-marcas-10'].map((id) => [id, '2025-12-25']),
   ]);
-  chequear('el año abierto (2026) no se gana: dice cuánto falta', [anioL353.ganadas['2026-marcas-10'] ?? null, (anioL353.progreso['2026-marcas-10'] ?? []).map(Number)], [null, [0, 10]]);
+  // El año abierto pasa al siguiente el 25/12, como en la base: escrito a mano, el 25/12/2026 la rompió.
+  const hoy353 = new Date();
+  const abierto353 = hoy353.getFullYear() + (hoy353.getMonth() === 11 && hoy353.getDate() >= 25 ? 1 : 0);
+  chequear(`el año abierto (${abierto353}) no se gana: dice cuánto falta`, [anioL353.ganadas[`${abierto353}-marcas-10`] ?? null, (anioL353.progreso[`${abierto353}-marcas-10`] ?? []).map(Number)], [null, [0, 10]]);
 
   // ---- 7. Lo que da la base, el teléfono lo sabe nombrar y dibujar ----
   const { DE_VIDA, DEL_ANIO, idEnLaBase, claveDeDibujo } = await import('../nucleo/logros.ts');
@@ -23429,6 +23436,59 @@ console.log('\n355. El aviso del logro: baja una vez, y la foto lleva una medall
   const vistas355 = await como355(amigo355, 'select p.logro, l.ganada = mi_hoy() as hoy from photos p join logros l on l.user_id = p.user_id and l.id = p.logro where p.user_id = $1', [yo355]);
   chequear('un amigo ve la medalla de la foto compartida y el día que la ganaste', vistas355, [{ logro: 'racha-7', hoy: true }]);
 }
+console.log('\n357. Cambiar desde el bloque el que tocaba de la lista: lo reemplaza hoy y la ventana del final lo sigue ofreciendo (14/12, del gimnasio)');
+{
+  // Lo que contó el dueño: «se reemplaza, pero también se añade el mismo al final». El de antes seguía en la lista y el
+  // bloque lo volvía a proponer al terminar el resto. En la app, por donde se usa: `probar-cambiar-desde-el-bloque`.
+  const N357 = await import('../nucleo/rutinas.ts');
+  const R357 = await import('../nucleo/rutina.ts');
+  const RU357 = await import('../compartido/rutinas.ts');
+  const { guardarPerfilCache: perfil357 } = await import('../compartido/cache.ts');
+  const { memoria: mem357 } = await import('./dobles/plataforma.mjs');
+  const ej357 = (...ids) => ids.map((ejercicio) => ({ ejercicio, series: 3 }));
+  const ids357 = (l) => (l ?? []).map((e) => e.ejercicio);
+  const hoy357 = new Date().getDay();
+  chequear('«Cambiar»: el nuevo en el lugar del otro, con sus series; uno de tiempo, con sus minutos', [
+    N357.cambiarEnLaLista([{ ejercicio: 'a', series: 5, reps: 8 }, { ejercicio: 'b', series: 2 }], 'a', 'x', false),
+    N357.cambiarEnLaLista(ej357('a'), 'a', 'cinta', true).map((e) => [e.ejercicio, e.minutos !== undefined]),
+  ], [[{ ejercicio: 'x', series: 5 }, { ejercicio: 'b', series: 2 }], [['cinta', true]]]);
+
+  // La rutina dice a, b, c. Desde la lista, a → x (solo hoy); desde el bloque, b → y.
+  const dias357 = Array.from({ length: 7 }, () => ({ descanso: false, ejercicios: ej357('a', 'b', 'c') }));
+  const hecho357 = { descanso: false, ejercicios: ej357('x', 'y', 'c') };
+  const sh357 = R357.cambiosDeSoloHoy(['a', 'b', 'c'], ['x', 'y', 'c'], [{ sale: 'b', entra: 'y' }]);
+  const p357 = R357.sinSoloHoy(hecho357, [], sh357);
+  chequear('lo del bloque no es «Solo hoy»: se pregunta, y «Reemplazar» lo pone donde estaba el que salió, sin repetirlo al final', [
+    sh357, R357.hayQuePreguntarPorLaRutina(dias357[hoy357], p357.hecho), ids357(R357.rutinaTrasLaVentana(dias357, hoy357, p357.hecho, 'reemplazar', p357.antesHoy)[hoy357].ejercicios),
+  ], [{ puesto: ['x'], sacado: ['a'] }, true, ['a', 'y', 'c']]);
+  chequear('si lo que entró ya no está (se cambió después desde la lista), vale como «Solo hoy»', R357.cambiosDeSoloHoy(['a', 'b', 'c'], ['a', 'z', 'c'], [{ sale: 'b', entra: 'y' }]), { puesto: ['z'], sacado: ['b'] });
+  chequear('cambiar otra vez desde el bloque el que entró sigue siendo cambiar el de la rutina', [
+    R357.sumarCambioDelBloque([{ sale: 'b', entra: 'y' }], { sale: 'y', entra: 'w' }),
+    R357.sumarCambioDelBloque([{ sale: 'b', entra: 'y' }], { sale: 'c', entra: 'v' }),
+  ], [[{ sale: 'b', entra: 'w' }], [{ sale: 'b', entra: 'y' }, { sale: 'c', entra: 'v' }]]);
+
+  mem357.delete('ascent:rutina-solo-hoy');
+  await perfil357({ id: 'yo-357', username: 'yo' });
+  mem357.set('ascent:rutina-activa', JSON.stringify({ de: 'yo-357', id: 'r357', dias: dias357 }));
+  await RU357.guardarSoloHoy(ej357('a', 'y', 'c'), { sale: 'b', entra: 'y' });
+  await RU357.guardarSoloHoy(ej357('x', 'y', 'c'));
+  const guardados357 = await RU357.cambiosDelBloqueDeHoy();
+  await RU357.olvidarSoloHoy();
+  chequear('lo del bloque queda aunque después se cambie algo desde la lista, y se olvida con lo de hoy', [guardados357, await RU357.cambiosDelBloqueDeHoy()], [[{ sale: 'b', entra: 'y' }], []]);
+
+  const bl357 = sinComentarios(deBug('movil', 'src', 'Bloque.tsx'));
+  const ld357 = sinComentarios(deBug('movil', 'src', 'ListaDeBloques.tsx'));
+  const pr357 = sinComentarios(deBug('movil', 'src', 'preguntarPorLaRutina.ts'));
+  chequear('la app: el bloque reemplaza al elegir sin series y al mudarlas, la ventana lee lo del bloque, la lista no acepta uno ya hecho afuera y corregir uno hecho por uno de afuera lo cambia', [
+    /void elegir\(id, mide\);\s*if \(estado\.hechas === 0\) reemplazarEnLaLista\(estado\.ejercicio, id, mide\);/.test(bl357),
+    /alMudarSeries\(aDonde, [^;]+\);\s*reemplazarEnLaLista\(estado\.ejercicio, aDonde\);/.test(bl357),
+    /guardarSoloHoy\(cambiarEnLaLista\(lista, viejo, id, [\s\S]{0,80}?\), \{ sale: viejo, entra: id \}\)/.test(bl357),
+    /cambiosDeSoloHoy\([^;]*await cambiosDelBloqueDeHoy\(\)\)/.test(pr357),
+    /if \(!id \|\| hechoAfuera \|\|/.test(ld357),
+    /alCorregirEjercicio\(cambiando, id, vista\);[\s\S]{0,400}?guardarSoloHoy\(cambiarEnLaLista\(lista, b\.ejercicio, id, [\s\S]{0,60}?\), \{ sale: b\.ejercicio, entra: id \}\)/.test(ld357),
+  ], [true, true, true, true, true, true]);
+}
+
 console.log(`\n${ok} pasaron, ${fallos.length} fallaron`);
 if (rojos.length) console.log(`${rojos.length} rojos conocidos, esperando su arreglo: ${rojos.join(' | ')}`);
 if (fallos.length) {
