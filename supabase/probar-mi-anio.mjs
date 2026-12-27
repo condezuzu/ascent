@@ -21,6 +21,7 @@ const { restarDias, hoyISO } = await import(pathToFileURL(join(AQUI, '..', 'nucl
 const { TEXTOS_ES: TX } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'textos.ts')).href);
 const { SITIO } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'enlace.ts')).href);
 const { DEL_ANIO } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'logros.ts')).href);
+const { anioALaVista } = await import(pathToFileURL(join(AQUI, '..', 'nucleo', 'resumenDelAnio.ts')).href);
 const SALIDA = join(AQUI, '..', 'capturas', 'mi-anio');
 mkdirSync(SALIDA, { recursive: true });
 
@@ -46,7 +47,14 @@ await s.from('profiles').update({ username: `ma_${sello.slice(-6)}` }).eq('id', 
 
 // Lunes, martes, jueves y viernes desde el 2/3 hasta ayer, salvo cada quinto día y algunos jueves (pierna).
 const hoy = hoyISO();
-const ALTA = `${hoy.slice(0, 4)}-03-02`;
+// El año que abre el enlace, como la app: desde el 25/12 el resumen va hasta el 24 y las medallas ya las dio la base.
+// Con el año escrito a mano, el 27/12 la prueba esperaba un día de más y medallas que la app ya no mira. Se siembra
+// hasta ayer igual: si el resumen contara el 25/12, «Fuiste» da uno de más.
+const ANIO = anioALaVista(hoy) ?? Number(hoy.slice(0, 4));
+// Escrito acá y no importado: sacado del mismo archivo que la app, si el corte se rompe, la prueba se rompe igual.
+const HASTA = hoy < `${ANIO}-12-25` ? hoy : `${ANIO}-12-24`;
+const CERRADO = hoy >= `${ANIO}-12-25`;
+const ALTA = `${ANIO}-03-02`;
 const dias = [];
 for (let f = ALTA, i = 0; f < hoy; f = restarDias(f, -1)) {
   const d = new Date(`${f}T12:00:00Z`).getUTCDay();
@@ -62,9 +70,9 @@ for (let i = 0; i < dias.length; i += 50) {
   if (error) console.log('  aviso: logs', error.message);
 }
 const { error: eMarcas } = await s.from('prs').insert([
-  { user_id: uid, ejercicio: 'press_banca', peso: 80, reps: 1, es_real: true, fecha: `${hoy.slice(0, 4)}-05-12` },
-  { user_id: uid, ejercicio: 'peso_muerto', peso: 150, reps: 3, es_real: false, fecha: `${hoy.slice(0, 4)}-08-20` },
-  { user_id: uid, ejercicio: 'sentadilla', peso: 120, reps: 2, es_real: false, fecha: `${hoy.slice(0, 4)}-10-03` },
+  { user_id: uid, ejercicio: 'press_banca', peso: 80, reps: 1, es_real: true, fecha: `${ANIO}-05-12` },
+  { user_id: uid, ejercicio: 'peso_muerto', peso: 150, reps: 3, es_real: false, fecha: `${ANIO}-08-20` },
+  { user_id: uid, ejercicio: 'sentadilla', peso: 120, reps: 2, es_real: false, fecha: `${ANIO}-10-03` },
 ]);
 if (eMarcas) console.log('  aviso: marcas', eMarcas.message);
 const ej = (ejercicio, series) => ({ ejercicio, series });
@@ -72,7 +80,8 @@ const SEMANA = [[], [ej('press_banca', 4)], [ej('peso_muerto', 3)], [], [ej('sen
 await s.rpc('guardar_rutina', { p_id: null, p_nombre: 'Prueba', p_dias: SEMANA.map((e) => ({ descanso: !e.length, ejercicios: e })) });
 
 // Las sesiones del año (sustituto): lo de cada día de la semana, con los kilos subiendo, a las 19:10, 65 minutos.
-const sesiones = dias.map((fecha, i) => {
+const delResumen = dias.filter((f) => f <= HASTA);
+const sesiones = delResumen.map((fecha, i) => {
   const d = new Date(`${fecha}T12:00:00Z`).getUTCDay();
   const sube = Math.floor(i / 4);
   const bloques = {
@@ -155,10 +164,19 @@ const ESPERA = { portada: 4800, dias: 4200, kilos: 4200, horas: 4600, progreso: 
 // Las medallas del año (3/12): en el adelanto, las que ya alcanzaste; cuántas, lo dice la base.
 // Sustituto (5/12): la cuenta nueva alcanza una sola, y con 3 o menos «todas» no se distingue de «las 3 primeras».
 const MAS_DEL_ANIO = ['marcas-10', 'marcas-25', 'toneladas-100', 'doce-meses', 'asistencia-50', 'progreso-20'];
-const conMas = (x) => (x?.progreso ? { ...x, progreso: { ...x.progreso, ...Object.fromEntries(MAS_DEL_ANIO.map((id) => [`${hoy.slice(0, 4)}-${id}`, [1, 1]])) } } : x);
+// Cerrado el año, la base las da como ganadas (la cuenta nació después del 25/12, así que no tiene ninguna de ese año).
+const conMas = (x) => (x?.progreso ? {
+  ...x,
+  progreso: { ...x.progreso, ...Object.fromEntries(MAS_DEL_ANIO.map((id) => [`${ANIO}-${id}`, [1, 1]])) },
+  ganadas: CERRADO ? { ...x.ganadas, ...Object.fromEntries(MAS_DEL_ANIO.map((id) => [`${ANIO}-${id}`, `${ANIO}-12-25`])) } : x.ganadas,
+} : x);
 await conRespuesta('**/rest/v1/rpc/mis_logros*', conMas);
 const misLogros = conMas((await s.rpc('mis_logros')).data);
-const alcanzadas = Object.entries(misLogros?.progreso ?? {}).filter(([id, [v, m]]) => id.startsWith(`${hoy.slice(0, 4)}-`) && Number(v) >= Number(m)).length;
+const alcanzada = (id) => {
+  const p = misLogros?.progreso?.[`${ANIO}-${id}`];
+  return !!misLogros?.ganadas?.[`${ANIO}-${id}`] || (!CERRADO && !!p && Number(p[0]) >= Number(p[1]));
+};
+const alcanzadas = DEL_ANIO.filter((l) => alcanzada(l.id)).length;
 try {
   await page.goto('http://localhost:8090', { waitUntil: 'domcontentloaded', timeout: 240000 });
   await pasarLaEntradaNativa(page);
@@ -223,7 +241,7 @@ try {
     await page.screenshot({ path: join(SALIDA, `${String(n + 1).padStart(2, '0')}-${lamina}.png`) });
     if (lamina === 'dias') {
       const texto = await page.locator('[data-testid="anio-dias"]').innerText();
-      chequear('«Fuiste» son los días sembrados', Number(texto.split('\n').map((l) => l.trim()).find((l) => /^\d+$/.test(l))), dias.length);
+      chequear('«Fuiste» son los días sembrados', Number(texto.split('\n').map((l) => l.trim()).find((l) => /^\d+$/.test(l))), delResumen.length);
     }
     if (lamina === 'medallas') {
       chequear('las medallas del año: cuántas, como dice la base', (await page.locator('[data-testid="anio-medallas"]').innerText()).includes(TX.anio.ganaste(alcanzadas)), true);
@@ -282,8 +300,8 @@ try {
       // La ruta es la de este código: se le pide al servidor local, no a producción.
       const local = enlace ? await fetch(`http://localhost:3020${enlace.pathname}${enlace.search}`) : null;
       const PESO = { origen: 0, galaxia: 1, estrella: 2, planeta: 3, luna: 4 };
-      const esperadas = DEL_ANIO.filter((l) => misLogros.progreso[`${hoy.slice(0, 4)}-${l.id}`]?.[0] >= misLogros.progreso[`${hoy.slice(0, 4)}-${l.id}`]?.[1])
-        .sort((a, b) => PESO[a.material] - PESO[b.material]).slice(0, 5).map((l) => `${hoy.slice(0, 4)}-${l.id}`);
+      const esperadas = DEL_ANIO.filter((l) => alcanzada(l.id))
+        .sort((a, b) => PESO[a.material] - PESO[b.material]).slice(0, 5).map((l) => `${ANIO}-${l.id}`);
       chequear('Compartir manda la imagen de la web, con lo que dice el cierre y las de más valor colgadas', [
         enlace && `${enlace.origin}${enlace.pathname}`, local?.status, local?.headers.get('content-type'), !!mandado?.text,
         pantalla.includes(datos?.dias), !!datos?.celdas.length && datos.celdas.every((c) => pantalla.includes(c.valor)), datos?.medallas,
