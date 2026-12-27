@@ -1156,6 +1156,7 @@ export const EN: Textos = {
     cambiarDiaPregunta: 'Do you want to replace it or create another routine with this workout?',
     crearRutinaNueva: 'Create new routine',
     olvidarDia: 'Forget this day',
+    olvidarDiaNota: 'What you logged today still counts; only the exercise change is forgotten.',
     estasSeguro: 'Are you sure?',
     asiQueda: (rutina: string) => `This is how «${rutina}» will look:`,
     si: 'Yes',
